@@ -1,3 +1,13 @@
+# ASAP 2.0 raw data & generated artifacts (track verified processed JSONs per ADR-002)
+data/*
+!data/processed/
+data/processed/*
+!data/processed/source_texts.json
+!data/processed/rubric.json
+models/
+outputs/
+runs/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
