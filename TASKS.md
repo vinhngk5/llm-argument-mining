@@ -112,17 +112,17 @@
 
 ## Giai đoạn 4: Pilot SLM, Thực nghiệm Định lượng & Phân tích Công bằng
 
-- [ ] **T4.1 Bộ Chỉ số & Kiểm định Thống kê (`src/llm_aes/evaluation/metrics.py`, `stats.py`):**
-  - [ ] **T4.1a** Triển khai chỉ số chính **QWK** (tổng thể, từng đề bài, trung bình macro theo đề bài, tách riêng `Official Public Validation` và `Official Private Test`) cùng **Pearson `r`**, **Spearman `ρ`**, **Exact Accuracy**, **Adjacent Accuracy (`|ŷ - y| <= 1`)**, **MAE**, **RMSE**, **Macro-F1**, F1 từng lớp, hiệu chuẩn và thiên vị độ dài.
-    - **Phụ thuộc**: `T1.1c`, `T1.1d`.
-    - **Tiêu chí nghiệm thu**: `AC-11`.
-  - [ ] **T4.1b** Triển khai khoảng tin cậy Bootstrap ghép cặp 95% (`B >= 1,000`), kiểm định hoán vị/bootstrap `ΔQWK`, Wilcoxon signed-rank trên `|e|` và hiệu chỉnh Holm–Bonferroni.
-    - **Phụ thuộc**: `T4.1a`.
+- [x] **T4.1 Bộ Chỉ số & Kiểm định Thống kê (`src/llm_aes/evaluation/metrics.py`, `stats.py`):**
+  - [x] **T4.1a** Triển khai chỉ số chính **QWK** (tổng thể, từng đề bài, trung bình macro theo đề bài, tách riêng `Official Public Validation` và `Official Private Test`) cùng **Pearson `r`**, **Spearman `ρ`**, **Exact Accuracy**, **Adjacent Accuracy (`|ŷ - y| <= 1`)**, **MAE**, **RMSE**, **Macro-F1**, F1 từng lớp, hiệu chuẩn và thiên vị độ dài.
+    - **Bằng chứng**: Đã triển khai `src/llm_aes/evaluation/metrics.py` (khớp chính xác `sklearn.metrics.cohen_kappa_score(..., weights="quadratic")`, tách `valid_only` vs `common_valid_intersection`, công khai `n_failed`/`scoring_success_rate`/`failure_rate` theo `ADR-005`, kèm `FairnessReport` giữ nguyên tầng `"NA"` và cảnh báo `n < 50`); đạt `tests/test_metrics.py` và `mypy --strict`.
+    - **Tiêu chí nghiệm thu**: `AC-11`, `AC-15`.
+  - [x] **T4.1b** Triển khai khoảng tin cậy Bootstrap ghép cặp 95% (`B >= 1,000`), kiểm định hoán vị/bootstrap `ΔQWK`, Wilcoxon signed-rank trên `|e|` và hiệu chỉnh Holm–Bonferroni.
+    - **Bằng chứng**: Đã triển khai `src/llm_aes/evaluation/stats.py` (vector hóa `_fast_qwk`/`_fast_macro_f1`, bootstrap ghép cặp phân tầng theo `prompt_name` với `B = 2,000`, `seed = 42`, kiểm định hoán vị `ΔQWK`, Wilcoxon signed-rank và `holm_bonferroni_adjust`); đạt `tests/test_stats.py` và chạy thực tế qua `evaluate.py compare` trên 4 baseline Public Validation.
     - **Tiêu chí nghiệm thu**: `AC-12`.
 
-- [ ] **T4.2 Mô hình Cơ sở ML Truyền thống (`src/llm_aes/evaluation/baselines.py`):**
-  - [ ] **T4.2a** Huấn luyện `B0a` (chỉ `computed_word_count`) và `B0b` (`TF-IDF + computed_word_count` với **Ridge** và **LightGBM**) trên **Official Train (`17,307`)** (kiểm chứng chéo GroupKFold 5-fold theo `base_essay_id` + báo cáo cả chế độ 7 prompt và 5 prompt), đánh giá trên `Official Public Validation` (`2,257`) và cuối cùng trên `Official Private Test` (`5,164`), kèm phân tích độ nhạy với `2` dòng trùng xuyên tập & `20506`.
-    - **Phụ thuộc**: `T2.2a`, `T4.1a`.
+- [x] **T4.2 Mô hình Cơ sở ML Truyền thống (`src/llm_aes/evaluation/baselines.py`):**
+  - [x] **T4.2a** Huấn luyện `B0a` (chỉ `computed_word_count`) và `B0b` (`TF-IDF + computed_word_count` với **Ridge** và **LightGBM**) trên **Official Train (`17,307`)** (kiểm chứng chéo GroupKFold 5-fold theo `base_essay_id` + báo cáo cả chế độ 7 prompt và 5 prompt), đánh giá trên `Official Public Validation` (`2,257`) và cuối cùng trên `Official Private Test` (`5,164`), kèm phân tích độ nhạy với `2` dòng trùng xuyên tập & `20506`.
+    - **Bằng chứng**: Đã triển khai `src/llm_aes/evaluation/baselines.py` (`b0a`, `b0b_ridge`, `b0b_lgbm`, `b0b_ordinal` + tối ưu 5 ngưỡng QWK trên OOF CV Official Train; đạt `tests/test_baselines.py`) và chạy thật trên CPU tạo `outputs/runs/baselines_summary.json` + 8 thư mục `outputs/runs/baseline_*` (`B0a` Public `0.7193` / Private `0.7341`, `B0b-Ridge` `0.7815` / `0.7967`, `B0b-Ordinal` `0.7926` / `0.8039`, `B0b-LGBM` `0.7966` / `0.8114`).
     - **Tiêu chí nghiệm thu**: `AC-09`.
 
 - [ ] **T4.3 Pilot SLM & Thực nghiệm Khóa `E1`–`E5` (`src/llm_aes/evaluation/evaluate.py`):**
