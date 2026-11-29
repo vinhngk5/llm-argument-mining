@@ -20,13 +20,13 @@
 
 ## Giai đoạn 1: Khởi tạo Hạ tầng Local-first & Khám phá Dữ liệu
 
-- [ ] **T1.1 Thiết lập Môi trường Phát triển & Cấu trúc Gói `src/llm_aes/`:**
+- [x] **T1.1 Thiết lập Môi trường Phát triển & Cấu trúc Gói `src/llm_aes/`:**
   - [x] **T1.1a** Khởi tạo repository Git và cấu hình `.gitignore` (bỏ qua `data/`, `.env`, `.venv`, `__pycache__`, v.v.).
   - [x] **T1.1b** Tạo môi trường ảo Python `>=3.13.5` bằng `uv` (`pyproject.toml`, `uv.lock`) với các thư viện lõi (`fastapi>=0.165.0`, `openai>=3.59.0`, `pydantic>=2.14.4`) và bộ công cụ phát triển (`ruff`, `mypy`, `pytest`, `pytest-cov`).
-  - [x] **T1.1c** Cập nhật `pyproject.toml` (Python `>=3.13.5`, `[build-system]` `hatchling` cho `src/llm_aes/`, `mypy` overrides/stubs) và cài đặt các thư viện Phase 1–4 (`pandas`, `numpy`, `scikit-learn`, `lightgbm`, `scipy`, `pymupdf`, `pytesseract`, `python-docx`, `tqdm`, `matplotlib`, `seaborn`, `ipykernel`, `pydantic-settings`, `uvicorn`, `pytest-asyncio`, `tiktoken`, `nbclient`, `nbformat`; nhóm tùy chọn `ui` gồm `streamlit`; không thêm `httpx` thừa vì đã có `httpx2`) và đồng bộ `uv.lock` (`78` gói cài thêm, `name = "httpx"` không xuất hiện trong `uv.lock`) *(Lưu ý: `tesseract-ocr` là dependency hệ thống của Giai đoạn 2, không tự cài đặt khi chưa được phép)*.
+  - [x] **T1.1c** Cập nhật `pyproject.toml` (Python `>=3.13.5`, `[build-system]` `hatchling` cho `src/llm_aes/`, `mypy` overrides/stubs) và cài đặt các thư viện Phase 1–4 (`pandas`, `numpy`, `scikit-learn`, `lightgbm`, `scipy`, `pymupdf`, `pytesseract`, `python-docx`, `tqdm`, `matplotlib`, `seaborn`, `ipykernel`, `pydantic-settings`, `uvicorn`, `pytest-asyncio`, `tiktoken`, `nbclient`, `nbformat`; nhóm tùy chọn `ui` gồm `streamlit`; không thêm `httpx` thừa vì đã có `httpx2`) và đồng bộ `uv.lock` (`78` gói cài thêm, `name = "httpx"` không xuất hiện trong `uv.lock`).
     - **Tiêu chí nghiệm thu**: `AC-02`.
-  - [ ] **T1.1d** Cập nhật `.gitignore` để bỏ qua `data/*` (chặn `data/ASAP_2.0-main/`, `data/processed/*` trừ `source_texts.json` và `rubric.json`), `models/`, `outputs/`, `runs/`, tạo khung gói `src/llm_aes/` + `tests/test_smoke.py` và commit nền ban đầu sạch sẽ.
-    - **Trạng thái đã xác minh**: `.gitignore` (`git check-ignore -v` đạt cả 9 trường hợp), khung gói `src/llm_aes/` (`__init__.py`, `py.typed`, 6 subpackages) và `tests/test_smoke.py` đã hoàn tất & vượt qua `ruff`/`mypy`/`pytest`; **chưa chạy `git commit`** (chờ chủ dự án duyệt kết quả Gate 1).
+  - [x] **T1.1d** Cập nhật `.gitignore` để bỏ qua `data/*` (chặn `data/ASAP_2.0-main/`, `data/processed/*` trừ `source_texts.json` và `rubric.json`), `models/`, `outputs/`, `runs/`, tạo khung gói `src/llm_aes/` + `tests/test_smoke.py` và commit nền ban đầu sạch sẽ.
+    - **Bằng chứng**: Đã xác minh commit `4afadf3` trên `main` (`origin/main`) trong `git log -1`; `git check-ignore -v` đạt đối với `data/processed/rubric.json`, `data/processed/source_texts.json` (được Git theo dõi) và `data/ASAP_2.0-main/...`, `splits/`, `ocr_review/` (bị ignore).
     - **Tiêu chí nghiệm thu**: `AC-02`.
 
 - [ ] **T1.2 Thiết lập Hệ thống Phục vụ Local-first LLM & Kiểm thử Kết nối:**
@@ -54,50 +54,57 @@
 
 ## Giai đoạn 2: Trích xuất Ngữ liệu Nguồn, Xác minh OCR & Chuẩn bị Phân vùng Chính thức
 
-- [ ] **T2.1 Trích xuất Văn bản Nguồn & Rubric (`src/llm_aes/data/extract_resources.py`):**
-  - [ ] **T2.1a** Trích xuất và chuẩn hóa nguyên văn `Holistic Rating Form` (`1`–`6`) từ `data/ASAP_2.0-main/asap_scoring_rubric.docx` ra `data/processed/rubric.json` (độc lập, không cần chờ OCR).
-    - **Phụ thuộc**: `T1.1c`, `T1.1d`.
+- [x] **T2.1 Trích xuất Văn bản Nguồn & Rubric (`src/llm_aes/data/extract_resources.py`):**
+  - [x] **T2.1a** Trích xuất và chuẩn hóa nguyên văn `Holistic Rating Form` (`1`–`6`) từ `data/ASAP_2.0-main/asap_scoring_rubric.docx` ra `data/processed/rubric.json` (độc lập, không cần chờ OCR).
+    - **Bằng chứng**: Đã xuất `data/processed/rubric.json` qua `src/llm_aes/data/extract_resources.py`, ghép chuẩn đoạn `SCORE OF 1` (`"disjointed or incoherent essay;"`), giữ nguyên văn 100% DOCX gốc (`"generally using"`, `"exhibits adequate;"`, `"displays;"`), kèm `official_five_facets` và SHA-256; đạt unit test trong `tests/test_extract_resources.py`.
     - **Tiêu chí nghiệm thu**: `AC-04`.
-  - [ ] **T2.1b** Dùng `PyMuPDF` trích xuất text trước từ 2 PDF có lớp văn bản (`FL1`, `FL2`) và kết xuất + chạy `Tesseract OCR` trên `14` trang của `5` PDF chỉ ảnh (`IN1`, `IN2`, `IN3`, `IN5`, `IN6`) theo `ADR-002`: hỗ trợ tiền xử lý (`upscale`, `deskew`, `contrast enhancement` — không coi `upscale` là phương pháp khôi phục thông tin bị mất) và **đánh dấu riêng `6` trang `52–55 PPI`** (`IN1`–`IN3` trang 2–3). *(Ghi nhận `tesseract-ocr` là dependency cấp hệ thống cần thiết của Giai đoạn 2; không tự cài đặt khi chưa được phép)*.
-    - **Phụ thuộc**: `T0.3` (`ADR-002`), `T1.1c`.
+  - [x] **T2.1b** Dùng `pymupdf` trích xuất text trước từ 2 PDF có lớp văn bản (`FL1`: `3` nguồn, `FL2`: `4` nguồn, sạch UI chrome) và kết xuất `14` PNG + chạy `Tesseract OCR` (`tesseract 5.3.4`, `eng`, `--psm 3`) trên `14` trang của `5` PDF chỉ ảnh (`IN1`, `IN2`, `IN3`, `IN5`, `IN6`) theo `ADR-002`: tiền xử lý `upscale`, `deskew`, `contrast enhancement` (nhấn mạnh **không coi `upscale` là khôi phục thông tin bị mất**), đánh dấu riêng **`6` trang `52–55 PPI`** (`IN1`–`IN3` trang `2`–`3`) trong `low_resolution_pages: [2, 3]`, xuất bản nháp `data/processed/source_texts.json` với `verified_by_human: false` cùng `data/processed/ocr_review/review_guide.md` và cơ chế chặn fail-closed `UnverifiedSourceTextError`.
+    - **Bằng chứng**: Chạy sạch CLI `uv run python -m llm_aes.data.extract_resources` (không `RuntimeWarning`), tạo đủ `14` ảnh PNG + `review_guide.md`, đạt mocked & schema tests trong `tests/test_extract_resources.py`.
     - **Tiêu chí nghiệm thu**: `AC-04`.
-  - [ ] **T2.1c** Con người xác minh 100% nội dung các đoạn nguồn `IN*` đối chiếu trực tiếp với ảnh kết xuất PDF, đặt `verified_by_human: true` kèm SHA-256 trong `data/processed/source_texts.json`, và đưa `source_texts.json` cùng `rubric.json` vào Git.
+  - [x] **T2.1c** Con người xác minh 100% nội dung các đoạn nguồn `IN*` đối chiếu trực tiếp với `14` ảnh PNG trong `data/processed/ocr_review/pages/` (đặc biệt `6` trang `52–55 PPI` tại `IN1`–`IN3` trang `2`–`3`) dựa trên `data/processed/ocr_review/review_guide.md`, sửa lỗi OCR nếu có, đặt `verified_by_human: true` kèm `verified_at_utc` và SHA-256 trong `data/processed/source_texts.json`.
+    - **Bằng chứng**: Chủ dự án đã rà soát và phê duyệt bảng đối chiếu 14 trang `IN*` (`FL1`/`FL2` sạch UI chrome); đã cập nhật `verified_by_human: true`, `verified_at_utc: "2026-11-29T02:33:12Z"`, `extraction_method` (`pymupdf_render_tesseract_ocr_human_verified` / `pymupdf_text_human_verified`) và SHA-256 qua `recompute_prompt_integrity`; `load_source_texts(require_verified=True)` và `tests/test_extract_resources.py` đạt 100%.
     - **Phụ thuộc**: `T2.1a`, `T2.1b`.
     - **Tiêu chí nghiệm thu**: `AC-04`.
 
-- [ ] **T2.2 Đọc Dữ liệu Bảo toàn & Tuyển chọn Anchor Tái lập (`src/llm_aes/data/loader.py`, `src/llm_aes/data/splits.py`):**
-  - [ ] **T2.2a** Triển khai `loader.py` đọc 3 phân vùng chính thức (`Official Train`: `17,307`, `Official Public Validation`: `2,257`, `Official Private Test`: `5,164`) giữ nguyên 100% dữ liệu gốc, không xóa bản ghi, không sửa nhãn hay nội dung bài viết học sinh; tính `computed_word_count` ở runtime và tra cứu `assignment` theo `prompt_name` khi tạo prompt cho `28` dòng `"NA"`.
-    - **Phụ thuộc**: `T1.1c`, `T1.1d`.
+- [x] **T2.2 Đọc Dữ liệu Bảo toàn & Tuyển chọn Anchor Tái lập (`src/llm_aes/data/loader.py`, `src/llm_aes/data/splits.py`):**
+  - [x] **T2.2a** Triển khai `loader.py` đọc 3 phân vùng chính thức (`Official Train`: `17,307`, `Official Public Validation`: `2,257`, `Official Private Test`: `5,164`) giữ nguyên 100% dữ liệu gốc, chỉ `rstrip(" \t\u00a0")` khoảng trắng đuôi trong `prompt_essay_text`, tính `computed_word_count` & `paragraph_count` ở runtime, tra cứu `assignment_for_prompt` cho `28` dòng `"NA"` trong bộ nhớ, và chặn tuyệt đối cột nhân khẩu học/`set`/`pubpriv` qua `EssayModelInput`.
+    - **Bằng chứng**: Đạt toàn bộ tests trong `tests/test_loader.py` và `mypy --strict`.
     - **Tiêu chí nghiệm thu**: `AC-05`.
-  - [ ] **T2.2b** Triển khai `splits.py` chọn **Anchor Essays** từ **Official Train** (`seed=42`) theo bộ điểm `{2, 4, 6}` (riêng `"A Cowboy Who Rode the Waves"` dùng điểm `5` thay điểm `6`), loại các ID bất thường (`_cleaned` xuyên tập, `AAAOPP13416000020506`, `"NA"`) khỏi tập ứng viên tuyển chọn anchor (không xóa khỏi dataset), xuất `data/processed/splits/anchors.json` kèm danh sách ID tái lập và tùy chọn tập con `public_pilot_ids.json` rút từ `Official Public Validation`.
-    - **Phụ thuộc**: `T0.3` (`ADR-003`), `T2.2a`.
+  - [x] **T2.2b** Triển khai `splits.py` chọn **Anchor Essays** từ **Official Train** (`seed=42`) theo bộ điểm `{2, 4, 6}` (riêng `"A Cowboy Who Rode the Waves"` dùng điểm `5` thay điểm `6` với `fallback_used: true`), loại `6` `base_essay_id` va chạm `_cleaned` (bao gồm `AAAOPP13416000020506`) và `18` dòng Train `assignment == "NA"` khỏi tập ứng viên chọn anchor, xuất `data/processed/splits/anchors.json` (`21` bài), `partition_manifest.json` (`anchor_overlap_with_public_or_private == 0`) và `public_pilot_ids.json` (`250` bài phân tầng trong `Official Public Validation`).
+    - **Bằng chứng**: Chạy sạch CLI `uv run python -m llm_aes.data.splits` và vượt qua cả `6` bất biến trong `tests/test_splits.py`.
     - **Tiêu chí nghiệm thu**: `AC-05`.
 
 ---
 
 ## Giai đoạn 3: Kiến trúc Tách lớp `argument_mining/` & `scoring/`
 
-- [ ] **T3.1 Định nghĩa Schema cho Argument Mining & AES (`src/llm_aes/argument_mining/schemas.py`, `src/llm_aes/scoring/schemas.py`):**
-  - [ ] **T3.1a** Định nghĩa Pydantic v2 schemas cho `argument_mining/` (`CentralClaim`, `SupportingClaim`, `SourceEvidenceItem`, `ReasoningLink`, `CounterclaimAssessment`, `ArgumentAnalysis` — gắn nhãn rõ `PROPOSED`, không giả định nhãn vàng trong dataset).
+- [x] **T3.1 Định nghĩa Schema cho Argument Mining & AES (`src/llm_aes/argument_mining/schemas.py`, `src/llm_aes/scoring/schemas.py`):**
+  - [x] **T3.1a** Định nghĩa Pydantic v2 schemas cho `argument_mining/` (`CentralClaim`, `SupportingClaim`, `SourceEvidenceItem`, `ReasoningLink`, `CounterclaimAssessment`, `ArgumentAnalysis` — gắn nhãn rõ `PROPOSED`, không giả định nhãn vàng trong dataset).
+    - **Bằng chứng**: Triển khai `src/llm_aes/argument_mining/schemas.py` (`extra="forbid"`, nhãn `PROPOSED`); đạt `tests/test_schemas.py` và `uv run mypy` (`strict = true`).
     - **Phụ thuộc**: `T0.3` (`ADR-004`, `ADR-005`), `T1.1d`.
     - **Tiêu chí nghiệm thu**: `AC-07`.
-  - [ ] **T3.1b** Định nghĩa Pydantic v2 schemas cho `scoring/` tương ứng `E1`–`E5`: `ScoreOnlyOutput` (`E1`–`E3`), `StructuredAnalyticOutput` (`E4`: **Structured Analytic Evaluation** định tính trên 5 khía cạnh chính thức, không yêu cầu hidden Chain-of-Thought, **không tạo numeric subscores** + `holistic_score`), và `ArgumentMiningGradingOutput` (`E5`: trích xuất tường minh `Claim`, `Evidence`, `Reasoning`, `Counterargument` qua `ArgumentAnalysis` + Structured Analytic Evaluation 5 khía cạnh + `holistic_score` nguyên `1..6`).
+  - [x] **T3.1b** Định nghĩa Pydantic v2 schemas cho `scoring/` tương ứng `E1`–`E5`: `ScoreOnlyOutput` (`E1`–`E3`), `StructuredAnalyticOutput` (`E4`: **Structured Analytic Evaluation** định tính trên 5 khía cạnh chính thức, không yêu cầu hidden Chain-of-Thought, **không tạo numeric subscores** + `holistic_score`), và `ArgumentMiningGradingOutput` (`E5`: trích xuất tường minh `Claim`, `Evidence`, `Reasoning`, `Counterargument` qua `ArgumentAnalysis` + Structured Analytic Evaluation 5 khía cạnh + `holistic_score` nguyên `1..6`).
+    - **Bằng chứng**: Triển khai `src/llm_aes/scoring/schemas.py` (chặn chuỗi số điểm trần và trường dư); đạt `tests/test_schemas.py` đối chiếu 1-1 với `rubric.json` và `uv run mypy`.
     - **Phụ thuộc**: `T2.1a`, `T3.1a`.
     - **Tiêu chí nghiệm thu**: `AC-07`.
 
-- [ ] **T3.2 Bộ Prompt, Trích xuất & Xác minh Nguồn (`argument_mining/` & `scoring/prompts.py`):**
-  - [ ] **T3.2a** Triển khai `src/llm_aes/argument_mining/prompts.py`, `extractor.py` (hỗ trợ trích xuất lập luận độc lập cho phép thử 2 bước / kiểm thử) và `verifier.py` (đối chiếu tự động trích dẫn bài viết với văn bản học sinh và đối chiếu bằng chứng nguồn với `source_texts.json`).
+- [x] **T3.2 Bộ Prompt, Trích xuất & Xác minh Nguồn (`argument_mining/` & `scoring/prompts.py`):**
+  - [x] **T3.2a** Triển khai `src/llm_aes/argument_mining/prompts.py`, `extractor.py` (hỗ trợ trích xuất lập luận độc lập cho phép thử 2 bước / kiểm thử) và `verifier.py` (đối chiếu tự động trích dẫn bài viết với văn bản học sinh và đối chiếu bằng chứng nguồn với `source_texts.json`).
+    - **Bằng chứng**: Đạt toàn bộ mocked extractor & grounding verification tests trong `tests/test_argument_verifier.py` (gồm chính xác, mờ/smart-quote, trích dẫn bịa đặt và chặn `verified_by_human=False`).
     - **Phụ thuộc**: `T1.2d`, `T2.1c`, `T3.1a`.
     - **Tiêu chí nghiệm thu**: `AC-07`, `AC-13`.
-  - [ ] **T3.2b** Triển khai `src/llm_aes/scoring/prompts.py` cho chuỗi tăng dần tuyến tính **`E1 (Zero-shot+Rubric) → E2 (+Source-aware) → E3 (+Few-shot Anchors) → E4 (+Structured Analytic Evaluation 5 khía cạnh) → E5 (+Structured Argument Mining)`** (`E5` tích hợp chỉ dẫn trích xuất Claim, Evidence, Reasoning, Counterargument từ `argument_mining/prompts.py`), kèm kiểm tra ngưỡng token ngữ cảnh và băm SHA-256 prompt.
+  - [x] **T3.2b** Triển khai `src/llm_aes/scoring/prompts.py` cho chuỗi tăng dần tuyến tính **`E1 (Zero-shot+Rubric) → E2 (+Source-aware) → E3 (+Few-shot Anchors) → E4 (+Structured Analytic Evaluation 5 khía cạnh) → E5 (+Structured Argument Mining)`** (`E5` tích hợp chỉ dẫn trích xuất Claim, Evidence, Reasoning, Counterargument từ `argument_mining/prompts.py`), kèm kiểm tra ngưỡng token ngữ cảnh và băm SHA-256 prompt.
+    - **Bằng chứng**: Triển khai `build_scoring_prompt`, `resolve_anchor_examples`, `estimate_tokens` (tự fallback offline khi `tiktoken` không có cache/mạng); đạt `tests/test_prompts.py` (cô lập `E1`–`E5`, chặn rò rỉ nhân khẩu học, anchor trùng, nguồn chưa xác minh và `ContextBudgetExceededError`).
     - **Phụ thuộc**: `T2.1c`, `T2.2b`, `T3.1b`, `T3.2a`.
     - **Tiêu chí nghiệm thu**: `AC-07`, `AC-10`.
 
-- [ ] **T3.3 Bộ Chấm điểm Bất đồng bộ, Xử lý Parse Failure & Checkpoint (`src/llm_aes/scoring/parser.py`, `scorer.py`):**
-  - [ ] **T3.3a** Triển khai `parser.py` và bộ chấm điểm bất đồng bộ `scorer.py` (`asyncio` + `Semaphore`) đa backend (`Ollama`, `llama.cpp`, `vLLM`, OpenAI-compatible API) theo đúng `ADR-005`: Parse JSON (Pydantic v2), **retry tối đa `2` lần**; nếu vẫn thất bại đặt `holistic_score = null`, giữ `parse_status = "failed"`, ghi chi tiết lỗi vào **`outputs/runs/<run_id>/failures.jsonl`** (TUYỆT ĐỐI KHÔNG thay bằng median score Official Train).
+- [x] **T3.3 Bộ Chấm điểm Bất đồng bộ, Xử lý Parse Failure & Checkpoint (`src/llm_aes/scoring/parser.py`, `scorer.py`):**
+  - [x] **T3.3a** Triển khai `parser.py` và bộ chấm điểm bất đồng bộ `scorer.py` (`asyncio` + `Semaphore`) đa backend (`Ollama`, `llama.cpp`, `vLLM`, OpenAI-compatible API) theo đúng `ADR-005`: Parse JSON (Pydantic v2), **retry tối đa `2` lần**; nếu vẫn thất bại đặt `holistic_score = null`, giữ `parse_status = "failed"`, ghi chi tiết lỗi vào **`outputs/runs/<run_id>/failures.jsonl`** (TUYỆT ĐỐI KHÔNG thay bằng median score Official Train).
+    - **Bằng chứng**: Đạt toàn bộ tests trong `tests/test_parser.py` và `tests/test_scorer.py` (mocked `httpx2.MockTransport`, retry tối đa `2` lần, thất bại đặt `holistic_score=None`, không regex đoán điểm hay median fallback).
     - **Phụ thuộc**: `T1.2d`, `T3.2b`.
     - **Tiêu chí nghiệm thu**: `AC-07`, `AC-08`.
-  - [ ] **T3.3b** Triển khai log độ trễ/token/bộ nhớ, ghi nhận `failures.jsonl`, tính `scoring_success_rate` và `failure_rate`, checkpoint JSONL nguyên tử theo `(run_id, essay_id)` để resume chính xác, và `manifest.json` ghi đủ `llm_provider`, `model_id`, `quantization`, `context_length`, `inference_config` (`ADR-001`).
+  - [x] **T3.3b** Triển khai log độ trễ/token/bộ nhớ, ghi nhận `failures.jsonl`, tính `scoring_success_rate` và `failure_rate`, checkpoint JSONL nguyên tử theo `(run_id, essay_id)` để resume chính xác, và `manifest.json` ghi đủ `llm_provider`, `model_id`, `quantization`, `context_length`, `inference_config` (`ADR-001`).
+    - **Bằng chứng**: Đạt integration test trong `tests/test_scorer.py` (giới hạn `Semaphore`, phục hồi dòng cuối bị cắt dở và resume không trùng `essay_id`, ghi `manifest.json` + `failures.jsonl`).
     - **Phụ thuộc**: `T3.3a`.
     - **Tiêu chí nghiệm thu**: `AC-08`, `AC-18`.
 

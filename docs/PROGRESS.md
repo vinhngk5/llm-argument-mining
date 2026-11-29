@@ -1,4 +1,4 @@
-# Báo cáo Tiến độ Dự án (`2026-11-28`)
+# Báo cáo Tiến độ Dự án (`2026-11-29`)
 
 > **Chính sách Báo cáo**: Báo cáo này CHỈ ghi nhận hiện trạng repository đã xác minh trực tiếp, quan sát từ các file và đầu ra lệnh đã thực thi. Các hạng mục chưa triển khai được đánh dấu rõ `NOT STARTED`; các khả năng runtime chưa kiểm thử được gắn nhãn `UNVERIFIED`.
 
@@ -6,58 +6,54 @@
 
 ## 1. Tóm tắt Điều hành
 
-- **Giai đoạn Hiện tại**: **Hoàn tất Gate 0 (`T0.3`) & Triển khai Giai đoạn 1 (`T1.1c`–`T1.3c`) — Đang dừng tại Gate 1 chờ review & xác nhận trước khi sang Giai đoạn 2**
-- **Quyết định Kiến trúc (`ADR-001`–`ADR-007`)**: Toàn bộ `7/7` ADR đã được chủ dự án phê duyệt chính thức ngày `2026-11-28` (`ACCEPTED`).
-- **Kết quả Kiểm tra Tĩnh & Unit Tests (`2026-11-28`)**:
+- **Giai đoạn Hiện tại**: **Đang dừng tại Gate 3 (`2026-11-29`)** — Đã đóng Gate 2 (`T2.1c`) và hoàn tất toàn bộ Giai đoạn 3 (`T3.1`–`T3.3`: `argument_mining/` + `scoring/`); chưa sang Giai đoạn 4 và chưa `git commit`/`git push`.
+- **Quyết định Kiến trúc (`ADR-001`–`ADR-007`)**: Toàn bộ `7/7` ADR ở trạng thái `ACCEPTED` (`T0.3`).
+- **Kết quả Kiểm tra Tĩnh & Unit/Integration Tests (`2026-11-29`)**:
   - `uv run ruff check .` → `All checks passed!` (mã `0`)
-  - `uv run ruff format --check .` → `46 files already formatted` (mã `0`)
-  - `uv run mypy` (`strict = true` trên `src`) → `Success: no issues found in 9 source files` (mã `0`)
-  - `uv run pytest` → `15 passed in 1.84s` (mã `0`, gồm smoke tests namespace `llm_aes.data`, config tests và mocked LLM client tests độc lập server)
-  - `docker compose config --quiet` & `--profile ollama config --quiet` → hợp lệ (mã `0`)
+  - `uv run ruff format --check .` → `65 files already formatted` (mã `0`)
+  - `uv run mypy` (`strict = true` trên `src`) → `Success: no issues found in 20 source files` (mã `0`)
+  - `uv run pytest` → `40 passed in 15.61s` (mã `0`, gồm smoke, config, mocked LLM client, extract_resources/rubric/OCR-gate, loader, splits, schemas, prompts, argument_verifier, parser, và mocked scorer integration tests)
+  - `git check-ignore -v` → cho phép theo dõi `data/processed/rubric.json` và `data/processed/source_texts.json`; chặn `data/ASAP_2.0-main/...`, `data/processed/splits/*`, `data/processed/ocr_review/*`.
 
 ---
 
 ## 2. Các Hạng mục Đã Hoàn thành & Xác minh (`VERIFIED`)
 
-1. **Khởi tạo Git & Môi trường Python (`T1.1a`–`T1.1d` code/config)**:
-   - Đã phê duyệt `ADR-001`–`ADR-007` → `ACCEPTED` (`T0.3`).
-   - Đã cập nhật `pyproject.toml` (`requires-python = ">=3.13.5"`, `[build-system]` `hatchling` cho `src/llm_aes/`, thư viện Phase 1–4, `mypy` strict overrides, optional `ui = ["streamlit>=1.45.0"]`, **không thêm `httpx` thừa**) và đồng bộ `uv.lock` + `.venv` (`78` gói mới; kiểm chứng `"httpx"` không nằm trong `uv.lock`).
-   - Đã cập nhật `.gitignore` bỏ qua `data/*` (trừ `data/processed/source_texts.json` và `data/processed/rubric.json`), `models/`, `outputs/`, `runs/`, `.env`, `.venv`; kiểm chứng 9/9 đường dẫn bằng `git check-ignore -v`.
-   - Đã tạo khung gói `src/llm_aes/` (`__init__.py`, `py.typed`, `core/`, `data/`, `argument_mining/`, `scoring/`, `evaluation/`, `api/`) + `tests/test_smoke.py`; kiểm chứng `llm_aes.data.__file__` trỏ đúng vào `src/llm_aes/data/__init__.py` (không xung đột `./data/`).
-2. **Cấu hình Local-first & LLM Client Độc lập Backend (`T1.2b` config, `T1.2c`, `T1.2d` mocked)**:
-   - Đã cập nhật `docker-compose.yml` bổ sung profile `ollama` làm mặc định SLM cục bộ, **giữ nguyên 3 profile `llama-gpu`, `llama-cpu`, `vllm-gpu`**; đã cập nhật `.env.example` với `LLM_PROVIDER`, `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY`, `LLM_TEMPERATURE=0.0`, `LLM_TOP_P=1.0`, `LLM_MAX_RETRIES=2`.
-   - Đã triển khai `src/llm_aes/core/config.py` (`LLMSettings`, `SecretStr`, `extra="ignore"`, `to_manifest_metadata()`) và `src/llm_aes/core/llm_client.py` (`LLMClient` dùng `openai.AsyncOpenAI` + `httpx2`, `health_check()`, `complete()`), vượt qua toàn bộ unit tests trong `tests/test_config.py` và `tests/test_llm_client.py`.
-3. **Notebook EDA Tái lập (`T1.3b`, `T1.3c` — `AC-03`)**:
-   - Đã tạo và thực thi sạch từ đầu đến cuối `notebooks/01_eda_asap2.ipynb` qua `nbclient` (`7` code cell chạy thành công không lỗi): xác nhận `17,307 / 2,257 / 5,164` (`24,728` dòng), phân bố điểm, `289` dòng lệch `>50` từ, `100%` ánh xạ 1-1 `prompt_name × grade_level`, `6` `base_essay_id` trùng `_cleaned`, `28` `"NA"`, kiểm toán `7` PDF bằng `PyMuPDF`, và phân tích nhân khẩu học phục vụ Fairness (không sửa/xóa dữ liệu gốc).
+1. **Chốt sổ Giai đoạn 1 (`T1.1d`, commit `4afadf3`)**:
+   - Đã xác minh commit `4afadf3` trên `main` (`origin/main`) trong `git log -1`.
+2. **Đóng Gate 2 — Trích xuất Rubric & Xác minh 100% Văn bản Nguồn (`T2.1a`–`T2.1c` — `AC-04`, `ADR-002`)**:
+   - Đã xác minh `data/processed/rubric.json` (nguyên văn `Holistic Rating Form` `1`–`6`, ghép chuẩn `SCORE OF 1`, `official_five_facets`, SHA-256).
+   - Sau khi chủ dự án hoàn tất rà soát bảng đối chiếu `14` ảnh PNG (`IN1`–`IN3`, `IN5`, `IN6`, gồm `6` trang `52–55 PPI` tại `IN1`–`IN3` trang `2`–`3`) và `FL1`/`FL2`, đã bật **`verified_by_human: true`**, `verified_at_utc: "2026-11-29T02:33:12Z"`, cập nhật `extraction_method` (`pymupdf_render_tesseract_ocr_human_verified` / `pymupdf_text_human_verified`) và tính lại `sha256` cho cả `7` đề bài trong `data/processed/source_texts.json`.
+   - Đã kiểm chứng `load_source_texts(require_verified=True)` tải thông suốt cả `7` đề bài, trong khi bản sao `verified_by_human=False` vẫn bị chặn fail-closed với `UnverifiedSourceTextError` (`tests/test_extract_resources.py`).
+3. **Đọc Dữ liệu Bảo toàn & Tuyển chọn Anchor Tái lập (`T2.2a`, `T2.2b` — `AC-05`, `ADR-003`)**:
+   - `src/llm_aes/data/loader.py`: đọc nguyên vẹn `17,307 / 2,257 / 5,164` (`24,728` dòng), chỉ `rstrip(" \t\u00a0")` đuôi, chặn toàn bộ cột nhân khẩu học/`set`/`pubpriv` qua `EssayModelInput`.
+   - `src/llm_aes/data/splits.py`: xuất `anchors.json` (`21` bài `{2, 4, 6}`, Cowboy `{2, 4, 5}` với `fallback_used: true`), `partition_manifest.json` (`overlap = 0`), và `public_pilot_ids.json` (`250` bài phân tầng trong `Official Public Validation`).
+4. **Module `src/llm_aes/argument_mining/` (`T3.1a`, `T3.2a` — `AC-07`, `AC-13`, `ADR-004`)**:
+   - `schemas.py`: định nghĩa `CentralClaim`, `SupportingClaim`, `SourceEvidenceItem`, `ReasoningLink`, `CounterclaimAssessment`, `ArgumentAnalysis` (gắn nhãn rõ `PROPOSED`, `extra="forbid"`, không giả định nhãn vàng).
+   - `prompts.py` & `extractor.py`: chỉ dẫn trích xuất tường minh `Claim`, `Evidence`, `Reasoning`, `Counterargument` tái sử dụng được cho cả `E5` lẫn `AsyncArgumentExtractor` bất đồng bộ (`retry <= 2`).
+   - `verifier.py`: đối chiếu tự động `essay_quote` với `prompt_essay_text` (exact & fuzzy normalization) và đối chiếu `source_evidence` / `source_reference` với `source_texts.json` đã xác minh (`tests/test_argument_verifier.py`).
+5. **Module `src/llm_aes/scoring/` (`T3.1b`, `T3.2b`, `T3.3a`, `T3.3b` — `AC-07`, `AC-08`, `ADR-004`, `ADR-005`)**:
+   - `schemas.py`: `ScoreOnlyOutput` (`E1`–`E3`), `StructuredAnalyticOutput` (`E4`: **Structured Analytic Evaluation** định tính 5 khía cạnh khớp 1-1 `rubric.json`, chặn numeric subscores, không đòi hidden Chain-of-Thought), và `ArgumentMiningGradingOutput` (`E5`: `ArgumentAnalysis` + 5 khía cạnh + `holistic_score`).
+   - `prompts.py`: chuỗi tăng dần **`E1 → E2 → E3 → E4 → E5`**, chặn `E2`–`E5` khi `verified_by_human != True`, chỉ nhận `EssayModelInput`, kiểm tra ngân sách token ngữ cảnh (`tiktoken` kèm heuristic fallback deterministic khi offline) và băm SHA-256 (`tests/test_prompts.py`).
+   - `parser.py` & `scorer.py`: parse Pydantic v2 nghiêm ngặt (không regex đoán điểm), `AsyncEssayScorer` (`asyncio.Semaphore`, giải mã tất định `temperature=0.0, top_p=1.0`, **retry tối đa `2` lần**); lỗi dai dẳng đặt `holistic_score=null`, `parse_status="failed"`, ghi **`failures.jsonl`** (tuyệt đối không thay bằng median Official Train), tự phục hồi & resume JSONL không trùng lặp theo `essay_id`, xuất `manifest.json` đầy đủ (`tests/test_parser.py`, `tests/test_scorer.py`).
 
 ---
 
-## 3. Các Hạng mục Một phần / Chưa Xác minh (`UNVERIFIED`)
+## 3. Các Hạng mục Một phần / Chưa Xác minh (`UNVERIFIED` / Chờ Commit)
 
-- **Ping Kết nối SLM Cục bộ Thực tế (`T1.2b` runtime, `T1.2d` live ping — `UNVERIFIED`)**: `ollama` chưa được cài đặt trên máy và cả `localhost:11434` lẫn `localhost:8000` đều không có tiến trình lắng nghe tại thời điểm kiểm tra. Do đó kiểm thử mocked qua `httpx2.MockTransport` đã đạt 100%, còn kết nối khứ hồi tới server SLM chạy thực tế giữ trạng thái `UNVERIFIED`.
-- **Commit Nền Ban đầu (`T1.1d`)**: Chưa chạy `git commit` theo đúng ràng buộc chờ chủ dự án xem lại kết quả Gate 1.
-- **Dependency Hệ thống Giai đoạn 2 (`tesseract-ocr`)**: Ghi nhận là dependency của Giai đoạn 2 (`T2.1b`), chưa cài đặt khi chưa được phép.
+- **Ping Kết nối SLM Cục bộ Thực tế (`T1.2b` runtime, `T1.2d` live ping — `UNVERIFIED`)**: `LLMClient` đã vượt qua mocked tests, nhưng kết nối tới SLM thực tế (`Ollama` / `llama.cpp` / `vLLM`) cần kiểm chứng trước khi bắt đầu Pilot SLM ở Giai đoạn 4 (`T4.3a`).
+- **Git Commit kết quả Giai đoạn 2–3**: Chưa chạy `git commit` chờ chủ dự án rà soát tại Gate 3.
 
 ---
 
-## 4. Các Thành phần Chưa Bắt đầu (`NOT STARTED` — Giai đoạn 2–5)
+## 4. Các Thành phần Chưa Bắt đầu (`NOT STARTED` — Giai đoạn 4–5)
 
-- `src/llm_aes/data/` (`extract_resources.py`, `loader.py`, `splits.py`) và `data/processed/` (`source_texts.json`, `rubric.json`, `splits/anchors.json`) — **NOT STARTED (Giai đoạn 2)**
-- `src/llm_aes/argument_mining/` và `src/llm_aes/scoring/` — **NOT STARTED (Giai đoạn 3)**
-- `src/llm_aes/evaluation/` (`baselines.py`, `metrics.py`, `stats.py`, `argument_audit.py`, `evaluate.py`), `notebooks/02_error_and_fairness_analysis.ipynb`, `outputs/runs/` — **NOT STARTED (Giai đoạn 4)**
+- `src/llm_aes/evaluation/`, `notebooks/02_error_and_fairness_analysis.ipynb`, `outputs/runs/` — **NOT STARTED (Giai đoạn 4)**
 - `src/llm_aes/api/` và `ui/app.py` (`Streamlit`) — **NOT STARTED (Giai đoạn 5)**
 
 ---
 
-## 5. Điểm Chờ Xác nhận Tại Gate 1 Trước Khi Sang Giai đoạn 2
+## 5. Điểm Chờ Xác nhận Tại Gate 3 Trước Khi Sang Giai đoạn 4
 
-1. **Kiểm tra & Duyệt kết quả Giai đoạn 1**: Xem xét thay đổi trong `pyproject.toml`, `uv.lock`, `.gitignore`, `docker-compose.yml`, `.env.example`, `src/llm_aes/core/`, `tests/`, và `notebooks/01_eda_asap2.ipynb` trước khi cho phép `git commit`.
-2. **Xác nhận về kiểm chứng SLM cục bộ (tùy chọn)**: Hiện máy chưa cài `ollama` và chưa khởi chạy server LLM local (`UNVERIFIED`); bạn có thể cho phép giữ trạng thái mocked-verified ở Gate 1 hoặc cung cấp/khởi chạy endpoint Ollama/`llama.cpp` trước khi tiếp tục.
-3. **Cấp phép bước sang Giai đoạn 2 (`T2.1`–`T2.2`) & phương án `tesseract-ocr`**: Xác nhận cho phép cài gói hệ thống `tesseract-ocr` (hoặc môi trường chạy OCR) để thực hiện `T2.1a`–`T2.1c` (`PyMuPDF` + `Tesseract OCR` + xác minh thủ công 100% 14 trang `IN*`) và `T2.2a`–`T2.2b` (`loader.py`, `splits.py`).
-
----
-
-## 6. Giai đoạn Tiếp theo Được Khuyến nghị
-
-1. Chủ dự án rà soát kết quả Gate 1 và cấp phép commit + mở khóa Giai đoạn 2 (kèm phương án `tesseract-ocr`).
-2. Triển khai **Giai đoạn 2 (`T2.1`–`T2.2`)**: trích xuất `data/processed/rubric.json`, chạy `PyMuPDF` + `Tesseract OCR` (đánh dấu riêng `6` trang `52–55 PPI`, xác minh thủ công 100%) tạo `data/processed/source_texts.json` lưu Git, và triển khai `loader.py` + `splits.py` tạo `anchors.json` tái lập từ `Official Train`.
+1. **Rà soát Bộ Mã nguồn & Kiểm thử Giai đoạn 2–3**: Kiểm tra `data/processed/source_texts.json` (`verified_by_human: true`), `src/llm_aes/argument_mining/`, `src/llm_aes/scoring/` và kết quả 4 cổng chất lượng (`ruff`, `ruff format`, `mypy`, `pytest` `40 passed`).
+2. **Quyết định `git commit` nền Giai đoạn 2–3** và kết nối SLM cục bộ để mở khóa **Giai đoạn 4 (`T4.1`–`T4.4`)**.
