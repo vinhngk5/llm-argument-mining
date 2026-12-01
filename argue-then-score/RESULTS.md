@@ -1,0 +1,103 @@
+# Kết quả thực nghiệm (cập nhật 01/12/2026)
+
+> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra (`report.json`, `report_05.json`, `report_06.json`, `report_07.json`, `metrics_*.json`, `b0_summary.json`). Các tệp `report*.json` và dự đoán `*.jsonl` gốc nằm trên Drive của nhóm (`DACN/ket_qua/Qwen2.5-3B-Instruct_run04/`), **chưa được đưa vào repo**; bản trong repo là `results/` (mã bài, bảng chia tập, mốc B0). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
+> **Khoảng tin cậy** là bootstrap theo bài (B = 1.000, seed 42, phân tầng theo đề từ notebook 05 trở đi), chỉ phản ánh việc chọn bài, **không** phản ánh phương sai giữa các lần huấn luyện. `p = 0,0` nghĩa là p < 0,001 (giới hạn của B = 1.000).
+> **Mô hình:** Qwen2.5-3B-Instruct, QLoRA 4-bit (r = 16), một tập huấn luyện 7.212 bài (70% bài có nhãn lập luận trong Official Train), 1 epoch, 902 bước. Tập đánh giá: Official Public Validation (2.257 bài, chỉ có điểm) và `dev_struct` (300 bài giữ lại từ Train, có nhãn cấu trúc). **Private Test chưa dùng.**
+
+## 1. Dữ liệu (`VERIFIED`, `results/data_matching/summary.json`, `results/splits/stats_split_v1.json`)
+
+* ASAP 2.0: Official Train 17.307, Public Validation 2.257, Private Test 5.164; khớp số liệu kiểm toán của Vinh (`step1_all_match_vinh = true`).
+* PERSUADE 2.0: 25.996 bài. **12.874** bài khớp ASAP theo nội dung văn bản (12.873 khớp chính xác + 2 theo 300 ký tự đầu trong Train; thêm 1 bài khớp mức thấp ở Private Test; 0 bài ở Public Validation). Vì vậy **chỉ Train có nhãn lập luận (khoảng 74%)**; Validation và Test thì không.
+* Chia tập (seed 42, gom theo mã bài gốc, phân tầng theo đề): `L_train` 10.340, `dev_struct` 1.001, `test_struct` 1.499, `U_train` 4.467 (không nhãn), `val` 2.257, `test` 5.164. Trung bình 18,7 câu/bài. Nhãn theo câu là nhãn trội nhất theo độ chồng lấn; chỉ số cấu trúc là **F1 theo câu**, xấp xỉ F1 theo đoạn văn.
+
+## 2. Mốc cổ điển (`VERIFIED`, `results/baselines_b0/b0_summary.json`)
+
+Ridge huấn luyện chỉ trên Official Train, `alpha` chọn bằng GroupKFold 5 lần, dự đoán làm tròn về 1-6. **Tự cài đặt, chưa đối chiếu với B0a/B0b của Vinh.**
+
+| Mốc | QWK Validation | QWK TB theo đề | MAE | Chính xác tuyệt đối |
+|---|---|---|---|---|
+| B0a: độ dài + one-hot đề | 0,7322 [0,7112; 0,7527] | 0,6473 | 0,4067 | 0,6172 |
+| B0b: B0a + TF-IDF (1-2 từ) | 0,7609 [0,7433; 0,7785] | 0,6968 | 0,4085 | 0,6079 |
+
+## 3. Lịch sử và kết quả từng bước
+
+### 3.1. Pilot (notebook 03) `VERIFIED`
+* Bản 1 (đầu ra chỉ ghi mã nhãn, không có số câu; 100 bài `dev_struct`): chỉ **37%** đầu ra đúng định dạng (55% sai độ dài nhãn vì mô hình đếm sai số câu).
+* Bản 2 (nhãn kèm số câu `1:LD 2:PO ...`; SFT 2.000 bài): **99%** đúng định dạng, F1 cấu trúc 0,608, QWK (bài hợp lệ) 0,773 trên 100 bài.
+
+### 3.2. SFT và GRPO (notebook 04), T1 và T2 `VERIFIED`
+Đánh giá trên 300 bài `dev_struct`; đầu ra của cả hai đúng định dạng 100%.
+
+| | F1 cấu trúc (macro) | QWK điểm |
+|---|---|---|
+| T1: SFT | 0,6556 [0,6197; 0,6849] | 0,8209 [0,7777; 0,8565] |
+| T2: SFT + GRPO (200 bước, G = 8, lr 2e-5) | 0,6794 [0,6459; 0,7086] | 0,7911 [0,7444; 0,8332] |
+
+F1 theo lớp (T1 / T2): Lead 0,788 / 0,795; Position 0,585 / 0,612; Claim 0,556 / 0,576; Counterclaim 0,520 / 0,511; Rebuttal 0,435 / 0,529; Evidence 0,851 / 0,857; Concluding Statement 0,854 / 0,875.
+
+### 3.3. Đối chứng và Public Validation (notebook 05) `VERIFIED`
+T1c = SFT tiếp tục trên đúng 800 bài của GRPO (lr 5e-5, chưa tinh chỉnh).
+
+| Public Validation (2.255 bài hợp lệ) | QWK | QWK TB theo đề | MAE | Chính xác tuyệt đối |
+|---|---|---|---|---|
+| T1 | 0,7392 [0,719; 0,7579] | 0,6846 | 0,4239 | 0,6004 |
+| T2 | 0,7475 [0,7291; 0,7651] | 0,7005 | 0,404 | 0,6137 |
+| T1c | 0,7189 [0,6979; 0,7397] | 0,6789 | 0,4408 | 0,5894 |
+
+Ghép cặp (hệ sau trừ hệ trước): T2 trừ T1 +0,0083 [-0,003; +0,0198] (p = 0,148); T2 trừ T1c +0,0286 [+0,0161; +0,0426]; T1c trừ T1 -0,0203 [-0,0342; -0,007]. Trên `dev_struct` (phân tầng, Holm): T2 trừ T1 F1 +0,0238 [-0,0007; +0,0462] (p = 0,054, Holm 0,216), QWK -0,0298 [-0,0552; -0,006] (Holm 0,03). **Nhóm đối chứng yếu hơn cả T1** nên phép so T2 với T1c không dùng làm bằng chứng cho GRPO.
+
+### 3.4. Nhãn đi trước điểm có giúp không? (notebook 06) `VERIFIED`, một seed, bị lẫn phần cứng
+T0 = chỉ xuất điểm; T1b = điểm rồi nhãn. Báo cáo ghi GPU của phiên cuối là Tesla T4; T1 gốc huấn luyện trên L4 (bf16). Vì **phần cứng và độ chính xác khác nhau**, khoảng cách T1 - T0 = -0,026 [-0,0388; -0,0136] ở đây **bị phóng đại** (xem 3.5). T1b - T0 = +0,0027 [-0,0065; +0,0119]. F1 cấu trúc T1b 0,6669 so với T1 0,6556 (+0,0113 [-0,0056; +0,0291]).
+
+### 3.5. Có kiểm soát độ chính xác, 3 seed (notebook 07) `VERIFIED`
+Cả 9 lần huấn luyện chạy trên NVIDIA L4, **fp16 bắt buộc** (LoRA ép về float32), 902 bước, không bị ngắt.
+
+| QWK Public Validation | seed 42 | seed 43 | seed 44 | Trung bình ± sd |
+|---|---|---|---|---|
+| T1: nhãn rồi điểm | 0,7534 | 0,7576 | 0,7561 | 0,7557 ± 0,0021 |
+| T0: chỉ điểm | 0,7643 | 0,7667 | 0,7700 | 0,7670 ± 0,0029 |
+| T1b: điểm rồi nhãn | 0,7663 | 0,7702 | 0,7655 | 0,7673 ± 0,0025 |
+| T1 cũ (L4, bf16, seed 42) | 0,7392 | | | |
+| B0b (Ridge TF-IDF) | 0,7609 | | | |
+
+Độ chính xác tuyệt đối (3 seed): T1 0,606/0,616/0,613; T0 0,614/0,616/0,624; T1b 0,610/0,612/0,613; B0b 0,608.
+
+Kiểm định chính (trung bình 3 seed, hệ sau trừ hệ trước, bootstrap phân tầng theo đề, Holm trong nhóm 7 kiểm định):
+
+| So sánh | Chênh QWK [khoảng tin cậy 95%] | p (Holm) |
+|---|---|---|
+| T1 - T1b | -0,0119 [-0,0184; -0,0050] | < 0,001 (0,0) |
+| T1 - T0 | -0,0117 [-0,0206; -0,0031] | 0,012 (0,06) |
+| T1b - T0 | +0,0002 [-0,0069; +0,0075] | 0,96 (1,0) |
+| T1 fp16 - T1 cũ bf16 (seed 42) | +0,0142 [+0,0052; +0,0229] | < 0,001 (0,0) |
+| T1 - B0b | -0,0050 [-0,0197; +0,0112] | 0,576 (1,0) |
+| T0 - B0b | +0,0067 [-0,0071; +0,0207] | 0,342 (1,0) |
+| T1b - B0b | +0,0069 [-0,0075; +0,0224] | 0,348 (1,0) |
+
+Từng seed (mô tả): T1 - T0 = -0,0113 / -0,0096 / -0,0143; T1b - T0 = +0,0017 / +0,0031 / -0,0043; T1 - T1b = -0,0130 / -0,0127 / -0,0100.
+Cấu trúc trên `dev_struct` (F1): T1 0,6552 / 0,6647 / 0,6699; T1b 0,6587 / 0,6713 / 0,6618; hiệu T1b - T1 +0,0035 / +0,0067 / -0,0080, không seed nào có ý nghĩa.
+
+## 4. Tài nguyên GPU đo được (`VERIFIED`, cận dưới)
+
+| Notebook | GPU | Thời gian (phút) |
+|---|---|---|
+| 03 bản 1 | L4 | SFT 7,5 + GRPO 5,6 |
+| 03 bản 2 | T4 | SFT 41,0 + GRPO 44,4 |
+| 04 | L4 | SFT 88,1 (VRAM đỉnh 2,9 GB) + GRPO 189,4 (9,1 GB) |
+| 05 | không ghi | đối chứng 9,9; dự đoán Validation (phiên cuối) 53,9 + 27,5 + 58,3 |
+| 06 | T4 (phiên cuối) | huấn luyện 119,6 + 148,9; dự đoán 18,8 + 55,9 |
+| 07 | L4 (cả 9 lần) | huấn luyện 9 x 100,7-102,7 (VRAM đỉnh 3,1-3,2 GB); dự đoán 12,9-13,0 (T0), 53,8-54,5 (T1, T1b) mỗi lần |
+
+Tổng khoảng **36 giờ GPU** (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
+
+## 5. Cách đọc và giả thuyết chưa kiểm chứng
+
+1. `VERIFIED`: xuất nhãn trước điểm kém hơn xuất điểm trước khoảng 0,012 QWK, nhất quán ở 3 seed (độ lệch chuẩn giữa seed 0,002-0,003 nhỏ hơn chênh lệch); điểm trước rồi nhãn sau không mất so với chỉ điểm.
+2. `VERIFIED`: ở quy mô này, không hệ LLM nào vượt rõ mốc B0b (Ridge TF-IDF).
+3. `UNVERIFIED`: lợi thế 0,014 của T1 fp16 so với T1 bf16 có thể do TRL ép LoRA về bf16 (log cũ in `bfloat16: 504` tham số huấn luyện). Dự đoán của T1 cũ có thể chạy ở phiên khác nên chưa tách được độ chính xác huấn luyện khỏi độ chính xác suy luận.
+4. `UNVERIFIED`: nguyên nhân nhãn-trước làm hại điểm (điểm bị điều kiện hóa bởi nhãn tự sinh có nhiễu).
+5. GRPO ở notebook 04 chạy trên đường LoRA bf16; kết luận "GRPO không cải thiện" chỉ áp dụng cho đường đó. Notebook 08 chạy lại với LoRA float32 (**chưa chạy**).
+
+## 6. Giới hạn và việc chưa làm
+
+Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; chưa có mốc encoder (DeBERTa/ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO nhiều seed và phần thưởng sát QWK (notebook 08) chưa chạy; chưa kiểm tra giấy phép dữ liệu.

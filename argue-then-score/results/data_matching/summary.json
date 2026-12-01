@@ -1,0 +1,179 @@
+{
+ "bytes": {
+  "train": 46535902,
+  "test": 18908401
+ },
+ "bytes_expected_vinh": {
+  "train": 46535902,
+  "test": 18908401
+ },
+ "n_cols": 15,
+ "cols_same": true,
+ "n_by_partition": {
+  "official_train": 17307,
+  "official_private_test": 5164,
+  "official_public_val": 2257
+ },
+ "n_total": 24728,
+ "n_by_prompt_partition": {
+  "official_private_test|\"A Cowboy Who Rode the Waves\"": 363,
+  "official_private_test|Driverless cars": 1864,
+  "official_private_test|Exploring Venus": 1016,
+  "official_private_test|Facial action coding system": 1278,
+  "official_private_test|The Face on Mars": 643,
+  "official_public_val|\"A Cowboy Who Rode the Waves\"": 164,
+  "official_public_val|Driverless cars": 806,
+  "official_public_val|Exploring Venus": 447,
+  "official_public_val|Facial action coding system": 562,
+  "official_public_val|The Face on Mars": 278,
+  "official_train|\"A Cowboy Who Rode the Waves\"": 1648,
+  "official_train|Car-free cities": 1959,
+  "official_train|Does the electoral college work?": 2046,
+  "official_train|Driverless cars": 3500,
+  "official_train|Exploring Venus": 3017,
+  "official_train|Facial action coding system": 3043,
+  "official_train|The Face on Mars": 2094
+ },
+ "score_dist": {
+  "official_private_test": {
+   "1": 355,
+   "2": 1459,
+   "3": 1921,
+   "4": 1124,
+   "5": 273,
+   "6": 32
+  },
+  "official_public_val": {
+   "1": 144,
+   "2": 665,
+   "3": 820,
+   "4": 503,
+   "5": 113,
+   "6": 12
+  },
+  "official_train": {
+   "1": 1252,
+   "2": 4723,
+   "3": 6280,
+   "4": 3926,
+   "5": 970,
+   "6": 156
+  }
+ },
+ "na_rows_assignment": 28,
+ "corr_wordcount_score": {
+  "official_private_test": 0.7561,
+  "official_public_val": 0.7402,
+  "official_train": 0.69
+ },
+ "corr_expected_vinh": {
+  "official_train": 0.69,
+  "official_public_val": 0.7402,
+  "official_private_test": 0.7561
+ },
+ "dup_essay_id": 0,
+ "base_id_collision_rows": 12,
+ "step1_all_match_vinh": true,
+ "persuade_rows": 285383,
+ "persuade_essays": 25996,
+ "persuade_competition_set": {
+  "train": 15594,
+  "test": 10402
+ },
+ "persuade_discourse_types": {
+  "Unannotated": 47410,
+  "Lead": 15098,
+  "Position": 25669,
+  "Evidence": 75588,
+  "Claim": 82584,
+  "Concluding Statement": 22283,
+  "Counterclaim": 9534,
+  "Rebuttal": 7217
+ },
+ "match_by_partition": {
+  "official_private_test|none": 5163,
+  "official_private_test|prefix300": 1,
+  "official_public_val|none": 2257,
+  "official_train|exact": 12873,
+  "official_train|none": 4432,
+  "official_train|prefix300": 2
+ },
+ "matched_total": 12876,
+ "matched_unique_persuade_ids": 12874,
+ "persuade_essays_not_in_asap": 13122,
+ "matched_by_prompt": {
+  "\"A Cowboy Who Rode the Waves\"": 1374,
+  "Car-free cities": 1958,
+  "Does the electoral college work?": 2046,
+  "Driverless cars": 1886,
+  "Exploring Venus": 1862,
+  "Facial action coding system": 2167,
+  "The Face on Mars": 1583
+ },
+ "persuade_set_of_matched": {
+  "test": 5150,
+  "train": 7726
+ },
+ "score_agree_matched": {
+  "n": 12876,
+  "equal": 12875
+ },
+ "components_per_essay_matched": {
+  "official_private_test": {
+   "n": 1,
+   "mean": 4.0,
+   "max": 4
+  },
+  "official_train": {
+   "n": 12875,
+   "mean": 9.8,
+   "max": 30
+  }
+ },
+ "discourse_types_in_matched": {
+  "Lead": 7092,
+  "Position": 12526,
+  "Unannotated": 16610,
+  "Evidence": 35940,
+  "Claim": 36278,
+  "Concluding Statement": 10770,
+  "Counterclaim": 4032,
+  "Rebuttal": 2909
+ },
+ "words_per_essay_quantiles": {
+  "official_private_test": {
+   "0.5": 321,
+   "0.9": 540,
+   "0.99": 770,
+   "1.0": 1231
+  },
+  "official_public_val": {
+   "0.5": 328,
+   "0.9": 544,
+   "0.99": 802,
+   "1.0": 1020
+  },
+  "official_train": {
+   "0.5": 345,
+   "0.9": 564,
+   "0.99": 823,
+   "1.0": 1656
+  }
+ },
+ "est_tokens_essay_quantiles_all": {
+  "0.5": 439,
+  "0.9": 725,
+  "0.99": 1054,
+  "1.0": 2152
+ },
+ "words_by_prompt_median": {
+  "\"A Cowboy Who Rode the Waves\"": 263,
+  "Car-free cities": 430,
+  "Does the electoral college work?": 374,
+  "Driverless cars": 372,
+  "Exploring Venus": 312,
+  "Facial action coding system": 333,
+  "The Face on Mars": 295
+ },
+ "est_tokens_note": "ước lượng = 1,3 x số từ; chưa dùng bộ tách từ của mô hình"
+}
