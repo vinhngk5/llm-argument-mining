@@ -56,6 +56,22 @@ def tai_tinh_nb08(gold):
     return out
 
 
+def tai_tinh_nb10(gold):
+    """QWK của mốc DeBERTa-v3-base (notebook 10) trên Public Validation, so với report_10."""
+    rep = json.load(open(os.path.join(ROOT, "results", "reports", "report_10_deberta.json"), encoding="utf-8"))["systems"]["DeBERTa_all_scored"]
+    pred = {}
+    with open(os.path.join(ROOT, "results", "predictions_val", "val_deberta_all_scored_s42.jsonl"), encoding="utf-8") as f:
+        for line in f:
+            d = json.loads(line)
+            if d["score"] is not None:
+                pred[d["essay_id"]] = d["score"]
+    ids = [i for i in gold if i in pred]
+    q = round(L.qwk([gold[i] for i in ids], [pred[i] for i in ids]), 4)
+    ok = abs(q - rep["qwk"]) < 1e-4
+    print(f"  nb10 DeBERTa        QWK = {q:.4f} (n = {len(ids)})   báo cáo notebook 10: {rep['qwk']:.4f}  {'KHỚP' if ok else 'LỆCH'}")
+    return {"qwk": q, "n": len(ids), "khop_voi_report_10": ok}
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -83,6 +99,7 @@ def main():
         print(f"  {short:3s} trung bình {m:.4f} ± {sd:.4f}   báo cáo notebook: {reported[short]['qwk_mean']:.4f}  {'KHỚP' if ok else 'LỆCH'}")
         out[short] = {"qwk_by_seed": qs, "qwk_mean": m, "qwk_sd": sd, "khop_voi_report_07": ok}
     out["nb08"] = tai_tinh_nb08(gold)
+    out["nb10"] = tai_tinh_nb10(gold)
     with open(os.path.join(ROOT, "results", "reports", "bang_qwk_tai_tinh.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 

@@ -1,6 +1,6 @@
-# Kết quả thực nghiệm (cập nhật 02/12/2026)
+# Kết quả thực nghiệm (cập nhật 03/12/2026)
 
-> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..09`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, và hai hệ của notebook 08 một seed; mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/reports/chi_so_nb04/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
+> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..10`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, và hai hệ của notebook 08 một seed; mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/reports/chi_so_nb04/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
 > **Khoảng tin cậy** là bootstrap theo bài (B = 1.000, seed 42, phân tầng theo đề từ notebook 05 trở đi), chỉ phản ánh việc chọn bài, **không** phản ánh phương sai giữa các lần huấn luyện. `p = 0,0` nghĩa là p < 0,001 (giới hạn của B = 1.000).
 > **Mô hình:** Qwen2.5-3B-Instruct, QLoRA 4-bit (r = 16), một tập huấn luyện 7.212 bài (70% bài có nhãn lập luận trong Official Train), 1 epoch, 902 bước. Tập đánh giá: Official Public Validation (2.257 bài, chỉ có điểm) và `dev_struct` (300 bài giữ lại từ Train, có nhãn cấu trúc). **Private Test chưa dùng.**
 
@@ -125,6 +125,20 @@ Chạy trên CPU, chỉ dùng Public Validation (2.257 bài) và dự đoán đ�
 Lệch có dấu (SMD, dự đoán trừ chuẩn chia độ lệch chuẩn gộp) của T1b: ELL -0,111; khuyết tật -0,088; lớp 6 -0,432, lớp 8 +0,259; châu Á/Đảo Thái Bình Dương -0,067. B0b: ELL -0,010, khuyết tật -0,004, lớp 6 -0,197, lớp 8 +0,253. Vì `grade_level` gần như trùng với đề (lớp 6 = "Cowboy", n = 164; lớp 8 = "Face on Mars", n = 278), **hiệu ứng lớp không tách được khỏi hiệu ứng đề**. Các nhóm có n < 50 (không có thông tin, American Indian/Alaskan Native n = 11) bị loại khỏi kết luận.
 * **Ý nghĩa cho bài báo:** khoảng cách theo khuyết tật xuất hiện ở cả hệ LLM lẫn Ridge nên không riêng mô hình ngôn ngữ; riêng việc học sinh ELL bị chấm thấp hơn (SMD -0,11) chỉ thấy ở các hệ LLM (B0b -0,01), đáng theo dõi khi có thêm seed.
 
+### 3.8. Mốc encoder DeBERTa-v3-base (notebook 10) `VERIFIED`, **một seed, một biến thể**
+Hồi quy điểm chuẩn hóa bằng `microsoft/deberta-v3-base` (trung bình mã hóa, đầu tuyến tính), MSE, AdamW lr 2e-5, batch 16, 3 epoch, `max_len` 512, warmup 6%, seed 42, độ chính xác hỗn hợp fp16. Biến thể `all_scored`: huấn luyện trên `L_train` + `U_train` (14.807 bài có điểm, 926 bước mỗi epoch, 2.778 bước), 56,1 phút trên Tesla T4, một phiên. Biến thể `l_train_only` chưa chạy. Báo cáo: `results/reports/report_10_deberta.json`; dự đoán: `results/predictions_val/val_deberta_all_scored_s42.jsonl`.
+
+| Public Validation | n | QWK [95%] | MAE | Chính xác tuyệt đối |
+|---|---|---|---|---|
+| DeBERTa-v3-base | 2.257 | 0,7589 [0,7398; 0,7771] | 0,4218 | 0,6048 |
+| T0 (seed 42) | 2.256 | 0,7643 [0,7465; 0,7819] | 0,4118 | |
+| T1b (seed 42) | 2.255 | 0,7663 [0,7473; 0,7826] | 0,4093 | |
+| B0b | 2.257 | 0,7609 [0,7433; 0,7785] | 0,4085 | |
+
+Ghép cặp (DeBERTa trừ hệ kia, trên 2.255 bài hợp lệ chung, Holm trong nhóm 3): so với T0 -0,0056 [-0,0193; +0,0072] (p = 0,432, Holm 0,876); so với T1b -0,0077 [-0,0231; +0,0054] (p = 0,292, Holm 0,876); so với B0b -0,0020 [-0,0161; +0,0123] (p = 0,742, Holm 0,876). QWK theo đề (DeBERTa / T0 / T1b / B0b): Cowboy 0,654 / 0,608 / 0,608 / 0,575; Driverless 0,748 / 0,734 / 0,722 / 0,749; Venus 0,731 / 0,740 / 0,753 / 0,734; Facial 0,774 / 0,798 / 0,804 / 0,777; Face on Mars 0,641 / 0,668 / 0,696 / 0,649. Phân bố điểm dự đoán co về giữa (điểm 1: 56 bài so với 144 bài chuẩn; điểm 3: 893 so với 820).
+**Kiểm chứng độc lập (03/12/2026):** tính lại QWK từ tệp dự đoán ra 0,7589 (khớp báo cáo); bootstrap phân tầng riêng ra DeBERTa - T0 -0,0056 [-0,0190; +0,0070] và DeBERTa - T1b -0,0077 [-0,0218; +0,0064]. Tính thêm (không có trong báo cáo, chưa hiệu chỉnh đa kiểm định): `grpo_quad` - DeBERTa = +0,0186 [+0,0037; +0,0331] (p ≈ 0,013).
+**Cách đọc:** mốc encoder ngang với SFT 3B và Ridge, không hơn. Giới hạn: một seed; huấn luyện và dự đoán chạy trong một phiên trên tài khoản Colab khác, bản chạy cuối chỉ nạp lại dự đoán; dự đoán tạo bằng tokenizer của `transformers`, còn notebook trong repo đã đổi sang đọc `spm.model` trực tiếp (khác 1-4 id ở 29/2.257 bài), nên chạy lại sẽ không trùng từng bit.
+
 ## 4. Tài nguyên GPU đo được (`VERIFIED`, cận dưới)
 
 | Notebook | GPU | Thời gian (phút) |
@@ -137,6 +151,7 @@ Lệch có dấu (SMD, dự đoán trừ chuẩn chia độ lệch chuẩn gộp
 | 07 | L4 (cả 9 lần) | huấn luyện 9 x 100,7-102,7 (VRAM đỉnh 3,1-3,2 GB); dự đoán 12,9-13,0 (T0), 53,8-54,5 (T1, T1b) mỗi lần |
 | 08 | T4 | SFT tiếp tục 18,3; GRPO 60,2 + 82,8 + 82,3 + 61,4 (200 bước, VRAM đỉnh 11,7 GB); dự đoán Validation 45,2 (`cont_lr5e-5`), 34,3 + 30,2 (`grpo_quad`) |
 | 09 | CPU | phân tích từ dự đoán đã lưu |
+| 10 | T4 | DeBERTa `all_scored`: huấn luyện 56,1 (2.778 bước) |
 
 Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 giờ của notebook 08) (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
 
@@ -152,4 +167,4 @@ Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 g
 
 ## 6. Giới hạn và việc chưa làm
 
-Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; chưa có mốc encoder (DeBERTa/ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO mới một seed (notebook 08), chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả và dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu); Private Test chưa dùng; notebook 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối) chưa chạy; chưa kiểm tra giấy phép dữ liệu.
+Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể (DeBERTa-v3-base; chưa thử ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO mới một seed (notebook 08), chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả và dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu); Private Test chưa dùng; notebook 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối) chưa chạy; chưa kiểm tra giấy phép dữ liệu.
