@@ -1,0 +1,36 @@
+{
+ "n": 300,
+ "status": {
+  "ok": 300
+ },
+ "format_ok_rate": 1.0,
+ "score_valid_rate": 1.0,
+ "sentence_f1": {
+  "Lead": 0.7882797731568998,
+  "Position": 0.5852713178294574,
+  "Claim": 0.5559276624246483,
+  "Counterclaim": 0.5196850393700787,
+  "Rebuttal": 0.43478260869565216,
+  "Evidence": 0.8509433962264151,
+  "Concluding Statement": 0.8543123543123543,
+  "macro": 0.6556003074307866
+ },
+ "n_ok": 300,
+ "sentence_f1_ok_only": {
+  "Lead": 0.7882797731568998,
+  "Position": 0.5852713178294574,
+  "Claim": 0.5559276624246483,
+  "Counterclaim": 0.5196850393700787,
+  "Rebuttal": 0.43478260869565216,
+  "Evidence": 0.8509433962264151,
+  "Concluding Statement": 0.8543123543123543,
+  "macro": 0.6556003074307866
+ },
+ "n_score_valid": 300,
+ "qwk_score_valid": 0.8208536712015786,
+ "exact_score_valid": 0.6566666666666666,
+ "adjacent_score_valid": 0.9866666666666667,
+ "label": "sft",
+ "truncated_outputs": 0,
+ "sec_per_essay": 2.65
+}

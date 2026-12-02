@@ -1,0 +1,36 @@
+{
+ "n": 300,
+ "status": {
+  "ok": 300
+ },
+ "format_ok_rate": 1.0,
+ "score_valid_rate": 1.0,
+ "sentence_f1": {
+  "Lead": 0.7949709864603481,
+  "Position": 0.6123893805309735,
+  "Claim": 0.5761843790012804,
+  "Counterclaim": 0.5114155251141552,
+  "Rebuttal": 0.5289256198347108,
+  "Evidence": 0.8573226364637407,
+  "Concluding Statement": 0.8745724059293044,
+  "macro": 0.6793972761906447
+ },
+ "n_ok": 300,
+ "sentence_f1_ok_only": {
+  "Lead": 0.7949709864603481,
+  "Position": 0.6123893805309735,
+  "Claim": 0.5761843790012804,
+  "Counterclaim": 0.5114155251141552,
+  "Rebuttal": 0.5289256198347108,
+  "Evidence": 0.8573226364637407,
+  "Concluding Statement": 0.8745724059293044,
+  "macro": 0.6793972761906447
+ },
+ "n_score_valid": 300,
+ "qwk_score_valid": 0.7910955148590855,
+ "exact_score_valid": 0.6466666666666666,
+ "adjacent_score_valid": 0.9766666666666667,
+ "label": "grpo",
+ "truncated_outputs": 0,
+ "sec_per_essay": 2.68
+}

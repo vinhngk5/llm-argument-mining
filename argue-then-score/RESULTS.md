@@ -1,6 +1,6 @@
 # Kết quả thực nghiệm (cập nhật 01/12/2026)
 
-> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..08`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Bản `.ipynb` trong repo **không chứa đầu ra** (đã xóa trước khi đưa lên); số liệu nằm ở `results/`, không nằm trong notebook. Chưa đưa lên repo: dự đoán `dev_struct`, nhật ký huấn luyện từng bước, và adapter (nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
+> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..08`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/metrics/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
 > **Khoảng tin cậy** là bootstrap theo bài (B = 1.000, seed 42, phân tầng theo đề từ notebook 05 trở đi), chỉ phản ánh việc chọn bài, **không** phản ánh phương sai giữa các lần huấn luyện. `p = 0,0` nghĩa là p < 0,001 (giới hạn của B = 1.000).
 > **Mô hình:** Qwen2.5-3B-Instruct, QLoRA 4-bit (r = 16), một tập huấn luyện 7.212 bài (70% bài có nhãn lập luận trong Official Train), 1 epoch, 902 bước. Tập đánh giá: Official Public Validation (2.257 bài, chỉ có điểm) và `dev_struct` (300 bài giữ lại từ Train, có nhãn cấu trúc). **Private Test chưa dùng.**
 
@@ -77,6 +77,9 @@ Kiểm định chính (trung bình 3 seed, hệ sau trừ hệ trước, bootstr
 Từng seed (mô tả): T1 - T0 = -0,0113 / -0,0096 / -0,0143; T1b - T0 = +0,0017 / +0,0031 / -0,0043; T1 - T1b = -0,0130 / -0,0127 / -0,0100.
 Cấu trúc trên `dev_struct` (F1): T1 0,6552 / 0,6647 / 0,6699; T1b 0,6587 / 0,6713 / 0,6618; hiệu T1b - T1 +0,0035 / +0,0067 / -0,0080, không seed nào có ý nghĩa.
 
+### 3.6. GRPO lại từ T1b, LoRA float32 (notebook 08) `VERIFIED`, **chạy dở**
+Chạy trên Tesla T4 (fp16), seed 42, khởi tạo từ adapter T1b. Đối chứng SFT tiếp tục (`cont_lr5e-5`, lr 5e-5): xong 100 bước trong 18,3 phút, VRAM đỉnh 3,2 GB. GRPO với thưởng điểm bình phương sai số (`grpo_quad`, G = 8, lr 2e-5, 800 câu lệnh, kế hoạch 200 bước): chạy hai phiên (60,2 và 82,8 phút, VRAM đỉnh 10,1 và 11,1 GB), dừng ở checkpoint-89, chưa tiếp tục cho đủ 200 bước. **Chưa có dự đoán Validation nào của notebook 08**, chỉ có mốc tham chiếu T1b/T0/B0b seed 42 (QWK 0,7663 / 0,7643 / 0,7609) trong `report_08`. Ở bước 90, nhật ký ghi định dạng 100%, thưởng cấu trúc trung bình 0,69, thưởng điểm 0,97 (chỉ là nhật ký huấn luyện, không phải kết quả đánh giá).
+
 ## 4. Tài nguyên GPU đo được (`VERIFIED`, cận dưới)
 
 | Notebook | GPU | Thời gian (phút) |
@@ -87,6 +90,7 @@ Cấu trúc trên `dev_struct` (F1): T1 0,6552 / 0,6647 / 0,6699; T1b 0,6587 / 0
 | 05 | không ghi | đối chứng 9,9; dự đoán Validation (phiên cuối) 53,9 + 27,5 + 58,3 |
 | 06 | T4 (phiên cuối) | huấn luyện 119,6 + 148,9; dự đoán 18,8 + 55,9 |
 | 07 | L4 (cả 9 lần) | huấn luyện 9 x 100,7-102,7 (VRAM đỉnh 3,1-3,2 GB); dự đoán 12,9-13,0 (T0), 53,8-54,5 (T1, T1b) mỗi lần |
+| 08 (dở) | T4 | SFT tiếp tục 18,3; GRPO 60,2 + 82,8 (chưa xong, chưa dự đoán) |
 
 Tổng khoảng **36 giờ GPU** (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
 
@@ -96,8 +100,8 @@ Tổng khoảng **36 giờ GPU** (chưa tính phiên bị ngắt, đánh giá `d
 2. `VERIFIED`: ở quy mô này, không hệ LLM nào vượt rõ mốc B0b (Ridge TF-IDF).
 3. `UNVERIFIED`: lợi thế 0,014 của T1 fp16 so với T1 bf16 có thể do TRL ép LoRA về bf16 (log cũ in `bfloat16: 504` tham số huấn luyện). Dự đoán của T1 cũ có thể chạy ở phiên khác nên chưa tách được độ chính xác huấn luyện khỏi độ chính xác suy luận.
 4. `UNVERIFIED`: nguyên nhân nhãn-trước làm hại điểm (điểm bị điều kiện hóa bởi nhãn tự sinh có nhiễu).
-5. GRPO ở notebook 04 chạy trên đường LoRA bf16; kết luận "GRPO không cải thiện" chỉ áp dụng cho đường đó. Notebook 08 chạy lại với LoRA float32 (**chưa chạy**).
+5. GRPO ở notebook 04 chạy trên đường LoRA bf16; kết luận "GRPO không cải thiện" chỉ áp dụng cho đường đó. Notebook 08 chạy lại với LoRA float32 nhưng **mới chạy dở** (xem 3.6), chưa có kết luận.
 
 ## 6. Giới hạn và việc chưa làm
 
-Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; chưa có mốc encoder (DeBERTa/ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO nhiều seed và phần thưởng sát QWK (notebook 08) chưa chạy; chưa kiểm tra giấy phép dữ liệu.
+Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; chưa có mốc encoder (DeBERTa/ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO nhiều seed và phần thưởng sát QWK (notebook 08) mới chạy dở, chưa dự đoán Validation; chưa kiểm tra giấy phép dữ liệu.
