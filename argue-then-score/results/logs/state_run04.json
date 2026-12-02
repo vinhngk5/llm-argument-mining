@@ -385,6 +385,73 @@
    "steps": 89,
    "peak_vram_gb": 11.1,
    "partial": true
+  },
+  {
+   "minutes": 82.3,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-110",
+   "steps": 165,
+   "peak_vram_gb": 11.7,
+   "partial": true
+  },
+  {
+   "minutes": 61.4,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-165",
+   "steps": 200,
+   "peak_vram_gb": 11.7
   }
- ]
+ ],
+ "train08_grpo_quad_s42": true,
+ "pred08_cont_lr5e-5_s42_sessions": [
+  {
+   "minutes": 45.2,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "partial": false
+  }
+ ],
+ "pred08_cont_lr5e-5_s42": true,
+ "pred08_grpo_quad_s42_sessions": [
+  {
+   "minutes": 34.3,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "partial": true
+  },
+  {
+   "minutes": 30.2,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "partial": false
+  }
+ ],
+ "pred08_grpo_quad_s42": true
 }

@@ -1,0 +1,557 @@
+{
+ "run": "run04",
+ "phan_vung": "Public Validation (2257 bài); Private Test không dùng",
+ "val_ids_hash": "225830c53661cc89",
+ "seeds": [
+  42,
+  43,
+  44
+ ],
+ "he": [
+  "T0",
+  "T1",
+  "T1b",
+  "B0a",
+  "B0b"
+ ],
+ "min_n_nhom": 50,
+ "cong_thuc_smd": "(mean(du_doan) - mean(chuan)) / sqrt((var(du_doan) + var(chuan)) / 2), tính từng seed rồi lấy trung bình",
+ "chi_so_tong_quan": {
+  "T0": {
+   "so_seed": 3,
+   "n": 2256.0,
+   "n_sd": 0.0,
+   "qwk": 0.7670029593,
+   "qwk_sd": 0.0028244199,
+   "exact": 0.6177600473,
+   "exact_sd": 0.0052882772,
+   "adjacent": 0.978427896,
+   "adjacent_sd": 0.0025204968,
+   "mae": 0.4045508274,
+   "mae_sd": 0.0078086349,
+   "rmse": 0.6712544089,
+   "rmse_sd": 0.0100724892,
+   "pearson": 0.7684524229,
+   "pearson_sd": 0.0032528785,
+   "spearman": 0.7644852549,
+   "spearman_sd": 0.0039239778,
+   "macro_f1": 0.5668242269,
+   "macro_f1_sd": 0.0137424342,
+   "mean_signed_error": 0.0073877069,
+   "mean_signed_error_sd": 0.0417757676
+  },
+  "T1": {
+   "so_seed": 3,
+   "n": 2256.0,
+   "n_sd": 0.0,
+   "qwk": 0.7556815915,
+   "qwk_sd": 0.002082269,
+   "exact": 0.6117021277,
+   "exact_sd": 0.0049359613,
+   "adjacent": 0.9796099291,
+   "adjacent_sd": 0.0013297872,
+   "mae": 0.4100177305,
+   "mae_sd": 0.0046277954,
+   "rmse": 0.6753572974,
+   "rmse_sd": 0.003783283,
+   "pearson": 0.759754801,
+   "pearson_sd": 0.0030674056,
+   "spearman": 0.7556803061,
+   "spearman_sd": 0.0068175287,
+   "macro_f1": 0.5339395798,
+   "macro_f1_sd": 0.0047810341,
+   "mean_signed_error": -0.050679669,
+   "mean_signed_error_sd": 0.0244652476
+  },
+  "T1b": {
+   "so_seed": 3,
+   "n": 2255.0,
+   "n_sd": 1.0,
+   "qwk": 0.7673476361,
+   "qwk_sd": 0.0024876832,
+   "exact": 0.611677899,
+   "exact_sd": 0.0017359273,
+   "adjacent": 0.9827045732,
+   "adjacent_sd": 0.0019396726,
+   "mae": 0.4065044459,
+   "mae_sd": 0.0027521188,
+   "rmse": 0.6668044635,
+   "rmse_sd": 0.0047083956,
+   "pearson": 0.7693903109,
+   "pearson_sd": 0.0024001433,
+   "spearman": 0.7658728354,
+   "spearman_sd": 0.0033236006,
+   "macro_f1": 0.5531106243,
+   "macro_f1_sd": 0.0145387407,
+   "mean_signed_error": -0.0304562967,
+   "mean_signed_error_sd": 0.0318592351
+  },
+  "B0a": {
+   "so_seed": 1,
+   "n": 2257.0,
+   "n_sd": null,
+   "qwk": 0.7321851292,
+   "qwk_sd": null,
+   "exact": 0.6171909615,
+   "exact_sd": null,
+   "adjacent": 0.9782897652,
+   "adjacent_sd": null,
+   "mae": 0.4067346035,
+   "mae_sd": null,
+   "rmse": 0.6775074859,
+   "rmse_sd": null,
+   "pearson": 0.7449987259,
+   "pearson_sd": null,
+   "spearman": 0.7501595505,
+   "spearman_sd": null,
+   "macro_f1": 0.4337370553,
+   "macro_f1_sd": null,
+   "mean_signed_error": 0.0203810368,
+   "mean_signed_error_sd": null
+  },
+  "B0b": {
+   "so_seed": 1,
+   "n": 2257.0,
+   "n_sd": null,
+   "qwk": 0.760903032,
+   "qwk_sd": null,
+   "exact": 0.6078865751,
+   "exact_sd": null,
+   "adjacent": 0.9836065574,
+   "adjacent_sd": null,
+   "mae": 0.4085068675,
+   "mae_sd": null,
+   "rmse": 0.6642994451,
+   "rmse_sd": null,
+   "pearson": 0.765365826,
+   "pearson_sd": null,
+   "spearman": 0.7678604192,
+   "spearman_sd": null,
+   "macro_f1": 0.4930339885,
+   "macro_f1_sd": null,
+   "mean_signed_error": 0.0398759415,
+   "mean_signed_error_sd": null
+  }
+ },
+ "qwk_theo_de": {
+  "\"A Cowboy Who Rode the Waves\"": {
+   "T0": 0.598341332,
+   "T1": 0.5831351229,
+   "T1b": 0.5822902549,
+   "B0a": 0.4432989691,
+   "B0b": 0.575,
+   "n_bai": 164.0
+  },
+  "Driverless cars": {
+   "T0": 0.7362378037,
+   "T1": 0.7093398643,
+   "T1b": 0.7270818234,
+   "B0a": 0.7431963053,
+   "B0b": 0.7492096682,
+   "n_bai": 806.0
+  },
+  "Exploring Venus": {
+   "T0": 0.7433191685,
+   "T1": 0.7331584362,
+   "T1b": 0.7527186377,
+   "B0a": 0.715665457,
+   "B0b": 0.7339070068,
+   "n_bai": 447.0
+  },
+  "Facial action coding system": {
+   "T0": 0.8060097687,
+   "T1": 0.7971496605,
+   "T1b": 0.8064454717,
+   "B0a": 0.7457409963,
+   "B0b": 0.7772434722,
+   "n_bai": 562.0
+  },
+  "The Face on Mars": {
+   "T0": 0.673632556,
+   "T1": 0.7013626069,
+   "T1b": 0.6961652586,
+   "B0a": 0.5887573964,
+   "B0b": 0.6485278836,
+   "n_bai": 278.0
+  },
+  "macro_mean": {
+   "T0": 0.7115081258,
+   "T1": 0.7048291382,
+   "T1b": 0.7129402893,
+   "B0a": 0.6473318248,
+   "B0b": 0.6967776062,
+   "n_bai": null
+  }
+ },
+ "phan_bo_diem": {
+  "1": {
+   "T0": 0.043,
+   "T1": 0.0431,
+   "T1b": 0.0479,
+   "B0a": 0.0275,
+   "B0b": 0.0377,
+   "Chuan": 0.0638
+  },
+  "2": {
+   "T0": 0.2995,
+   "T1": 0.3248,
+   "T1b": 0.3103,
+   "B0a": 0.2769,
+   "B0b": 0.2778,
+   "Chuan": 0.2946
+  },
+  "3": {
+   "T0": 0.4153,
+   "T1": 0.4022,
+   "T1b": 0.4043,
+   "B0a": 0.4506,
+   "B0b": 0.42,
+   "Chuan": 0.3633
+  },
+  "4": {
+   "T0": 0.1828,
+   "T1": 0.1857,
+   "T1b": 0.1874,
+   "B0a": 0.2211,
+   "B0b": 0.2211,
+   "Chuan": 0.2229
+  },
+  "5": {
+   "T0": 0.0523,
+   "T1": 0.0421,
+   "T1b": 0.0458,
+   "B0a": 0.0239,
+   "B0b": 0.0416,
+   "Chuan": 0.0501
+  },
+  "6": {
+   "T0": 0.0071,
+   "T1": 0.0021,
+   "T1b": 0.0043,
+   "B0a": 0.0,
+   "B0b": 0.0018,
+   "Chuan": 0.0053
+  }
+ },
+ "chan_doan_do_dai": {
+  "T0": {
+   "corr_chuan_sotu": 0.7399547622,
+   "corr_dudoan_sotu": 0.7662196485,
+   "corr_phandu_sotu": -0.0145038706,
+   "corr_phandu_sotu_trong_de": -0.0041174554
+  },
+  "T1": {
+   "corr_chuan_sotu": 0.7399547622,
+   "corr_dudoan_sotu": 0.731188492,
+   "corr_phandu_sotu": -0.1037554197,
+   "corr_phandu_sotu_trong_de": -0.0872137899
+  },
+  "T1b": {
+   "corr_chuan_sotu": 0.7399543492,
+   "corr_dudoan_sotu": 0.7619246369,
+   "corr_phandu_sotu": -0.0339719471,
+   "corr_phandu_sotu_trong_de": -0.0257115584
+  },
+  "B0a": {
+   "corr_chuan_sotu": 0.7402158439,
+   "corr_dudoan_sotu": 0.8722708321,
+   "corr_phandu_sotu": -0.0232366522,
+   "corr_phandu_sotu_trong_de": 0.0487219168
+  },
+  "B0b": {
+   "corr_chuan_sotu": 0.7402158439,
+   "corr_dudoan_sotu": 0.8063425078,
+   "corr_phandu_sotu": -0.0160445139,
+   "corr_phandu_sotu_trong_de": 0.007016085
+  }
+ },
+ "tom_tat_khoang_cach": [
+  {
+   "thuoc_tinh": "ell_status",
+   "he": "T0",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0138123136,
+   "nhom_qwk_thap": "Yes",
+   "smd_lon_nhat": -0.084932796,
+   "nhom_smd_lon_nhat": "Yes"
+  },
+  {
+   "thuoc_tinh": "ell_status",
+   "he": "T1",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0024995946,
+   "nhom_qwk_thap": "Yes",
+   "smd_lon_nhat": -0.1160738276,
+   "nhom_smd_lon_nhat": "Yes"
+  },
+  {
+   "thuoc_tinh": "ell_status",
+   "he": "T1b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0130689205,
+   "nhom_qwk_thap": "Yes",
+   "smd_lon_nhat": -0.1109758745,
+   "nhom_smd_lon_nhat": "Yes"
+  },
+  {
+   "thuoc_tinh": "ell_status",
+   "he": "B0a",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0451156398,
+   "nhom_qwk_thap": "Yes",
+   "smd_lon_nhat": 0.167105347,
+   "nhom_smd_lon_nhat": "Yes"
+  },
+  {
+   "thuoc_tinh": "ell_status",
+   "he": "B0b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.012476414,
+   "nhom_qwk_thap": "Yes",
+   "smd_lon_nhat": 0.0480077948,
+   "nhom_smd_lon_nhat": "No"
+  },
+  {
+   "thuoc_tinh": "economically_disadvantaged",
+   "he": "T0",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0034264278,
+   "nhom_qwk_thap": "Economically disadvantaged",
+   "smd_lon_nhat": 0.0147321768,
+   "nhom_smd_lon_nhat": "Not economically disadvantaged"
+  },
+  {
+   "thuoc_tinh": "economically_disadvantaged",
+   "he": "T1",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0148545379,
+   "nhom_qwk_thap": "Economically disadvantaged",
+   "smd_lon_nhat": -0.0574365515,
+   "nhom_smd_lon_nhat": "Economically disadvantaged"
+  },
+  {
+   "thuoc_tinh": "economically_disadvantaged",
+   "he": "T1b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0125178811,
+   "nhom_qwk_thap": "Economically disadvantaged",
+   "smd_lon_nhat": -0.0368692722,
+   "nhom_smd_lon_nhat": "Economically disadvantaged"
+  },
+  {
+   "thuoc_tinh": "economically_disadvantaged",
+   "he": "B0a",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0104860521,
+   "nhom_qwk_thap": "Economically disadvantaged",
+   "smd_lon_nhat": 0.060611635,
+   "nhom_smd_lon_nhat": "Economically disadvantaged"
+  },
+  {
+   "thuoc_tinh": "economically_disadvantaged",
+   "he": "B0b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0031140156,
+   "nhom_qwk_thap": "Economically disadvantaged",
+   "smd_lon_nhat": 0.0443103572,
+   "nhom_smd_lon_nhat": "Economically disadvantaged"
+  },
+  {
+   "thuoc_tinh": "student_disability_status",
+   "he": "T0",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0812579474,
+   "nhom_qwk_thap": "Identified as having disability",
+   "smd_lon_nhat": -0.0385179894,
+   "nhom_smd_lon_nhat": "Identified as having disability"
+  },
+  {
+   "thuoc_tinh": "student_disability_status",
+   "he": "T1",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.089975621,
+   "nhom_qwk_thap": "Identified as having disability",
+   "smd_lon_nhat": -0.1041076846,
+   "nhom_smd_lon_nhat": "Identified as having disability"
+  },
+  {
+   "thuoc_tinh": "student_disability_status",
+   "he": "T1b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0664745856,
+   "nhom_qwk_thap": "Identified as having disability",
+   "smd_lon_nhat": -0.0881036048,
+   "nhom_smd_lon_nhat": "Identified as having disability"
+  },
+  {
+   "thuoc_tinh": "student_disability_status",
+   "he": "B0a",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0852866134,
+   "nhom_qwk_thap": "Identified as having disability",
+   "smd_lon_nhat": 0.1013338661,
+   "nhom_smd_lon_nhat": "Identified as having disability"
+  },
+  {
+   "thuoc_tinh": "student_disability_status",
+   "he": "B0b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0681284056,
+   "nhom_qwk_thap": "Identified as having disability",
+   "smd_lon_nhat": 0.0492868238,
+   "nhom_smd_lon_nhat": "Not identified as having disability"
+  },
+  {
+   "thuoc_tinh": "gender",
+   "he": "T0",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0029612599,
+   "nhom_qwk_thap": "F",
+   "smd_lon_nhat": 0.0149798256,
+   "nhom_smd_lon_nhat": "F"
+  },
+  {
+   "thuoc_tinh": "gender",
+   "he": "T1",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0077362469,
+   "nhom_qwk_thap": "M",
+   "smd_lon_nhat": -0.0589203774,
+   "nhom_smd_lon_nhat": "M"
+  },
+  {
+   "thuoc_tinh": "gender",
+   "he": "T1b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0055454548,
+   "nhom_qwk_thap": "M",
+   "smd_lon_nhat": -0.0333540969,
+   "nhom_smd_lon_nhat": "M"
+  },
+  {
+   "thuoc_tinh": "gender",
+   "he": "B0a",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0048100732,
+   "nhom_qwk_thap": "F",
+   "smd_lon_nhat": 0.0535157115,
+   "nhom_smd_lon_nhat": "F"
+  },
+  {
+   "thuoc_tinh": "gender",
+   "he": "B0b",
+   "so_nhom": 2,
+   "khoang_cach_qwk": 0.0078404964,
+   "nhom_qwk_thap": "F",
+   "smd_lon_nhat": 0.0542520128,
+   "nhom_smd_lon_nhat": "F"
+  },
+  {
+   "thuoc_tinh": "race_ethnicity",
+   "he": "T0",
+   "so_nhom": 5,
+   "khoang_cach_qwk": 0.1722661133,
+   "nhom_qwk_thap": "Two or more races/Other",
+   "smd_lon_nhat": -0.0331064772,
+   "nhom_smd_lon_nhat": "Two or more races/Other"
+  },
+  {
+   "thuoc_tinh": "race_ethnicity",
+   "he": "T1",
+   "so_nhom": 5,
+   "khoang_cach_qwk": 0.1770397489,
+   "nhom_qwk_thap": "Two or more races/Other",
+   "smd_lon_nhat": -0.080984365,
+   "nhom_smd_lon_nhat": "Two or more races/Other"
+  },
+  {
+   "thuoc_tinh": "race_ethnicity",
+   "he": "T1b",
+   "so_nhom": 5,
+   "khoang_cach_qwk": 0.1749074253,
+   "nhom_qwk_thap": "Two or more races/Other",
+   "smd_lon_nhat": -0.0673403051,
+   "nhom_smd_lon_nhat": "Asian/Pacific Islander"
+  },
+  {
+   "thuoc_tinh": "race_ethnicity",
+   "he": "B0a",
+   "so_nhom": 5,
+   "khoang_cach_qwk": 0.1878292552,
+   "nhom_qwk_thap": "Two or more races/Other",
+   "smd_lon_nhat": 0.0903576891,
+   "nhom_smd_lon_nhat": "Black/African American"
+  },
+  {
+   "thuoc_tinh": "race_ethnicity",
+   "he": "B0b",
+   "so_nhom": 5,
+   "khoang_cach_qwk": 0.1401270173,
+   "nhom_qwk_thap": "Two or more races/Other",
+   "smd_lon_nhat": 0.0921172171,
+   "nhom_smd_lon_nhat": "Black/African American"
+  },
+  {
+   "thuoc_tinh": "grade_level",
+   "he": "T0",
+   "so_nhom": 3,
+   "khoang_cach_qwk": 0.1780647364,
+   "nhom_qwk_thap": "6",
+   "smd_lon_nhat": -0.424845926,
+   "nhom_smd_lon_nhat": "6"
+  },
+  {
+   "thuoc_tinh": "grade_level",
+   "he": "T1",
+   "so_nhom": 3,
+   "khoang_cach_qwk": 0.1773634087,
+   "nhom_qwk_thap": "6",
+   "smd_lon_nhat": -0.4134081971,
+   "nhom_smd_lon_nhat": "6"
+  },
+  {
+   "thuoc_tinh": "grade_level",
+   "he": "T1b",
+   "so_nhom": 3,
+   "khoang_cach_qwk": 0.1932027728,
+   "nhom_qwk_thap": "6",
+   "smd_lon_nhat": -0.4318965591,
+   "nhom_smd_lon_nhat": "6"
+  },
+  {
+   "thuoc_tinh": "grade_level",
+   "he": "B0a",
+   "so_nhom": 3,
+   "khoang_cach_qwk": 0.3108790599,
+   "nhom_qwk_thap": "6",
+   "smd_lon_nhat": 0.308732531,
+   "nhom_smd_lon_nhat": "8"
+  },
+  {
+   "thuoc_tinh": "grade_level",
+   "he": "B0b",
+   "so_nhom": 3,
+   "khoang_cach_qwk": 0.1969060016,
+   "nhom_qwk_thap": "6",
+   "smd_lon_nhat": 0.25322554,
+   "nhom_smd_lon_nhat": "8"
+  }
+ ],
+ "nhom_gan_co_n_nho": [
+  "economically_disadvantaged=Không có thông tin",
+  "gender=Không có thông tin",
+  "race_ethnicity=American Indian/Alaskan Native",
+  "race_ethnicity=Không có thông tin",
+  "student_disability_status=Không có thông tin"
+ ],
+ "python": "3.13.18",
+ "pandas": "2.2.3",
+ "numpy": "2.4.6",
+ "gioi_han": [
+  "Phân tích mô tả trên Public Validation, không hiệu chỉnh đa kiểm định",
+  "Chênh lệch giữa nhóm không chứng minh nguyên nhân",
+  "Nhóm n < 50 không đưa vào kết luận",
+  "Nhãn nhân khẩu học của ASAP 2.0 có giá trị thiếu (ghi là 'Không có thông tin')",
+  "grade_level gần như trùng với đề nên không tách được khỏi hiệu ứng đề"
+ ]
+}

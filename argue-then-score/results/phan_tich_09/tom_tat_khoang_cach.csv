@@ -1,0 +1,31 @@
+thuoc_tinh,he,so_nhom,khoang_cach_qwk,nhom_qwk_thap,smd_lon_nhat,nhom_smd_lon_nhat
+ell_status,T0,2,0.013812313638602358,Yes,-0.0849327959816359,Yes
+ell_status,T1,2,0.0024995946134193092,Yes,-0.1160738275829639,Yes
+ell_status,T1b,2,0.013068920531568051,Yes,-0.11097587448954542,Yes
+ell_status,B0a,2,0.045115639798723794,Yes,0.16710534695876147,Yes
+ell_status,B0b,2,0.012476413974721545,Yes,0.04800779484435428,No
+economically_disadvantaged,T0,2,0.0034264278193252284,Economically disadvantaged,0.014732176786860422,Not economically disadvantaged
+economically_disadvantaged,T1,2,0.01485453789071367,Economically disadvantaged,-0.05743655148169949,Economically disadvantaged
+economically_disadvantaged,T1b,2,0.012517881064118663,Economically disadvantaged,-0.03686927223695484,Economically disadvantaged
+economically_disadvantaged,B0a,2,0.01048605206305897,Economically disadvantaged,0.06061163498523311,Economically disadvantaged
+economically_disadvantaged,B0b,2,0.003114015646143664,Economically disadvantaged,0.044310357237303574,Economically disadvantaged
+student_disability_status,T0,2,0.08125794737413039,Identified as having disability,-0.03851798936618276,Identified as having disability
+student_disability_status,T1,2,0.08997562095115064,Identified as having disability,-0.10410768462618768,Identified as having disability
+student_disability_status,T1b,2,0.06647458561349606,Identified as having disability,-0.08810360481649611,Identified as having disability
+student_disability_status,B0a,2,0.08528661344226607,Identified as having disability,0.10133386609052282,Identified as having disability
+student_disability_status,B0b,2,0.06812840561235212,Identified as having disability,0.049286823759844244,Not identified as having disability
+gender,T0,2,0.002961259913070391,F,0.014979825563091615,F
+gender,T1,2,0.007736246943236935,M,-0.05892037738698367,M
+gender,T1b,2,0.005545454777632353,M,-0.033354096858414,M
+gender,B0a,2,0.004810073210393506,F,0.053515711503849824,F
+gender,B0b,2,0.007840496364948213,F,0.05425201276867802,F
+race_ethnicity,T0,5,0.17226611326875363,Two or more races/Other,-0.033106477218912266,Two or more races/Other
+race_ethnicity,T1,5,0.1770397488853115,Two or more races/Other,-0.08098436496824789,Two or more races/Other
+race_ethnicity,T1b,5,0.17490742528487768,Two or more races/Other,-0.06734030507943756,Asian/Pacific Islander
+race_ethnicity,B0a,5,0.18782925517289373,Two or more races/Other,0.09035768913240619,Black/African American
+race_ethnicity,B0b,5,0.14012701732405752,Two or more races/Other,0.09211721706704486,Black/African American
+grade_level,T0,3,0.1780647364118113,6,-0.424845926041763,6
+grade_level,T1,3,0.17736340871886314,6,-0.4134081970509367,6
+grade_level,T1b,3,0.1932027728388882,6,-0.4318965590532457,6
+grade_level,B0a,3,0.3108790599253469,6,0.30873253104117265,8
+grade_level,B0b,3,0.1969060015675277,6,0.253225540003332,8

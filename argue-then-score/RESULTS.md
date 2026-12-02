@@ -1,6 +1,6 @@
-# Kết quả thực nghiệm (cập nhật 01/12/2026)
+# Kết quả thực nghiệm (cập nhật 02/12/2026)
 
-> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..08`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/reports/chi_so_nb04/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
+> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..09`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, và hai hệ của notebook 08 một seed; mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/reports/chi_so_nb04/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
 > **Khoảng tin cậy** là bootstrap theo bài (B = 1.000, seed 42, phân tầng theo đề từ notebook 05 trở đi), chỉ phản ánh việc chọn bài, **không** phản ánh phương sai giữa các lần huấn luyện. `p = 0,0` nghĩa là p < 0,001 (giới hạn của B = 1.000).
 > **Mô hình:** Qwen2.5-3B-Instruct, QLoRA 4-bit (r = 16), một tập huấn luyện 7.212 bài (70% bài có nhãn lập luận trong Official Train), 1 epoch, 902 bước. Tập đánh giá: Official Public Validation (2.257 bài, chỉ có điểm) và `dev_struct` (300 bài giữ lại từ Train, có nhãn cấu trúc). **Private Test chưa dùng.**
 
@@ -77,8 +77,53 @@ Kiểm định chính (trung bình 3 seed, hệ sau trừ hệ trước, bootstr
 Từng seed (mô tả): T1 - T0 = -0,0113 / -0,0096 / -0,0143; T1b - T0 = +0,0017 / +0,0031 / -0,0043; T1 - T1b = -0,0130 / -0,0127 / -0,0100.
 Cấu trúc trên `dev_struct` (F1): T1 0,6552 / 0,6647 / 0,6699; T1b 0,6587 / 0,6713 / 0,6618; hiệu T1b - T1 +0,0035 / +0,0067 / -0,0080, không seed nào có ý nghĩa.
 
-### 3.6. GRPO lại từ T1b, LoRA float32 (notebook 08) `VERIFIED`, **chạy dở**
-Chạy trên Tesla T4 (fp16), seed 42, khởi tạo từ adapter T1b. Đối chứng SFT tiếp tục (`cont_lr5e-5`, lr 5e-5): xong 100 bước trong 18,3 phút, VRAM đỉnh 3,2 GB. GRPO với thưởng điểm bình phương sai số (`grpo_quad`, G = 8, lr 2e-5, 800 câu lệnh, kế hoạch 200 bước): chạy hai phiên (60,2 và 82,8 phút, VRAM đỉnh 10,1 và 11,1 GB), dừng ở checkpoint-89, chưa tiếp tục cho đủ 200 bước. **Chưa có dự đoán Validation nào của notebook 08**, chỉ có mốc tham chiếu T1b/T0/B0b seed 42 (QWK 0,7663 / 0,7643 / 0,7609) trong `report_08`. Ở bước 90, nhật ký ghi định dạng 100%, thưởng cấu trúc trung bình 0,69, thưởng điểm 0,97 (chỉ là nhật ký huấn luyện, không phải kết quả đánh giá).
+### 3.6. GRPO lại từ T1b, LoRA float32 (notebook 08) `VERIFIED`, **một seed**
+Chạy trên Tesla T4 (fp16), seed 42, khởi tạo từ adapter T1b. Đối chứng SFT tiếp tục (`cont_lr5e-5`, lr 5e-5): 100 bước trong 18,3 phút, VRAM đỉnh 3,2 GB. GRPO với thưởng điểm bình phương sai số (`grpo_quad`, G = 8, lr 2e-5, 800 câu lệnh, 200 bước): 4 phiên (60,2 + 82,8 + 82,3 + 61,4 phút, tiếp tục từ checkpoint 38, 110 và 165; VRAM đỉnh 11,7 GB). Dự đoán Validation: 45,2 phút (`cont_lr5e-5`), 34,3 + 30,2 phút (`grpo_quad`). Báo cáo: `results/reports/report_08_grpo_lai_t1b.json` (`complete = true`). Tệp dự đoán: `results/predictions_val/val_v08_*`, `results/predictions_dev/dev_v08_*`.
+
+| Public Validation (bài hợp lệ chung 2.255) | QWK [95%] | QWK TB theo đề | MAE | Chính xác tuyệt đối |
+|---|---|---|---|---|
+| T1b (seed 42, fp16) | 0,7663 [0,7473; 0,7826] | 0,7166 | 0,4093 | 0,6098 |
+| T0 (seed 42, fp16) | 0,7643 [0,7465; 0,7819] | 0,7097 | 0,4118 | 0,6135 |
+| `cont_lr5e-5` | 0,7646 [0,7480; 0,7814] | 0,7163 | 0,4047 | 0,6152 |
+| **`grpo_quad`** | **0,7770 [0,7604; 0,7935]** | 0,7220 | 0,3958 | 0,6237 |
+| B0b (Ridge TF-IDF) | 0,7609 [0,7433; 0,7785] | 0,6968 | 0,4085 | 0,6079 |
+
+Ghép cặp (hiệu = hệ đứng trước trừ hệ đứng sau; Holm trong nhóm 3 kiểm định so với T1b và đối chứng): `grpo_quad` - T1b = +0,0106 [+0,0031; +0,0183] (p = 0,01, Holm 0,02); `grpo_quad` - `cont_lr5e-5` = +0,0124 [+0,0040; +0,0214] (p < 0,001); `cont_lr5e-5` - T1b = -0,0018 [-0,0124; +0,0084] (p = 0,714). So với B0b (không trong nhóm Holm): `grpo_quad` +0,0163 [+0,0012; +0,0321] (p = 0,032); `cont_lr5e-5` +0,0040 [-0,0131; +0,0196]; T1b +0,0057 [-0,0094; +0,0215].
+Cấu trúc trên `dev_struct` (F1 macro): T1b 0,6587 [0,6266; 0,6897]; `cont_lr5e-5` 0,6619; `grpo_quad` 0,6619 [0,6318; 0,6926]; chênh so với T1b +0,0031 (p = 0,74) và +0,0032 (p = 0,81), không có ý nghĩa; định dạng đúng 100%.
+Trạng thái đầu ra Validation của `grpo_quad`: 2.254 `ok`, 2 `partial`, 1 quá dài (cả 5 hệ đều có đúng 1 bài quá dài); T1b có thêm 1 `no_json`.
+**Kiểm chứng độc lập (02/12/2026):** tính lại QWK từ tệp dự đoán ra 0,7770 / 0,7646 / 0,7663 / 0,7643 (khớp báo cáo), bootstrap phân tầng riêng (B = 2.000) ra khoảng tin cậy +0,0106 [+0,0033; +0,0180] cho `grpo_quad` - T1b. Theo từng đề, `grpo_quad` so với T1b: Facial 0,821 so với 0,804; Driverless 0,736 so với 0,722; Face on Mars 0,708 so với 0,696; Venus 0,752 so với 0,753; Cowboy 0,593 so với 0,608 (n = 164).
+**Cách đọc:** một seed, nên chưa tách được hiệu ứng của GRPO khỏi nhiễu lấy mẫu và nhiễu khởi tạo (độ lệch chuẩn giữa seed của SFT là 0,0021-0,0029; chênh +0,0106 chỉ khoảng 4 lần). Chưa có bản lặp, nên kết luận cho RQ3 ở mức "gợi ý, chưa xác nhận".
+
+### 3.7. Phân tích theo đề, độ dài và công bằng theo nhóm (notebook 09) `VERIFIED`
+Chạy trên CPU, chỉ dùng Public Validation (2.257 bài) và dự đoán đã lưu (T0/T1/T1b ba seed, B0a/B0b); Private Test không dùng. Báo cáo: `results/reports/report_09_phan_tich_cong_bang.json`; 11 bảng CSV ở `results/phan_tich_09/`. Nhóm n < 50 không đưa vào kết luận. Không hiệu chỉnh đa kiểm định; chênh lệch giữa nhóm không chứng minh nguyên nhân.
+
+* **Tổng quan (trung bình 3 seed ± sd, `chi_so_tong_quan.csv`):** QWK T0 0,7670 ± 0,0028, T1 0,7557 ± 0,0021, T1b 0,7673 ± 0,0025, B0a 0,7322, B0b 0,7609; MAE 0,405 / 0,410 / 0,407 / 0,407 / 0,409; F1 macro điểm 0,567 / 0,534 / 0,553 / 0,434 / 0,493.
+* **QWK theo đề (`qwk_theo_de.csv`):**
+
+| Đề | n | T0 | T1 | T1b | B0a | B0b |
+|---|---|---|---|---|---|---|
+| "A Cowboy Who Rode the Waves" | 164 | 0,598 | 0,583 | 0,582 | 0,443 | 0,575 |
+| Driverless cars | 806 | 0,736 | 0,709 | 0,727 | 0,743 | 0,749 |
+| Exploring Venus | 447 | 0,743 | 0,733 | 0,753 | 0,716 | 0,734 |
+| Facial action coding system | 562 | 0,806 | 0,797 | 0,806 | 0,746 | 0,777 |
+| The Face on Mars | 278 | 0,674 | 0,701 | 0,696 | 0,589 | 0,649 |
+| Trung bình theo đề | | 0,712 | 0,705 | 0,713 | 0,647 | 0,697 |
+
+* **Phân bố điểm (`phan_bo_diem.csv`):** chuẩn 1: 6,4%, 2: 29,5%, 3: 36,3%, 4: 22,3%, 5: 5,0%, 6: 0,5%. T1b dự đoán 4,8% / 31,0% / 40,4% / 18,7% / 4,6% / 0,4%: co về giữa (thiếu điểm 1 và điểm 4, thừa điểm 3). T0 và T1 cùng xu hướng.
+* **Độ dài (`chan_doan_do_dai.csv`):** tương quan của phần dư với số từ: T0 -0,015, T1b -0,034, T1 -0,104, B0a -0,023, B0b -0,016 (trong từng đề: -0,004, -0,026, -0,087, +0,049, +0,007). Tương quan giữa điểm dự đoán và số từ: T0 0,766, T1b 0,762, T1 0,731, B0b 0,806, B0a 0,872, so với 0,740 ở điểm chuẩn.
+* **Công bằng theo nhóm (`cong_bang_theo_nhom.csv`, `tom_tat_khoang_cach.csv`):** khoảng cách QWK giữa nhóm cao nhất và thấp nhất, và nhóm thấp nhất.
+
+| Thuộc tính | Khoảng cách QWK (T0 / T1 / T1b / B0a / B0b) | Nhóm QWK thấp nhất |
+|---|---|---|
+| ELL | 0,014 / 0,002 / 0,013 / 0,045 / 0,012 | ELL (n = 306) |
+| Điều kiện kinh tế | 0,003 / 0,015 / 0,013 / 0,010 / 0,003 | khó khăn (n = 1.364) |
+| Khuyết tật học tập | 0,081 / 0,090 / 0,066 / 0,085 / 0,068 | có khuyết tật (n = 316) |
+| Giới tính | 0,003 / 0,008 / 0,006 / 0,005 / 0,008 | F hoặc M tùy hệ |
+| Chủng tộc | 0,172 / 0,177 / 0,175 / 0,188 / 0,140 | "Two or more races/Other" (n = 164) |
+| Lớp (grade_level) | 0,178 / 0,177 / 0,193 / 0,311 / 0,197 | lớp 6 (n = 164) |
+
+Lệch có dấu (SMD, dự đoán trừ chuẩn chia độ lệch chuẩn gộp) của T1b: ELL -0,111; khuyết tật -0,088; lớp 6 -0,432, lớp 8 +0,259; châu Á/Đảo Thái Bình Dương -0,067. B0b: ELL -0,010, khuyết tật -0,004, lớp 6 -0,197, lớp 8 +0,253. Vì `grade_level` gần như trùng với đề (lớp 6 = "Cowboy", n = 164; lớp 8 = "Face on Mars", n = 278), **hiệu ứng lớp không tách được khỏi hiệu ứng đề**. Các nhóm có n < 50 (không có thông tin, American Indian/Alaskan Native n = 11) bị loại khỏi kết luận.
+* **Ý nghĩa cho bài báo:** khoảng cách theo khuyết tật xuất hiện ở cả hệ LLM lẫn Ridge nên không riêng mô hình ngôn ngữ; riêng việc học sinh ELL bị chấm thấp hơn (SMD -0,11) chỉ thấy ở các hệ LLM (B0b -0,01), đáng theo dõi khi có thêm seed.
 
 ## 4. Tài nguyên GPU đo được (`VERIFIED`, cận dưới)
 
@@ -90,9 +135,10 @@ Chạy trên Tesla T4 (fp16), seed 42, khởi tạo từ adapter T1b. Đối ch�
 | 05 | không ghi | đối chứng 9,9; dự đoán Validation (phiên cuối) 53,9 + 27,5 + 58,3 |
 | 06 | T4 (phiên cuối) | huấn luyện 119,6 + 148,9; dự đoán 18,8 + 55,9 |
 | 07 | L4 (cả 9 lần) | huấn luyện 9 x 100,7-102,7 (VRAM đỉnh 3,1-3,2 GB); dự đoán 12,9-13,0 (T0), 53,8-54,5 (T1, T1b) mỗi lần |
-| 08 (dở) | T4 | SFT tiếp tục 18,3; GRPO 60,2 + 82,8 (chưa xong, chưa dự đoán) |
+| 08 | T4 | SFT tiếp tục 18,3; GRPO 60,2 + 82,8 + 82,3 + 61,4 (200 bước, VRAM đỉnh 11,7 GB); dự đoán Validation 45,2 (`cont_lr5e-5`), 34,3 + 30,2 (`grpo_quad`) |
+| 09 | CPU | phân tích từ dự đoán đã lưu |
 
-Tổng khoảng **36 giờ GPU** (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
+Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 giờ của notebook 08) (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
 
 ## 5. Cách đọc và giả thuyết chưa kiểm chứng
 
@@ -100,8 +146,10 @@ Tổng khoảng **36 giờ GPU** (chưa tính phiên bị ngắt, đánh giá `d
 2. `VERIFIED`: ở quy mô này, không hệ LLM nào vượt rõ mốc B0b (Ridge TF-IDF).
 3. `UNVERIFIED`: lợi thế 0,014 của T1 fp16 so với T1 bf16 có thể do TRL ép LoRA về bf16 (log cũ in `bfloat16: 504` tham số huấn luyện). Dự đoán của T1 cũ có thể chạy ở phiên khác nên chưa tách được độ chính xác huấn luyện khỏi độ chính xác suy luận.
 4. `UNVERIFIED`: nguyên nhân nhãn-trước làm hại điểm (điểm bị điều kiện hóa bởi nhãn tự sinh có nhiễu).
-5. GRPO ở notebook 04 chạy trên đường LoRA bf16; kết luận "GRPO không cải thiện" chỉ áp dụng cho đường đó. Notebook 08 chạy lại với LoRA float32 nhưng **mới chạy dở** (xem 3.6), chưa có kết luận.
+5. GRPO ở notebook 04 chạy trên đường LoRA bf16; kết luận "GRPO không cải thiện" chỉ áp dụng cho đường đó. Notebook 08 chạy lại với LoRA float32, thưởng bình phương sai số, khởi tạo từ T1b: QWK +0,0106 so với T1b và +0,0124 so với đối chứng SFT tiếp tục (xem 3.6), **một seed**, nên coi là gợi ý chưa xác nhận.
+6. `UNVERIFIED`: không rõ phần cải thiện của `grpo_quad` đến từ thưởng bình phương sai số (sát QWK), từ LoRA float32, hay từ nhiễu; cần thêm seed và một nhóm GRPO với thưởng gốc (`grpo_orig`) để tách.
+7. `UNVERIFIED`: ELL bị chấm thấp hơn ở các hệ LLM (3.7) có thể là thiên lệch của mô hình hoặc do khác biệt thật về chất lượng bài; dữ liệu hiện có không phân biệt được hai khả năng.
 
 ## 6. Giới hạn và việc chưa làm
 
-Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; chưa có mốc encoder (DeBERTa/ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO nhiều seed và phần thưởng sát QWK (notebook 08) mới chạy dở, chưa dự đoán Validation; chưa kiểm tra giấy phép dữ liệu.
+Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; chưa có mốc encoder (DeBERTa/ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO mới một seed (notebook 08), chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả và dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu); Private Test chưa dùng; notebook 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối) chưa chạy; chưa kiểm tra giấy phép dữ liệu.

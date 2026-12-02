@@ -18,7 +18,7 @@
 * **RQ2.** Thứ tự đầu ra có quan trọng không: nhãn rồi điểm (T1), điểm rồi nhãn (T1b), hay chỉ điểm (T0)?
 * **RQ3.** GRPO với phần thưởng kiểm chứng được có cải thiện so với SFT không?
 
-**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK. GRPO **chưa cho thấy** cải thiện; lần chạy lại GRPO (notebook 08) mới đi được nửa đường (xem mục 5).
+**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK. Lần chạy lại GRPO từ T1b với thưởng điểm bình phương sai số (notebook 08, **một seed**) cho QWK Validation **0,7770**, cao hơn T1b cùng seed +0,0106 [+0,0031; +0,0183] (p Holm = 0,02) và cao hơn đối chứng SFT tiếp tục +0,0124; đây là dấu hiệu đầu tiên GRPO có ích, nhưng **chưa đủ để kết luận** vì chỉ một seed, chưa đo nhiễu lấy mẫu của GRPO và chưa chạy Private Test (xem mục 4 và 5). Phân tích công bằng theo nhóm (notebook 09) đã chạy, kết quả ở mục 4.
 
 ## 2. Cây thư mục
 
@@ -32,6 +32,7 @@ argue-then-score/
 │
 ├── docs/
 │   ├── GIAO_THUC_DANH_GIA_CHUNG.md    giao thức đánh giá chung (PROPOSED, chờ hai bên duyệt)
+│   ├── HUONG_DAN_KAGGLE.md            chạy tiếp trên Kaggle khi Colab hết đơn vị tính toán
 │   └── TODO_ban_dau.md                kế hoạch ban đầu (đã lỗi thời một phần)
 │
 ├── src/                               mã chạy được ở máy thường (CPU)
@@ -47,7 +48,12 @@ argue-then-score/
 │   ├── 05_doi_chung_va_danh_gia_val.ipynb
 │   ├── 06_kiem_tra_gia_tri_cua_cau_truc.ipynb
 │   ├── 07_so_sanh_dieu_khien_nhieu_seed.ipynb
-│   └── 08_grpo_lai_tu_t1b_lora_fp32.ipynb
+│   ├── 08_grpo_lai_tu_t1b_lora_fp32.ipynb     (đã gắn nhận nền tảng Colab/Kaggle)
+│   ├── 09_phan_tich_chi_tiet_va_cong_bang.ipynb   QWK theo đề, phân bố điểm, công bằng theo nhóm (CPU)
+│   ├── 10_moc_encoder_deberta.ipynb           mốc DeBERTa-v3-base (CHƯA CHẠY)
+│   ├── 11_private_test_mot_lan.ipynb          Private Test đúng một lần, có khóa (CHƯA CHẠY, cố ý)
+│   ├── 12_bang_va_hinh_cuoi.ipynb             bảng và hình cuối cho bài báo (CPU, CHƯA CHẠY)
+│   └── K0_dong_goi_de_chuyen_sang_kaggle.ipynb  đóng gói dữ liệu Drive thành dataset Kaggle (CPU)
 │
 └── results/                           mọi kết quả đo được (chỉ mã bài, điểm, nhãn; không có văn bản bài luận)
     ├── data_matching/                 đối chiếu ASAP 2.0 và PERSUADE 2.0 (summary.json, asap_to_persuade_map.csv)
@@ -59,7 +65,8 @@ argue-then-score/
     │   ├── report_05_doi_chung_val.json       T1c và Public Validation (nb05)
     │   ├── report_06_gia_tri_cau_truc.json    T0, T1b một seed (nb06)
     │   ├── report_07_multiseed.json           BẢNG CHÍNH: T0/T1/T1b, 3 seed, kiểm định (nb07)
-    │   ├── report_08_grpo_lai_t1b_dang_do.json  GRPO lại từ T1b, chạy dở (nb08)
+    │   ├── report_08_grpo_lai_t1b.json        GRPO lại từ T1b, đã xong 200 bước, đánh giá Validation (nb08)
+    │   ├── report_09_phan_tich_cong_bang.json PHÂN TÍCH theo đề, điểm, nhóm nhân khẩu học (nb09)
     │   ├── bang_qwk_tai_tinh.json             đầu ra của tai_tinh_ket_qua.py
     │   └── chi_so_nb04/                       3 tệp metrics_*.json của nb04 (F1 theo lớp)
     │
@@ -67,13 +74,18 @@ argue-then-score/
     │   ├── val_T0_score_only_s{42,43,44}.jsonl     T0 (chỉ điểm)
     │   ├── val_T1_full_s{42,43,44}.jsonl           T1 (nhãn rồi điểm)
     │   ├── val_T1b_score_first_s{42,43,44}.jsonl   T1b (điểm rồi nhãn)
+    │   ├── val_v08_grpo_quad_s42.jsonl             GRPO từ T1b, thưởng bình phương sai số (nb08)
+    │   ├── val_v08_cont_lr5e-5_s42.jsonl           đối chứng: SFT tiếp tục từ T1b (nb08)
     │   └── lich_su_nb04_nb06/                      dự đoán của nb04-06 (bf16, một seed; không dùng cho bảng chính)
     ├── predictions_dev/               dự đoán trên dev_struct (300 bài có nhãn cấu trúc), cùng cách đặt tên
     │   └── lich_su_nb04_nb06/
     │
+    ├── phan_tich_09/                  11 bảng CSV của notebook 09 (chỉ số tổng quan, QWK theo đề, phân bố điểm,
+    │                                  công bằng theo nhóm, nhầm lẫn từng hệ...)
+    │
     ├── logs/                          nhật ký huấn luyện từng bước (loss, phần thưởng) log_nb0X_*.json
     │   └── state_run04.json                   trạng thái các lần chạy, thời gian, GPU
-    └── notebooks_da_chay/             notebook 01-08 CÓ ĐẦU RA thật của lần chạy trên Colab
+    └── notebooks_da_chay/             notebook 01-09 CÓ ĐẦU RA thật của lần chạy trên Colab
 ```
 
 ## 3. Đọc nhanh: các tên T0, T1, T1b... nghĩa là gì
@@ -107,8 +119,31 @@ Public Validation (2.257 bài), mô hình 3B 4-bit, fp16 bắt buộc, GPU L4. Q
 * **Nhãn đi trước điểm làm giảm QWK khoảng 0,012** (T1 - T1b = -0,012 [-0,018; -0,005], nhất quán ở cả 3 seed).
 * **Điểm trước rồi nhãn sau không mất gì** so với chỉ điểm (T1b - T0 = +0,0002 [-0,007; +0,008]); F1 cấu trúc khoảng 0,66 trên `dev_struct`.
 * **Chưa vượt mốc cổ điển:** T0 - B0b = +0,007 [-0,007; +0,021], không có ý nghĩa thống kê.
-* **GRPO chưa cải thiện so với SFT** ở đường huấn luyện đã chạy xong (T2 - T1 trên Validation +0,008 [-0,003; +0,020]; đường đó dùng LoRA bf16).
+* **GRPO ở đường cũ (notebook 04, LoRA bf16) chưa cải thiện** (T2 - T1 trên Validation +0,008 [-0,003; +0,020]).
+* **GRPO ở đường mới (notebook 08, LoRA float32, khởi tạo từ T1b, thưởng bình phương sai số, 200 bước, seed 42) cải thiện nhẹ**: xem bảng dưới.
 * Chi phí suy luận của đầu ra có cấu trúc gấp khoảng 4 lần chỉ-điểm.
+
+**Notebook 08, GRPO từ T1b (một seed 42, Tesla T4, fp16; `results/reports/report_08_grpo_lai_t1b.json`).** Chênh lệch ghép cặp, bootstrap phân tầng theo đề, Holm trong nhóm 3 kiểm định:
+
+| Hệ (seed 42) | QWK Validation [95%] | Chênh so với T1b | p (Holm) | F1 cấu trúc `dev_struct` |
+|---|---|---|---|---|
+| T1b (khởi tạo) | 0,7663 [0,7473; 0,7826] | | | 0,6587 |
+| `cont_lr5e-5` (SFT tiếp tục, đối chứng) | 0,7646 [0,7480; 0,7814] | -0,0018 [-0,0124; +0,0084] | 0,714 | 0,6619 |
+| **`grpo_quad`** (GRPO, thưởng bình phương sai số) | **0,7770 [0,7604; 0,7935]** | **+0,0106 [+0,0031; +0,0183]** | **0,02** | 0,6619 |
+
+* `grpo_quad` hơn đối chứng SFT tiếp tục +0,0124 [+0,0040; +0,0214] (p Holm < 0,001): phần cải thiện **không** đến từ việc huấn luyện thêm trên 800 bài, mà từ GRPO.
+* So với B0b (Ridge): +0,0163 [+0,0012; +0,0321], p = 0,032 **chưa hiệu chỉnh Holm**: gợi ý GRPO vượt mốc cổ điển, nhưng sát ngưỡng; T1b - B0b = +0,0057 (không có ý nghĩa).
+* F1 cấu trúc không đổi (+0,0032 [-0,0224; +0,0301], p = 0,81): GRPO không làm hỏng phân tích lập luận, cũng không cải thiện nó. Định dạng đúng 100% trên `dev_struct`; 2 bài Validation ở trạng thái `partial`.
+* Đã tính lại độc lập từ tệp dự đoán: `python src/tai_tinh_ket_qua.py` ra QWK khớp báo cáo (mục 6); bootstrap tính lại riêng cũng ra cùng khoảng tin cậy.
+* **Giới hạn:** một seed; chưa đo nhiễu lấy mẫu của GRPO; chênh lệch +0,011 chỉ bằng khoảng 4 lần độ lệch chuẩn giữa seed của SFT (0,0025), nên cần thêm seed trước khi viết thành kết luận. Theo từng đề (tính lại từ dự đoán, `UNVERIFIED` trong báo cáo): `grpo_quad` hơn T1b ở 3/5 đề (Facial +0,017, Driverless +0,014, Face on Mars +0,012), ngang ở "Exploring Venus" (0,752 so với 0,753) và kém ở "Cowboy" (0,593 so với 0,608; 164 bài).
+
+**Notebook 09, phân tích công bằng (Public Validation, T0/T1/T1b ba seed, B0a/B0b một lần; `report_09_*.json`, `results/phan_tich_09/`).** Mô tả, không hiệu chỉnh đa kiểm định, nhóm n < 50 không đưa vào kết luận; mọi nguyên nhân đều `UNVERIFIED`:
+
+* **Theo đề:** QWK thấp nhất ở đề "Cowboy" (164 bài, 0,58-0,60) và "Face on Mars" (278 bài, 0,67-0,70); cao nhất ở "Facial action coding system" (562 bài, 0,80-0,81). QWK trung bình theo đề: T1b 0,713, T0 0,712, T1 0,705, B0b 0,697, B0a 0,647.
+* **Phân bố điểm:** các hệ LLM cho ít điểm 1 và nhiều điểm 3 hơn chuẩn (điểm 1: chuẩn 6,4%, T1b 4,8%; điểm 3: chuẩn 36,3%, T1b 40,4%): xu hướng co về giữa.
+* **Độ dài:** phần dư (dự đoán trừ chuẩn) gần như không tương quan với số từ ở T0 (-0,015) và T1b (-0,034); T1 có tương quan âm rõ hơn (-0,104), tức chấm thấp hơn khi bài dài.
+* **Nhóm nhân khẩu học (ASAP 2.0):** khoảng cách QWK lớn nhất giữa các nhóm của cùng một thuộc tính: khuyết tật học tập 0,066-0,090 (nhóm có khuyết tật thấp hơn, ở mọi hệ kể cả B0, nên không riêng gì LLM); chủng tộc 0,14-0,19 (nhóm "Two or more races/Other", n = 164, thấp nhất); ELL, điều kiện kinh tế và giới tính dưới 0,05. Lệch có dấu (SMD): học sinh ELL bị chấm thấp hơn ở các hệ LLM (T1b -0,11, trong khi B0b -0,01); học sinh có khuyết tật cũng thấp hơn (T1b -0,09).
+* **Lớp 6 và lớp 8:** QWK thấp (lớp 6: 0,58) và lệch lớn (SMD lớp 6: -0,43; lớp 8: +0,26), nhưng `grade_level` gần như trùng với đề (lớp 6 = "Cowboy", lớp 8 = "Face on Mars") nên **không tách được khỏi hiệu ứng đề**; B0b cũng lệch cùng chiều.
 
 Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản ánh phương sai huấn luyện; chỉ 3 seed cho SFT, 1 seed cho GRPO.
 
@@ -123,9 +158,18 @@ Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản án
 | 05 | Đối chứng SFT tiếp tục (T1c), đánh giá Public Validation | đã chạy |
 | 06 | Chỉ điểm (T0), điểm-trước-nhãn-sau (T1b), mốc B0 (một seed, bị lẫn phần cứng) | đã chạy |
 | 07 | T1, T0, T1b với fp16 bắt buộc, 3 seed (kết quả chính) | đã chạy |
-| 08 | GRPO từ T1b với LoRA float32 (phần thưởng bình phương sai số), kèm đối chứng SFT tiếp tục | **chạy dở** |
+| 08 | GRPO từ T1b với LoRA float32 (phần thưởng bình phương sai số), kèm đối chứng SFT tiếp tục | đã chạy xong (4 phiên T4, 200 bước), **một seed** |
+| 09 | Phân tích theo đề, phân bố điểm, độ dài, công bằng theo nhóm | đã chạy (CPU) |
+| 10 | Mốc encoder DeBERTa-v3-base (hồi quy điểm) | **chưa chạy** |
+| 11 | Private Test đúng một lần (sau khi đóng băng cấu hình) | **chưa chạy, cố ý** |
+| 12 | Bảng và hình cuối cho bài báo | **chưa chạy** (cần 10, 11) |
+| K0 | Đóng gói dữ liệu Drive để chạy tiếp trên Kaggle (xem `docs/HUONG_DAN_KAGGLE.md`) | đã viết, chưa chạy thử trên Kaggle thật |
 
-**Notebook 08 chạy dở (`VERIFIED`, `results/reports/report_08_*.json`, `results/logs/log_nb08_*`):** chạy trên T4 trong phiên ngắn có checkpoint. Đối chứng SFT tiếp tục (lr 5e-5) xong 100 bước. GRPO (`grpo_quad`) mới chạy khoảng 90/200 bước qua hai phiên (60 và 83 phút), checkpoint-89; **chưa có dự đoán trên Validation của hai hệ này**, nên chưa có kết luận nào về GRPO từ notebook 08.
+**Notebook 08 (`VERIFIED`, `results/reports/report_08_grpo_lai_t1b.json`, `results/logs/log_nb08_*`):** chạy trên T4 trong phiên ngắn có checkpoint. Đối chứng SFT tiếp tục (lr 5e-5) xong 100 bước (18,3 phút). GRPO (`grpo_quad`) xong 200 bước qua 4 phiên (60, 83, 82 và 61 phút; VRAM đỉnh 11,7 GB); dự đoán Validation và `dev_struct` đã có cho cả hai hệ. Kết quả ở mục 4. Một seed.
+
+**Notebook 09 (`VERIFIED`, `report_09_phan_tich_cong_bang.json`):** chạy trên CPU từ các dự đoán đã lưu, không dùng Private Test. Kết quả ở mục 4. Bản đã chạy (`results/notebooks_da_chay/`) là bản Colab; bản trong `notebooks/` có thêm nhận nền tảng Kaggle (đã kiểm thử trên máy với thư mục `/kaggle` giả, chưa chạy thử trên Kaggle thật).
+
+**Chưa chạy:** 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối). Notebook 11 mặc định **khóa** (`FREEZE_CONFIRMED = False`), phải ghi lý do đóng băng cấu hình mới chạy, và từ chối chạy lại sau khi hoàn tất.
 
 ## 6. Kiểm chứng kết quả (không cần GPU)
 
@@ -134,7 +178,7 @@ cd argue-then-score
 python src/tai_tinh_ket_qua.py
 ```
 
-Script đọc dự đoán trong `results/predictions_val/` và điểm thật trong `results/splits/splits_v1.csv`, tính lại QWK của T0, T1, T1b cho từng seed rồi so với `results/reports/report_07_multiseed.json`. Kết quả hiện tại **khớp tới 4 chữ số**. Cần `scikit-learn` (hàm `qwk` dùng `cohen_kappa_score`): `pip install scikit-learn`.
+Script đọc dự đoán trong `results/predictions_val/` và điểm thật trong `results/splits/splits_v1.csv`, tính lại QWK của T0, T1, T1b cho từng seed rồi so với `results/reports/report_07_multiseed.json`; đồng thời tính lại QWK của `cont_lr5e-5`, `grpo_quad` (notebook 08) và so với `report_08_grpo_lai_t1b.json`. Kết quả hiện tại **khớp tới 4 chữ số**. Cần `scikit-learn` (hàm `qwk` dùng `cohen_kappa_score`): `pip install scikit-learn`.
 
 Muốn xem gì thì mở đâu (đường dẫn đầy đủ ở cây thư mục, mục 2):
 
@@ -142,7 +186,9 @@ Muốn xem gì thì mở đâu (đường dẫn đầy đủ ở cây thư mục
 |---|---|
 | Bảng chính T0/T1/T1b, kiểm định, F1 cấu trúc | `results/reports/report_07_multiseed.json` |
 | Pilot, SFT/GRPO ban đầu, đối chứng, kiểm tra giá trị cấu trúc | `results/reports/report_04_*`, `report_05_*`, `report_06_*` |
-| GRPO lại từ T1b (dở) | `results/reports/report_08_*` |
+| GRPO lại từ T1b | `results/reports/report_08_*` |
+| Phân tích theo đề, công bằng theo nhóm | `results/reports/report_09_*`, `results/phan_tich_09/` |
+| Chạy tiếp trên Kaggle | `docs/HUONG_DAN_KAGGLE.md` |
 | Dự đoán từng bài trên Public Validation | `results/predictions_val/` |
 | Dự đoán trên `dev_struct` | `results/predictions_dev/` |
 | Đường cong huấn luyện, trạng thái chạy | `results/logs/` |
@@ -184,17 +230,19 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 
 ## 10. Việc tiếp theo (`PROPOSED`)
 
-1. Hoàn tất notebook 08 (khoảng 110 bước GRPO còn lại, rồi dự đoán Validation cho `cont_lr5e-5` và `grpo_quad`) và, nếu có hướng, thêm seed.
-2. Thêm mốc mạnh hơn Ridge (DeBERTa/ModernBERT) và thử mô hình nền lớn hơn.
-3. Đưa kết quả E1-E5 của Vinh vào cùng bảng qua mã đánh giá chung; phân tích công bằng theo nhóm nhân khẩu học.
-4. Ứng dụng web (suy luận cục bộ, đầu ra điểm kèm cấu trúc) nếu giữ hướng đa nhiệm.
+1. **Thêm seed cho GRPO** (43, 44; mỗi seed khoảng 6 giờ T4 gồm 4,8 giờ huấn luyện và 1,1 giờ dự đoán Validation) để biết +0,011 QWK có lặp lại không. Đây là việc quan trọng nhất trước khi viết kết luận về RQ3.
+2. Chạy notebook 10 (mốc DeBERTa) để có mốc encoder.
+3. Đóng băng cấu hình (hệ, seed) rồi chạy notebook 11 **một lần** trên Private Test; B0a/B0b trên Private Test cần mở rộng `src/baseline_b0.py` (hiện chỉ dự đoán Validation); sau đó notebook 12 tạo bảng và hình.
+4. Đưa kết quả E1-E5 của Vinh vào cùng bảng qua mã đánh giá chung; đối chiếu B0 với B0 của Vinh.
+5. Nếu Colab hết đơn vị tính toán: chạy tiếp trên Kaggle theo `docs/HUONG_DAN_KAGGLE.md` (chưa chạy thử trên Kaggle thật).
+6. Ứng dụng web (suy luận cục bộ, đầu ra điểm kèm cấu trúc) nếu giữ hướng đa nhiệm.
 
 ## 11. Chạy lại từ đầu
 
-Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_lieu_xu_ly/`, `ma_nguon/`, `checkpoints/`, `ket_qua/`). Chạy lần lượt 01, 02, rồi 04 trở đi (03 chỉ là pilot); notebook 05-08 dùng kết quả của các notebook trước. Từ notebook 04 có checkpoint và tự tiếp tục sau khi Colab bị ngắt; notebook 08 còn tự dừng gọn trước giới hạn phiên ngắn của T4. Dữ liệu thô phải tải từ nguồn chính thức (ASAP 2.0, PERSUADE 2.0). Một lần huấn luyện SFT mất khoảng 100 phút trên L4, dự đoán trên Validation khoảng 13 phút (T0) đến 54 phút (T1, T1b).
+Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_lieu_xu_ly/`, `ma_nguon/`, `checkpoints/`, `ket_qua/`). Chạy lần lượt 01, 02, rồi 04 trở đi (03 chỉ là pilot); notebook 05-08 dùng kết quả của các notebook trước. Từ notebook 04 có checkpoint và tự tiếp tục sau khi Colab bị ngắt; notebook 08 còn tự dừng gọn trước giới hạn phiên ngắn của T4. Notebook 08 và 09 cũng tự nhận ra Kaggle (xem `docs/HUONG_DAN_KAGGLE.md`). Dữ liệu thô phải tải từ nguồn chính thức (ASAP 2.0, PERSUADE 2.0). Một lần huấn luyện SFT mất khoảng 100 phút trên L4, dự đoán trên Validation khoảng 13 phút (T0) đến 54 phút (T1, T1b).
 
 ## 12. Quy tắc dữ liệu và giới hạn
 
 * **Không có văn bản bài luận, dữ liệu thô, trọng số hay checkpoint trong repo.** Dự đoán chỉ chứa mã bài và đầu ra của mô hình (điểm, nhãn). Trọng số adapter (khoảng 120 MB mỗi cái) nằm trên Drive của nhóm.
 * Chọn mô hình/cấu hình chỉ dựa trên `dev_struct` và Public Validation. **Private Test chưa dùng.**
-* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; chưa có mốc encoder; chưa phân tích công bằng; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.
+* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; chưa có mốc encoder (notebook 10 chưa chạy); phân tích công bằng chỉ mô tả trên Public Validation; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.

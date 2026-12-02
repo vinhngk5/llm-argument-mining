@@ -1,0 +1,50 @@
+# Chạy tiếp đề tài trên Kaggle (khi Colab hết đơn vị tính toán)
+
+**Tình trạng kiểm thử.** Phần nạp dữ liệu, gộp trạng thái và đếm giờ phiên đã được kiểm thử trên máy với một thư mục `/kaggle` giả. **Chưa chạy thử trên Kaggle thật** (chưa có tài khoản ở đây); lần chạy đầu trên Kaggle nên theo dõi vài phút đầu để chắc là mô hình tải được và GPU nhận đúng.
+
+## Vì sao đổi sang Kaggle được
+- Kaggle cho GPU miễn phí (T4 x2 hoặc P100), khoảng 30 giờ GPU mỗi tuần, mỗi phiên tối đa khoảng 12 giờ. Dài hơn nhiều so với phiên T4 miễn phí của Colab (khoảng 1 giờ 40 phút).
+- Kaggle không gắn Google Drive. Thay vào đó: dữ liệu vào bằng **Dataset** (và đầu ra của phiên trước), kết quả ra ở `/kaggle/working` và chỉ được lưu khi **commit** (Save Version).
+- Các notebook 08 và 09 đã tự nhận ra Kaggle (không cần sửa mã). Trên Colab chúng vẫn chạy như cũ.
+
+## Bước 1. Đóng gói dữ liệu từ Drive (làm trên Colab, không tốn đơn vị)
+1. Mở `K0_dong_goi_de_chuyen_sang_kaggle.ipynb` trên Colab, chọn runtime **CPU**, chạy hết.
+2. Notebook ghi `MyDrive/DACN/kaggle_goi/DACN_kaggle.zip`: thư viện, chia tập, dự đoán đã có, adapter T1b seed 42, checkpoint hoàn chỉnh mới nhất của GRPO (nếu có), `ASAP_2.0-main.zip`. Không có trọng số Qwen gốc.
+3. Mặc định gói chỉ đủ cho notebook 08, 09, 10, 12. Muốn chạy notebook 11 (Private Test) thì sửa ô cấu hình K0 trước khi chạy: `V07_MODES = ("score_only", "full", "score_first")` và `SEEDS_V07 = (42, 43, 44)`; nếu muốn đưa DeBERTa vào bảng thì thêm `INCLUDE_DEBERTA_CKPT = True`. (Gói lớn hơn, kiểm tra dung lượng K0 in ra.)
+
+## Bước 2. Tạo dataset Private trên Kaggle
+1. Tải `DACN_kaggle.zip` từ Drive về máy.
+2. kaggle.com > **Datasets > New Dataset**, kéo tệp zip vào, đặt tên `dacn-goi`, chọn **Private**, bấm Create. Kaggle tự giải nén; bên trong có thư mục `DACN/`.
+3. Dữ liệu có văn bản bài luận của ASAP/PERSUADE: **không để Public**.
+
+## Bước 3. Chạy notebook 08 (GRPO) trên Kaggle
+1. Kaggle > **Code > New Notebook > File > Import Notebook**, chọn `08_grpo_lai_tu_t1b_lora_fp32.ipynb`.
+2. Panel phải:
+   - **Add Input**: dataset `dacn-goi`.
+   - **Accelerator**: **GPU T4 x2** (hoặc P100). Mã chỉ dùng 1 GPU (tự đặt `CUDA_VISIBLE_DEVICES=0`), nên P100 cũng được; chọn máy nào còn hạn mức.
+   - **Internet**: **On** (tải Qwen2.5-3B từ Hugging Face và cài `trl==1.19.0`, `transformers==5.22.1`).
+   - **Persistence**: có thể để mặc định; cái cần giữ là đầu ra khi commit.
+3. Bấm **Save Version > Save & Run All (Commit)**. Chạy nền, tắt máy được. Giới hạn giờ trong notebook là 690 phút; khi còn khoảng 12 phút nó tự dừng gọn và lưu checkpoint.
+4. Khi xong: tab **Output** của phiên (Version) chứa thư mục `DACN/` với `checkpoints/...`, `ket_qua/...` mới.
+
+## Bước 4. Chạy tiếp ở phiên sau (nếu chưa xong)
+- Mở lại notebook, **Add Input > Your Work / Notebook Output**, chọn phiên vừa xong (giữ cả dataset `dacn-goi`). Notebook tự tìm mọi thư mục `DACN` trong `/kaggle/input`, gộp `state.json` (cờ hoàn thành là OR, danh sách phiên giữ bản dài hơn) và lấy checkpoint mới nhất, rồi chạy tiếp từ đó.
+- Có thể gỡ dataset gốc nếu đầu ra phiên trước đã chứa đủ (đầu ra là bản đầy đủ của `DACN/`).
+
+## Bước 5. Mang kết quả về
+- Tải tab **Output** về (hoặc chỉ các tệp `ket_qua/.../*.json, *.jsonl`) và bỏ vào repo/Drive. Checkpoint nặng không cần đưa lên GitHub.
+
+## Notebook nào chạy ở đâu
+| Notebook | Phần cứng | Ghi chú |
+|---|---|---|
+| 08 GRPO từ T1b | GPU | Kaggle hoặc Colab (đã gắn nhận nền tảng) |
+| 09 phân tích và công bằng | CPU | Kaggle (Accelerator: None) hoặc Colab CPU |
+| 10 mốc DeBERTa | GPU | cùng cơ chế nền tảng |
+| 11 Private Test (một lần) | GPU | chỉ chạy sau khi đóng băng cấu hình |
+| 12 bảng và hình cuối | CPU | đọc kết quả đã có |
+
+## Lỗi thường gặp
+- *Không thấy dữ liệu DACN trong /kaggle/input*: chưa Add Input dataset, hoặc zip giải nén không có thư mục `DACN/`.
+- *Hết VRAM*: giảm `EVAL_BS`, `DEV_BS`, `VAL_BS` ở ô cấu hình của notebook.
+- *Tải mô hình lỗi*: Internet chưa bật (Settings của notebook).
+- *Chạy tiếp mà không thấy tiến độ cũ*: chưa Add Input đầu ra của phiên trước.

@@ -28,5 +28,22 @@
   "qwk_mean": 0.7673,
   "qwk_sd": 0.0025,
   "khop_voi_report_07": true
+ },
+ "nb08": {
+  "T1b (seed 42)": {
+   "qwk": 0.7663,
+   "n": 2255,
+   "khop_voi_report_08": true
+  },
+  "cont_lr5e-5": {
+   "qwk": 0.7646,
+   "n": 2256,
+   "khop_voi_report_08": true
+  },
+  "grpo_quad": {
+   "qwk": 0.777,
+   "n": 2256,
+   "khop_voi_report_08": true
+  }
  }
 }

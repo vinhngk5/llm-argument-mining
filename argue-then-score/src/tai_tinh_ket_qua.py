@@ -32,6 +32,30 @@ def load_gold():
     return gold
 
 
+NB08 = [("T1b (seed 42)", "T1b_score_first_s42", "T1b (seed 42, fp16)"),
+        ("cont_lr5e-5", "v08_cont_lr5e-5_s42", "cont_lr5e-5 (seed 42)"),
+        ("grpo_quad", "v08_grpo_quad_s42", "grpo_quad (seed 42)")]
+
+
+def tai_tinh_nb08(gold):
+    """QWK của hai hệ chạy ở notebook 08 (cont_lr5e-5, grpo_quad) và T1b seed 42, tính trên các bài hợp lệ của từng hệ, so với report_08."""
+    rep = json.load(open(os.path.join(ROOT, "results", "reports", "report_08_grpo_lai_t1b.json"), encoding="utf-8"))["val_table"]
+    out = {}
+    for short, fname, key in NB08:
+        pred = {}
+        with open(os.path.join(ROOT, "results", "predictions_val", f"val_{fname}.jsonl"), encoding="utf-8") as f:
+            for line in f:
+                d = json.loads(line)
+                if d["score"] is not None:
+                    pred[d["essay_id"]] = d["score"]
+        ids = [i for i in gold if i in pred]
+        q = round(L.qwk([gold[i] for i in ids], [pred[i] for i in ids]), 4)
+        ok = abs(q - rep[key]["qwk"]) < 1e-4
+        print(f"  nb08 {short:14s} QWK = {q:.4f} (n = {len(ids)})   báo cáo notebook 08: {rep[key]['qwk']:.4f}  {'KHỚP' if ok else 'LỆCH'}")
+        out[short] = {"qwk": q, "n": len(ids), "khop_voi_report_08": ok}
+    return out
+
+
 def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -58,6 +82,7 @@ def main():
         ok = abs(m - reported[short]["qwk_mean"]) < 1e-4
         print(f"  {short:3s} trung bình {m:.4f} ± {sd:.4f}   báo cáo notebook: {reported[short]['qwk_mean']:.4f}  {'KHỚP' if ok else 'LỆCH'}")
         out[short] = {"qwk_by_seed": qs, "qwk_mean": m, "qwk_sd": sd, "khop_voi_report_07": ok}
+    out["nb08"] = tai_tinh_nb08(gold)
     with open(os.path.join(ROOT, "results", "reports", "bang_qwk_tai_tinh.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
