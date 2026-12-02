@@ -1,0 +1,136 @@
+{
+ "run": "run04",
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "gpu": "NVIDIA L4",
+ "gpu_total_gb": 23.7,
+ "versions": {
+  "transformers": "5.22.1",
+  "trl": "1.19.0",
+  "peft": "0.21.2",
+  "torch": "2.14.1+cu130"
+ },
+ "seed": 42,
+ "format_version": "v2_indexed",
+ "ids_hash": {
+  "sft": "d422cceebac02aa2",
+  "grpo": "cd60e2902505babf",
+  "eval": "ad5675afeada9699"
+ },
+ "n_sft": 7212,
+ "n_grpo_prompts": 800,
+ "n_eval": 300,
+ "eval_set": "dev_struct (tập giữ lại của Official Train, KHÔNG phải Public Val / Private Test)",
+ "config": {
+  "MAX_PROMPT_TOK": 1500,
+  "MAX_LEN": 2400,
+  "MAX_SENT": 60,
+  "MAX_COMP": 356,
+  "RL_FRACTION": 0.3,
+  "SFT": {
+   "lr": 0.0002,
+   "epochs": 1,
+   "accum": 8
+  },
+  "GRPO": {
+   "G": 8,
+   "accum": 4,
+   "steps": 200,
+   "lr": 2e-05,
+   "beta": 0.0,
+   "temperature": 1.0,
+   "reward_weights": [
+    0.2,
+    0.4,
+    0.4
+   ]
+  }
+ },
+ "sft_steps": 902,
+ "grpo_steps": 200,
+ "sft_sessions": [
+  {
+   "minutes": 88.1,
+   "resumed_from": null,
+   "peak_vram_gb": 2.9
+  }
+ ],
+ "grpo_sessions": [
+  {
+   "minutes": 189.4,
+   "resumed_from": null,
+   "peak_vram_gb": 9.1
+  }
+ ],
+ "majority_score": 3,
+ "majority_score_exact": 0.367,
+ "T1_sft": {
+  "macro_f1": 0.6556,
+  "macro_f1_ci95": [
+   0.6197,
+   0.6849
+  ],
+  "qwk": 0.8209,
+  "qwk_ci95": [
+   0.7777,
+   0.8565
+  ],
+  "n_qwk": 300,
+  "format_ok_rate": 1.0
+ },
+ "T2_grpo": {
+  "macro_f1": 0.6794,
+  "macro_f1_ci95": [
+   0.6459,
+   0.7086
+  ],
+  "qwk": 0.7911,
+  "qwk_ci95": [
+   0.7444,
+   0.8332
+  ],
+  "n_qwk": 300,
+  "format_ok_rate": 1.0
+ },
+ "paired_T2_minus_T1": {
+  "macro_f1_diff_grpo_minus_sft": 0.0238,
+  "ci95": [
+   0.0005,
+   0.0461
+  ],
+  "p_bootstrap": 0.044,
+  "qwk_diff_grpo_minus_sft": -0.0298,
+  "qwk_ci95": [
+   -0.0549,
+   -0.0061
+  ],
+  "qwk_p_bootstrap": 0.012,
+  "n_qwk_paired": 300
+ },
+ "per_class_f1": {
+  "sft": {
+   "Lead": 0.7882797731568998,
+   "Position": 0.5852713178294574,
+   "Claim": 0.5559276624246483,
+   "Counterclaim": 0.5196850393700787,
+   "Rebuttal": 0.43478260869565216,
+   "Evidence": 0.8509433962264151,
+   "Concluding Statement": 0.8543123543123543,
+   "macro": 0.6556003074307866
+  },
+  "grpo": {
+   "Lead": 0.7949709864603481,
+   "Position": 0.6123893805309735,
+   "Claim": 0.5761843790012804,
+   "Counterclaim": 0.5114155251141552,
+   "Rebuttal": 0.5289256198347108,
+   "Evidence": 0.8573226364637407,
+   "Concluding Statement": 0.8745724059293044,
+   "macro": 0.6793972761906447
+  }
+ },
+ "limits": [
+  "một seed",
+  "tập đánh giá là phần giữ lại của Train, chưa phải Val/Test",
+  "T2 thấy thêm 30% bài so với T1 (chưa có nhóm đối chứng SFT tiếp tục)"
+ ]
+}

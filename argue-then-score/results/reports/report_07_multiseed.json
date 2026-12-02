@@ -1,0 +1,970 @@
+{
+ "run": "run04",
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "versions": {
+  "transformers": "5.22.1",
+  "trl": "1.19.0",
+  "peft": "0.21.2",
+  "torch": "2.14.1+cu130"
+ },
+ "force_fp16": true,
+ "precision": "fp16",
+ "gpus_used_for_training": [
+  "NVIDIA L4"
+ ],
+ "seed_list": [
+  42,
+  43,
+  44
+ ],
+ "variants": [
+  "full",
+  "score_only",
+  "score_first"
+ ],
+ "completed": {
+  "T1": [
+   42,
+   43,
+   44
+  ],
+  "T0": [
+   42,
+   43,
+   44
+  ],
+  "T1b": [
+   42,
+   43,
+   44
+  ]
+ },
+ "ids_hash": {
+  "sft": "d422cceebac02aa2",
+  "grpo": "cd60e2902505babf",
+  "eval": "ad5675afeada9699"
+ },
+ "val_ids_hash": "02c697070895f1e0",
+ "n_val": 2257,
+ "n_common_valid": 2254,
+ "train_settings": {
+  "n_sft": 7212,
+  "lr": 0.0002,
+  "epochs": 1,
+  "accum": 8
+ },
+ "val_table": {
+  "T1 cũ (L4, bf16, seed 42)": {
+   "n_valid": 2255,
+   "status": {
+    "ok": 2255,
+    "no_json": 1,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7392,
+   "qwk_ci95": [
+    0.719,
+    0.7579
+   ],
+   "qwk_macro_over_prompts": 0.6846,
+   "mae": 0.4239,
+   "exact": 0.6004,
+   "pearson": 0.7467,
+   "pred_std": 0.898,
+   "gold_std": 1.006
+  },
+  "T2 cũ (L4, SFT+GRPO)": {
+   "n_valid": 2255,
+   "status": {
+    "ok": 2252,
+    "no_json": 1,
+    "partial": 3,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7475,
+   "qwk_ci95": [
+    0.7291,
+    0.7651
+   ],
+   "qwk_macro_over_prompts": 0.7005,
+   "mae": 0.404,
+   "exact": 0.6137,
+   "pearson": 0.762,
+   "pred_std": 0.852,
+   "gold_std": 1.006
+  },
+  "T1 (seed 42, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2255,
+    "failed_prompt_too_long": 1,
+    "partial": 1
+   },
+   "qwk": 0.7534,
+   "qwk_ci95": [
+    0.7351,
+    0.7718
+   ],
+   "qwk_macro_over_prompts": 0.7054,
+   "mae": 0.4153,
+   "exact": 0.6064,
+   "pearson": 0.7562,
+   "pred_std": 0.927,
+   "gold_std": 1.006
+  },
+  "T0 (seed 42, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7643,
+   "qwk_ci95": [
+    0.7465,
+    0.7819
+   ],
+   "qwk_macro_over_prompts": 0.7097,
+   "mae": 0.4118,
+   "exact": 0.6135,
+   "pearson": 0.7657,
+   "pred_std": 0.977,
+   "gold_std": 1.006
+  },
+  "T1b (seed 42, fp16)": {
+   "n_valid": 2255,
+   "status": {
+    "ok": 2255,
+    "no_json": 1,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7663,
+   "qwk_ci95": [
+    0.7473,
+    0.7826
+   ],
+   "qwk_macro_over_prompts": 0.7166,
+   "mae": 0.4093,
+   "exact": 0.6098,
+   "pearson": 0.7674,
+   "pred_std": 0.954,
+   "gold_std": 1.006
+  },
+  "T1 (seed 43, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7576,
+   "qwk_ci95": [
+    0.74,
+    0.7749
+   ],
+   "qwk_macro_over_prompts": 0.7084,
+   "mae": 0.4069,
+   "exact": 0.6161,
+   "pearson": 0.7613,
+   "pred_std": 0.929,
+   "gold_std": 1.006
+  },
+  "T0 (seed 43, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7667,
+   "qwk_ci95": [
+    0.7487,
+    0.7847
+   ],
+   "qwk_macro_over_prompts": 0.7137,
+   "mae": 0.4056,
+   "exact": 0.6161,
+   "pearson": 0.7676,
+   "pred_std": 0.959,
+   "gold_std": 1.006
+  },
+  "T1b (seed 43, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2255,
+    "partial": 1,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7702,
+   "qwk_ci95": [
+    0.7537,
+    0.7874
+   ],
+   "qwk_macro_over_prompts": 0.7173,
+   "mae": 0.4038,
+   "exact": 0.6121,
+   "pearson": 0.7721,
+   "pred_std": 0.944,
+   "gold_std": 1.006
+  },
+  "T1 (seed 44, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7561,
+   "qwk_ci95": [
+    0.7378,
+    0.7745
+   ],
+   "qwk_macro_over_prompts": 0.7007,
+   "mae": 0.4078,
+   "exact": 0.6126,
+   "pearson": 0.7618,
+   "pred_std": 0.912,
+   "gold_std": 1.006
+  },
+  "T0 (seed 44, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.77,
+   "qwk_ci95": [
+    0.7534,
+    0.7874
+   ],
+   "qwk_macro_over_prompts": 0.7111,
+   "mae": 0.3963,
+   "exact": 0.6237,
+   "pearson": 0.772,
+   "pred_std": 0.942,
+   "gold_std": 1.006
+  },
+  "T1b (seed 44, fp16)": {
+   "n_valid": 2254,
+   "status": {
+    "ok": 2252,
+    "partial": 2,
+    "no_json": 2,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7655,
+   "qwk_ci95": [
+    0.7469,
+    0.7825
+   ],
+   "qwk_macro_over_prompts": 0.7049,
+   "mae": 0.4064,
+   "exact": 0.6131,
+   "pearson": 0.7687,
+   "pred_std": 0.944,
+   "gold_std": 1.006
+  },
+  "B0a (Ridge, độ dài)": {
+   "n_valid": 2257,
+   "status": {
+    "ok": 2257
+   },
+   "qwk": 0.7322,
+   "qwk_ci95": [
+    0.7112,
+    0.7527
+   ],
+   "qwk_macro_over_prompts": 0.6473,
+   "mae": 0.4067,
+   "exact": 0.6172,
+   "pearson": 0.745,
+   "pred_std": 0.836,
+   "gold_std": 1.007
+  },
+  "B0b (Ridge, TF-IDF + độ dài)": {
+   "n_valid": 2257,
+   "status": {
+    "ok": 2257
+   },
+   "qwk": 0.7609,
+   "qwk_ci95": [
+    0.7433,
+    0.7785
+   ],
+   "qwk_macro_over_prompts": 0.6968,
+   "mae": 0.4085,
+   "exact": 0.6079,
+   "pearson": 0.7654,
+   "pred_std": 0.911,
+   "gold_std": 1.007
+  }
+ },
+ "seed_summary": {
+  "T1": {
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "qwk_by_seed": [
+    0.7534,
+    0.7576,
+    0.7561
+   ],
+   "qwk_mean": 0.7557,
+   "qwk_sd": 0.0021
+  },
+  "T0": {
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "qwk_by_seed": [
+    0.7643,
+    0.7667,
+    0.77
+   ],
+   "qwk_mean": 0.767,
+   "qwk_sd": 0.0029
+  },
+  "T1b": {
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "qwk_by_seed": [
+    0.7663,
+    0.7702,
+    0.7655
+   ],
+   "qwk_mean": 0.7673,
+   "qwk_sd": 0.0025
+  }
+ },
+ "primary_tests": {
+  "T1-T0 (TB 3 seed)": {
+   "qwk_diff": -0.0117,
+   "ci95": [
+    -0.0206,
+    -0.0031
+   ],
+   "p": 0.012,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 0.06
+  },
+  "T1b-T0 (TB 3 seed)": {
+   "qwk_diff": 0.0002,
+   "ci95": [
+    -0.0069,
+    0.0075
+   ],
+   "p": 0.96,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 1.0
+  },
+  "T1-T1b (TB 3 seed)": {
+   "qwk_diff": -0.0119,
+   "ci95": [
+    -0.0184,
+    -0.005
+   ],
+   "p": 0.0,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 0.0
+  },
+  "T1 fp16 - T1 cũ bf16 (seed 42)": {
+   "qwk_diff": 0.0142,
+   "ci95": [
+    0.0052,
+    0.0229
+   ],
+   "p": 0.0,
+   "seeds": [
+    42
+   ],
+   "p_holm": 0.0
+  },
+  "T1 - B0b (TB 3 seed)": {
+   "qwk_diff": -0.005,
+   "ci95": [
+    -0.0197,
+    0.0112
+   ],
+   "p": 0.576,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 1.0
+  },
+  "T0 - B0b (TB 3 seed)": {
+   "qwk_diff": 0.0067,
+   "ci95": [
+    -0.0071,
+    0.0207
+   ],
+   "p": 0.342,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 1.0
+  },
+  "T1b - B0b (TB 3 seed)": {
+   "qwk_diff": 0.0069,
+   "ci95": [
+    -0.0075,
+    0.0224
+   ],
+   "p": 0.348,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 1.0
+  }
+ },
+ "per_seed_pairs": {
+  "T1-T0 (seed 42)": {
+   "qwk_diff": -0.0113,
+   "ci95": [
+    -0.0229,
+    0.0009
+   ],
+   "p": 0.074
+  },
+  "T1-T0 (seed 43)": {
+   "qwk_diff": -0.0096,
+   "ci95": [
+    -0.0205,
+    0.0016
+   ],
+   "p": 0.104
+  },
+  "T1-T0 (seed 44)": {
+   "qwk_diff": -0.0143,
+   "ci95": [
+    -0.0259,
+    -0.0015
+   ],
+   "p": 0.012
+  },
+  "T1b-T0 (seed 42)": {
+   "qwk_diff": 0.0017,
+   "ci95": [
+    -0.0076,
+    0.0114
+   ],
+   "p": 0.73
+  },
+  "T1b-T0 (seed 43)": {
+   "qwk_diff": 0.0031,
+   "ci95": [
+    -0.006,
+    0.0118
+   ],
+   "p": 0.506
+  },
+  "T1b-T0 (seed 44)": {
+   "qwk_diff": -0.0043,
+   "ci95": [
+    -0.0146,
+    0.0053
+   ],
+   "p": 0.394
+  },
+  "T1-T1b (seed 42)": {
+   "qwk_diff": -0.013,
+   "ci95": [
+    -0.023,
+    -0.0017
+   ],
+   "p": 0.022
+  },
+  "T1-T1b (seed 43)": {
+   "qwk_diff": -0.0127,
+   "ci95": [
+    -0.0218,
+    -0.004
+   ],
+   "p": 0.004
+  },
+  "T1-T1b (seed 44)": {
+   "qwk_diff": -0.01,
+   "ci95": [
+    -0.019,
+    -0.0008
+   ],
+   "p": 0.028
+  }
+ },
+ "dev_struct": {
+  "f1": {
+   "T1 cũ (L4, bf16, seed 42)": {
+    "macro_f1": 0.6556,
+    "ci95": [
+     0.62,
+     0.6892
+    ],
+    "format_ok": 1.0
+   },
+   "T2 cũ (L4, SFT+GRPO)": {
+    "macro_f1": 0.6794,
+    "ci95": [
+     0.6468,
+     0.7109
+    ],
+    "format_ok": 1.0
+   },
+   "T1 (seed 42, fp16)": {
+    "macro_f1": 0.6552,
+    "ci95": [
+     0.622,
+     0.6866
+    ],
+    "format_ok": 1.0
+   },
+   "T1b (seed 42, fp16)": {
+    "macro_f1": 0.6587,
+    "ci95": [
+     0.6266,
+     0.6897
+    ],
+    "format_ok": 1.0
+   },
+   "T1 (seed 43, fp16)": {
+    "macro_f1": 0.6647,
+    "ci95": [
+     0.6317,
+     0.6949
+    ],
+    "format_ok": 1.0
+   },
+   "T1b (seed 43, fp16)": {
+    "macro_f1": 0.6713,
+    "ci95": [
+     0.641,
+     0.7025
+    ],
+    "format_ok": 1.0
+   },
+   "T1 (seed 44, fp16)": {
+    "macro_f1": 0.6699,
+    "ci95": [
+     0.6394,
+     0.7006
+    ],
+    "format_ok": 0.997
+   },
+   "T1b (seed 44, fp16)": {
+    "macro_f1": 0.6618,
+    "ci95": [
+     0.6289,
+     0.6934
+    ],
+    "format_ok": 1.0
+   }
+  },
+  "paired": {
+   "T1b - T1 (seed 42)": {
+    "f1_diff": 0.0035,
+    "ci95": [
+     -0.0108,
+     0.0188
+    ],
+    "p": 0.624
+   },
+   "T1b - T1 (seed 43)": {
+    "f1_diff": 0.0067,
+    "ci95": [
+     -0.0054,
+     0.0182
+    ],
+    "p": 0.248
+   },
+   "T1b - T1 (seed 44)": {
+    "f1_diff": -0.008,
+    "ci95": [
+     -0.0211,
+     0.0034
+    ],
+    "p": 0.166
+   }
+  }
+ },
+ "run_meta": {
+  "full_s42": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 102.6,
+   "peak_vram_gb": 3.2,
+   "resumed_from": null
+  },
+  "score_only_s42": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 100.8,
+   "peak_vram_gb": 3.1,
+   "resumed_from": null
+  },
+  "score_first_s42": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 102.2,
+   "peak_vram_gb": 3.2,
+   "resumed_from": null
+  },
+  "full_s43": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 101.9,
+   "peak_vram_gb": 3.2,
+   "resumed_from": null
+  },
+  "score_only_s43": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 100.7,
+   "peak_vram_gb": 3.1,
+   "resumed_from": null
+  },
+  "score_first_s43": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 101.8,
+   "peak_vram_gb": 3.2,
+   "resumed_from": null
+  },
+  "full_s44": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 102.3,
+   "peak_vram_gb": 3.2,
+   "resumed_from": null
+  },
+  "score_only_s44": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 101.3,
+   "peak_vram_gb": 3.1,
+   "resumed_from": null
+  },
+  "score_first_s44": {
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "steps": 902,
+   "minutes_this_session": 102.7,
+   "peak_vram_gb": 3.2,
+   "resumed_from": null
+  }
+ },
+ "sessions": {
+  "train07_full_s42_sessions": [
+   {
+    "minutes": 102.6,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "train07_score_only_s42_sessions": [
+   {
+    "minutes": 100.8,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.1
+   }
+  ],
+  "train07_score_first_s42_sessions": [
+   {
+    "minutes": 102.2,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "train07_full_s43_sessions": [
+   {
+    "minutes": 101.9,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "train07_score_only_s43_sessions": [
+   {
+    "minutes": 100.7,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.1
+   }
+  ],
+  "train07_score_first_s43_sessions": [
+   {
+    "minutes": 101.8,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "train07_full_s44_sessions": [
+   {
+    "minutes": 102.3,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "train07_score_only_s44_sessions": [
+   {
+    "minutes": 101.3,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.1
+   }
+  ],
+  "train07_score_first_s44_sessions": [
+   {
+    "minutes": 102.7,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 902,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "pred07_full_s42_sessions": [
+   {
+    "minutes": 53.9,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_score_only_s42_sessions": [
+   {
+    "minutes": 13.0,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_score_first_s42_sessions": [
+   {
+    "minutes": 54.5,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_full_s43_sessions": [
+   {
+    "minutes": 53.9,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_score_only_s43_sessions": [
+   {
+    "minutes": 13.0,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_score_first_s43_sessions": [
+   {
+    "minutes": 53.8,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_full_s44_sessions": [
+   {
+    "minutes": 53.8,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_score_only_s44_sessions": [
+   {
+    "minutes": 12.9,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ],
+  "pred07_score_first_s44_sessions": [
+   {
+    "minutes": 54.1,
+    "gpu": "NVIDIA L4",
+    "cc": [
+     8,
+     9
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130"
+   }
+  ]
+ },
+ "limits": [
+  "mô hình 3B lượng tử 4-bit",
+  "3 seed: độ lệch chuẩn giữa seed chỉ là ước lượng thô",
+  "B0a/B0b là bản tự cài đặt, chưa đối chiếu với mã của Vinh",
+  "Public Validation, chưa phải Private Test",
+  "khoảng tin cậy bootstrap chỉ phản ánh việc chọn bài"
+ ]
+}

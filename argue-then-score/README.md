@@ -75,10 +75,13 @@ Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản án
 |---|---|
 | `src/argue_score_lib.py` | Định dạng prompt/đáp án (3 chế độ `full`, `score_only`, `score_first`), bộ phân tích, hàm thưởng, chỉ số, bootstrap ghép cặp phân tầng, Holm-Bonferroni. Có `_selftest()`. |
 | `src/baseline_b0.py` | Mốc Ridge B0a/B0b trên CPU. **Tự cài đặt, chưa đối chiếu với Vinh.** |
-| `notebooks/01-08` | Notebook Colab theo thứ tự chạy (bảng bên dưới). Không chứa đầu ra. |
+| `notebooks/01-08` | Notebook Colab theo thứ tự chạy (bảng bên dưới). **Không chứa đầu ra**: kết quả nằm ở `results/` và `RESULTS.md`. |
 | `results/data_matching/` | Đối chiếu ASAP 2.0 và PERSUADE 2.0 theo nội dung (chỉ mã bài). |
 | `results/splits/` | Bảng chia tập và thống kê (chỉ mã bài, đề, điểm, nhóm). |
 | `results/baselines_b0/` | Dự đoán và tóm tắt B0a/B0b trên Public Validation. |
+| `results/reports/` | Báo cáo JSON do notebook 04-08 sinh ra (số liệu gốc: QWK, khoảng tin cậy, kiểm định, F1 cấu trúc). `report_07` là bảng chính T0/T1/T1b. |
+| `results/predictions_val/` | Dự đoán T0 (`score_only`), T1 (`full`), T1b (`score_first`) cho 3 seed trên Public Validation. |
+| `src/tai_tinh_ket_qua.py` | Tính lại QWK từ dự đoán đã lưu, so với `report_07` (CPU, vài giây). |
 | `docs/` | Giao thức đánh giá chung (`PROPOSED`); kế hoạch ban đầu (đã lỗi thời một phần, có ghi chú đầu tệp). |
 | `RESULTS.md` | Toàn bộ số liệu đã đo, tài nguyên GPU và giới hạn. |
 

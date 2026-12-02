@@ -1,0 +1,32 @@
+{
+ "T0": {
+  "qwk_by_seed": [
+   0.7643,
+   0.7667,
+   0.77
+  ],
+  "qwk_mean": 0.767,
+  "qwk_sd": 0.0029,
+  "khop_voi_report_07": true
+ },
+ "T1": {
+  "qwk_by_seed": [
+   0.7534,
+   0.7576,
+   0.7561
+  ],
+  "qwk_mean": 0.7557,
+  "qwk_sd": 0.0021,
+  "khop_voi_report_07": true
+ },
+ "T1b": {
+  "qwk_by_seed": [
+   0.7663,
+   0.7702,
+   0.7655
+  ],
+  "qwk_mean": 0.7673,
+  "qwk_sd": 0.0025,
+  "khop_voi_report_07": true
+ }
+}
