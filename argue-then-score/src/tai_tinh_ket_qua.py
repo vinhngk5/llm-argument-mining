@@ -5,7 +5,7 @@ Chạy từ thư mục argue-then-score:
 
 Đầu vào : results/predictions_val/val_<mô hình>_s<seed>.jsonl  (dự đoán của mô hình)
           results/splits/splits_v1.csv                         (điểm thật của Public Validation)
-Đầu ra  : bảng QWK từng seed, trung bình, độ lệch chuẩn; ghi thêm results/bang_qwk_tai_tinh.json
+Đầu ra  : bảng QWK từng seed, trung bình, độ lệch chuẩn; ghi thêm results/reports/bang_qwk_tai_tinh.json
 So khớp : results/reports/report_07_multiseed.json (mục seed_summary)
 """
 import csv
@@ -58,7 +58,7 @@ def main():
         ok = abs(m - reported[short]["qwk_mean"]) < 1e-4
         print(f"  {short:3s} trung bình {m:.4f} ± {sd:.4f}   báo cáo notebook: {reported[short]['qwk_mean']:.4f}  {'KHỚP' if ok else 'LỆCH'}")
         out[short] = {"qwk_by_seed": qs, "qwk_mean": m, "qwk_sd": sd, "khop_voi_report_07": ok}
-    with open(os.path.join(ROOT, "results", "bang_qwk_tai_tinh.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "results", "reports", "bang_qwk_tai_tinh.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
 
 

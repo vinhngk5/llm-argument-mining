@@ -18,9 +18,65 @@
 * **RQ2.** Thứ tự đầu ra có quan trọng không: nhãn rồi điểm (T1), điểm rồi nhãn (T1b), hay chỉ điểm (T0)?
 * **RQ3.** GRPO với phần thưởng kiểm chứng được có cải thiện so với SFT không?
 
-**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK. GRPO **chưa cho thấy** cải thiện; lần chạy lại GRPO (notebook 08) mới đi được nửa đường (xem mục 4).
+**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK. GRPO **chưa cho thấy** cải thiện; lần chạy lại GRPO (notebook 08) mới đi được nửa đường (xem mục 5).
 
-## 2. Đọc nhanh: các tên T0, T1, T1b... nghĩa là gì
+## 2. Cây thư mục
+
+Phần của Dương nằm gọn trong `argue-then-score/`; phần còn lại của repo (`src/llm_aes/`, `docs/`, `tests/`...) là của Vinh và **không bị sửa**.
+
+```text
+argue-then-score/
+├── README.md                          tài liệu chính (tệp này)
+├── RESULTS.md                         toàn bộ số liệu đã đo, tài nguyên GPU, giới hạn
+├── ruff.toml                          cấu hình kiểm tra mã riêng cho thư mục này
+│
+├── docs/
+│   ├── GIAO_THUC_DANH_GIA_CHUNG.md    giao thức đánh giá chung (PROPOSED, chờ hai bên duyệt)
+│   └── TODO_ban_dau.md                kế hoạch ban đầu (đã lỗi thời một phần)
+│
+├── src/                               mã chạy được ở máy thường (CPU)
+│   ├── argue_score_lib.py             định dạng prompt/đáp án, bộ phân tích, hàm thưởng, chỉ số, bootstrap
+│   ├── baseline_b0.py                 mốc Ridge B0a/B0b
+│   └── tai_tinh_ket_qua.py            tính lại QWK của T0/T1/T1b từ dự đoán (mục 6)
+│
+├── notebooks/                         notebook Colab BẢN SẠCH (không có đầu ra), chạy theo thứ tự
+│   ├── 01_kiem_tra_du_lieu.ipynb
+│   ├── 02_chia_tap_va_dinh_dang.ipynb
+│   ├── 03_pilot_sft_grpo.ipynb
+│   ├── 04_sft_day_du_va_grpo_dai.ipynb
+│   ├── 05_doi_chung_va_danh_gia_val.ipynb
+│   ├── 06_kiem_tra_gia_tri_cua_cau_truc.ipynb
+│   ├── 07_so_sanh_dieu_khien_nhieu_seed.ipynb
+│   └── 08_grpo_lai_tu_t1b_lora_fp32.ipynb
+│
+└── results/                           mọi kết quả đo được (chỉ mã bài, điểm, nhãn; không có văn bản bài luận)
+    ├── data_matching/                 đối chiếu ASAP 2.0 và PERSUADE 2.0 (summary.json, asap_to_persuade_map.csv)
+    ├── splits/                        bảng chia tập (splits_v1.csv) và thống kê (stats_split_v1.json)
+    ├── baselines_b0/                  mốc B0a/B0b: b0_summary.json, b0_val_predictions.csv
+    │
+    ├── reports/                       BÁO CÁO gốc do notebook sinh ra (số liệu trong RESULTS.md chép từ đây)
+    │   ├── report_04_sft_grpo_dai.json        T1, T2 (nb04)
+    │   ├── report_05_doi_chung_val.json       T1c và Public Validation (nb05)
+    │   ├── report_06_gia_tri_cau_truc.json    T0, T1b một seed (nb06)
+    │   ├── report_07_multiseed.json           BẢNG CHÍNH: T0/T1/T1b, 3 seed, kiểm định (nb07)
+    │   ├── report_08_grpo_lai_t1b_dang_do.json  GRPO lại từ T1b, chạy dở (nb08)
+    │   ├── bang_qwk_tai_tinh.json             đầu ra của tai_tinh_ket_qua.py
+    │   └── chi_so_nb04/                       3 tệp metrics_*.json của nb04 (F1 theo lớp)
+    │
+    ├── predictions_val/               DỰ ĐOÁN từng bài trên Public Validation (2.257 dòng mỗi tệp)
+    │   ├── val_T0_score_only_s{42,43,44}.jsonl     T0 (chỉ điểm)
+    │   ├── val_T1_full_s{42,43,44}.jsonl           T1 (nhãn rồi điểm)
+    │   ├── val_T1b_score_first_s{42,43,44}.jsonl   T1b (điểm rồi nhãn)
+    │   └── lich_su_nb04_nb06/                      dự đoán của nb04-06 (bf16, một seed; không dùng cho bảng chính)
+    ├── predictions_dev/               dự đoán trên dev_struct (300 bài có nhãn cấu trúc), cùng cách đặt tên
+    │   └── lich_su_nb04_nb06/
+    │
+    ├── logs/                          nhật ký huấn luyện từng bước (loss, phần thưởng) log_nb0X_*.json
+    │   └── state_run04.json                   trạng thái các lần chạy, thời gian, GPU
+    └── notebooks_da_chay/             notebook 01-08 CÓ ĐẦU RA thật của lần chạy trên Colab
+```
+
+## 3. Đọc nhanh: các tên T0, T1, T1b... nghĩa là gì
 
 Mọi hệ dưới đây dùng **cùng mô hình nền và cùng dữ liệu huấn luyện**, chỉ khác **định dạng đầu ra** hoặc **bước huấn luyện thêm**. Chế độ đầu ra có tên trong mã là `full`, `score_only`, `score_first` (xem `src/argue_score_lib.py`).
 
@@ -36,7 +92,7 @@ Mọi hệ dưới đây dùng **cùng mô hình nền và cùng dữ liệu hu�
 
 Thuật ngữ khác: **QWK** (quadratic weighted kappa) là chỉ số chính; **Public Validation** = 2.257 bài của ASAP 2.0 có điểm nhưng **không có** nhãn lập luận; **`dev_struct`** = phần giữ lại của Official Train có nhãn lập luận, dùng đo F1 cấu trúc; **Private Test** = 5.164 bài, **chưa dùng**.
 
-## 3. Kết quả chính (`VERIFIED`)
+## 4. Kết quả chính (`VERIFIED`)
 
 Public Validation (2.257 bài), mô hình 3B 4-bit, fp16 bắt buộc, GPU L4. QWK trung bình ± độ lệch chuẩn qua 3 seed (42, 43, 44):
 
@@ -56,7 +112,7 @@ Public Validation (2.257 bài), mô hình 3B 4-bit, fp16 bắt buộc, GPU L4. Q
 
 Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản ánh phương sai huấn luyện; chỉ 3 seed cho SFT, 1 seed cho GRPO.
 
-## 4. Đã chạy gì, đang dở gì
+## 5. Đã chạy gì, đang dở gì
 
 | Notebook | Việc làm | Trạng thái |
 |---|---|---|
@@ -71,7 +127,7 @@ Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản án
 
 **Notebook 08 chạy dở (`VERIFIED`, `results/reports/report_08_*.json`, `results/logs/log_nb08_*`):** chạy trên T4 trong phiên ngắn có checkpoint. Đối chứng SFT tiếp tục (lr 5e-5) xong 100 bước. GRPO (`grpo_quad`) mới chạy khoảng 90/200 bước qua hai phiên (60 và 83 phút), checkpoint-89; **chưa có dự đoán trên Validation của hai hệ này**, nên chưa có kết luận nào về GRPO từ notebook 08.
 
-## 5. Kiểm chứng kết quả (không cần GPU)
+## 6. Kiểm chứng kết quả (không cần GPU)
 
 ```bash
 cd argue-then-score
@@ -80,24 +136,23 @@ python src/tai_tinh_ket_qua.py
 
 Script đọc dự đoán trong `results/predictions_val/` và điểm thật trong `results/splits/splits_v1.csv`, tính lại QWK của T0, T1, T1b cho từng seed rồi so với `results/reports/report_07_multiseed.json`. Kết quả hiện tại **khớp tới 4 chữ số**. Cần `scikit-learn` (hàm `qwk` dùng `cohen_kappa_score`): `pip install scikit-learn`.
 
-Kết quả nằm ở đâu:
+Muốn xem gì thì mở đâu (đường dẫn đầy đủ ở cây thư mục, mục 2):
 
 | Muốn xem | Tệp |
 |---|---|
 | Bảng chính T0/T1/T1b, kiểm định, F1 cấu trúc | `results/reports/report_07_multiseed.json` |
 | Pilot, SFT/GRPO ban đầu, đối chứng, kiểm tra giá trị cấu trúc | `results/reports/report_04_*`, `report_05_*`, `report_06_*` |
 | GRPO lại từ T1b (dở) | `results/reports/report_08_*` |
-| Dự đoán từng bài trên Public Validation | `results/predictions_val/` (T0, T1, T1b 3 seed; nb04-06) |
-| Dự đoán trên `dev_struct` (nhãn cấu trúc) | `results/predictions_dev/` |
-| Đường cong huấn luyện từng bước (loss, phần thưởng) | `results/logs/log_*.json`; trạng thái chạy `results/logs/state_run04.json` |
-| Chỉ số nb04 | `results/metrics/` |
+| Dự đoán từng bài trên Public Validation | `results/predictions_val/` |
+| Dự đoán trên `dev_struct` | `results/predictions_dev/` |
+| Đường cong huấn luyện, trạng thái chạy | `results/logs/` |
 | Mốc B0a/B0b | `results/baselines_b0/` |
 | Bảng chia tập, đối chiếu ASAP-PERSUADE | `results/splits/`, `results/data_matching/` |
-| **Notebook đã chạy, có đầu ra** | `results/notebooks_da_chay/` |
+| Notebook đã chạy, có đầu ra | `results/notebooks_da_chay/` |
 
 Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, để đọc mã và chạy lại); bản có đầu ra thật của lần chạy trên Colab nằm ở `results/notebooks_da_chay/`.
 
-## 6. Quan hệ với hướng của Vinh
+## 7. Quan hệ với hướng của Vinh
 
 | | Hướng của Vinh (`llm_aes`) | Hướng của Dương (thư mục này) |
 |---|---|---|
@@ -108,7 +163,7 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 
 **Điểm chung đã bám theo** (đối chiếu với các tài liệu của Vinh khi soạn giao thức: `docs/00`, `03`, `04`, `07`, `09`; chưa đọc hết các tài liệu còn lại, Vinh nên rà lại chỗ trùng hoặc mâu thuẫn): giữ nguyên 3 phân vùng, Private Test cách ly (chưa dùng), chỉ số chính QWK, bootstrap ghép cặp có Holm-Bonferroni, không âm thầm loại bài lỗi (`parse_status`, báo cáo `n_valid / N`). **Điểm khác:** hướng của Dương có huấn luyện nên phải đưa thêm quy tắc chống rò rỉ nhãn và so sánh nhiều seed; xem [docs/GIAO_THUC_DANH_GIA_CHUNG.md](docs/GIAO_THUC_DANH_GIA_CHUNG.md) (`PROPOSED`, chưa được hai bên duyệt).
 
-## 7. Quyết định thiết kế chính
+## 8. Quyết định thiết kế chính
 
 1. **Nhãn theo câu** (7 loại thành phần của PERSUADE + `None`), nhãn của câu là nhãn trội theo độ chồng lấn; chỉ số cấu trúc là **F1 theo câu**, chỉ là xấp xỉ F1 theo đoạn văn.
 2. **Dữ liệu nhãn:** 12.874 bài PERSUADE 2.0 khớp ASAP 2.0 theo nội dung văn bản, **toàn bộ nằm trong Official Train** (khoảng 74%). Public Validation và Private Test không có nhãn lập luận, nên F1 cấu trúc chỉ đo trên phần giữ lại của Train (`dev_struct`); điểm đo trên Public Validation.
@@ -117,7 +172,7 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 5. **Phần thưởng GRPO:** 0,2 định dạng + 0,4 F1 cấu trúc + 0,4 điểm; bản thay thế dùng thưởng điểm theo bình phương sai số, sát tinh thần QWK.
 6. **fp16 bắt buộc, LoRA float32:** thư viện TRL tự ép tham số LoRA về bf16 khi tạo trainer gây lỗi `GradScaler`; mã sửa lại bằng `fix_trainable_dtype`. Lợi thế 0,014 QWK của fp16 so với bf16 là có thật nhưng **nguyên nhân chưa kiểm chứng** (`UNVERIFIED`).
 
-## 8. Những điểm cần hai bạn thống nhất
+## 9. Những điểm cần hai bạn thống nhất
 
 - [ ] **Phạm vi:** tài liệu của Vinh loại trừ SFT/RLHF khỏi nghiên cứu chính; hướng này là phần mở rộng hay cập nhật phạm vi? Một hay hai bài báo? (cần hỏi thầy Phúc)
 - [ ] **Giao thức đánh giá chung** (`docs/GIAO_THUC_DANH_GIA_CHUNG.md`): duyệt hoặc sửa; thống nhất quy tắc trùng khớp khoảng văn bản cho chỉ số cấu trúc.
@@ -127,28 +182,18 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 - [ ] **Giấy phép dữ liệu:** README ASAP 2.0 ghi CC BY 4.0; một số nguồn ghi PERSUADE 2.0 là phi thương mại (`UNVERIFIED`); kiểm tra trước khi công bố.
 - [ ] **Quy trình đóng băng cấu hình rồi chạy Private Test đúng một lần.**
 
-## 9. Việc tiếp theo (`PROPOSED`)
+## 10. Việc tiếp theo (`PROPOSED`)
 
 1. Hoàn tất notebook 08 (khoảng 110 bước GRPO còn lại, rồi dự đoán Validation cho `cont_lr5e-5` và `grpo_quad`) và, nếu có hướng, thêm seed.
 2. Thêm mốc mạnh hơn Ridge (DeBERTa/ModernBERT) và thử mô hình nền lớn hơn.
 3. Đưa kết quả E1-E5 của Vinh vào cùng bảng qua mã đánh giá chung; phân tích công bằng theo nhóm nhân khẩu học.
 4. Ứng dụng web (suy luận cục bộ, đầu ra điểm kèm cấu trúc) nếu giữ hướng đa nhiệm.
 
-## 10. Cấu trúc thư mục và cách chạy lại
+## 11. Chạy lại từ đầu
 
-| Đường dẫn | Nội dung |
-|---|---|
-| `src/argue_score_lib.py` | Định dạng prompt/đáp án (3 chế độ), bộ phân tích, hàm thưởng GRPO, chỉ số, bootstrap ghép cặp phân tầng, Holm-Bonferroni. Có `_selftest()`. |
-| `src/baseline_b0.py` | Mốc Ridge B0a/B0b trên CPU. **Tự cài đặt, chưa đối chiếu với Vinh.** |
-| `src/tai_tinh_ket_qua.py` | Tính lại QWK của T0/T1/T1b từ dự đoán đã lưu (CPU, vài giây). |
-| `notebooks/01-08` | Notebook Colab bản sạch, theo thứ tự chạy. Không chứa đầu ra. |
-| `results/` | Báo cáo, dự đoán, nhật ký, notebook đã chạy (mục 5). |
-| `docs/` | Giao thức đánh giá chung (`PROPOSED`); kế hoạch ban đầu (đã lỗi thời một phần, có ghi chú đầu tệp). |
-| `RESULTS.md` | Toàn bộ số liệu đã đo, tài nguyên GPU và giới hạn. |
+Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_lieu_xu_ly/`, `ma_nguon/`, `checkpoints/`, `ket_qua/`). Chạy lần lượt 01, 02, rồi 04 trở đi (03 chỉ là pilot); notebook 05-08 dùng kết quả của các notebook trước. Từ notebook 04 có checkpoint và tự tiếp tục sau khi Colab bị ngắt; notebook 08 còn tự dừng gọn trước giới hạn phiên ngắn của T4. Dữ liệu thô phải tải từ nguồn chính thức (ASAP 2.0, PERSUADE 2.0). Một lần huấn luyện SFT mất khoảng 100 phút trên L4, dự đoán trên Validation khoảng 13 phút (T0) đến 54 phút (T1, T1b).
 
-**Chạy lại từ đầu.** Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_lieu_xu_ly/`, `ma_nguon/`, `checkpoints/`, `ket_qua/`). Chạy lần lượt 01, 02, rồi 04 trở đi (03 chỉ là pilot); notebook 05-08 dùng kết quả của các notebook trước. Từ notebook 04 có checkpoint và tự tiếp tục sau khi Colab bị ngắt; notebook 08 còn tự dừng gọn trước giới hạn phiên ngắn của T4. Dữ liệu thô phải tải từ nguồn chính thức (ASAP 2.0, PERSUADE 2.0). Một lần huấn luyện SFT mất khoảng 100 phút trên L4, dự đoán trên Validation khoảng 13 phút (T0) đến 54 phút (T1, T1b).
-
-## 11. Quy tắc dữ liệu và giới hạn
+## 12. Quy tắc dữ liệu và giới hạn
 
 * **Không có văn bản bài luận, dữ liệu thô, trọng số hay checkpoint trong repo.** Dự đoán chỉ chứa mã bài và đầu ra của mô hình (điểm, nhãn). Trọng số adapter (khoảng 120 MB mỗi cái) nằm trên Drive của nhóm.
 * Chọn mô hình/cấu hình chỉ dựa trên `dev_struct` và Public Validation. **Private Test chưa dùng.**
