@@ -44,6 +44,26 @@
    "qwk": 0.777,
    "n": 2256,
    "khop_voi_report_08": true
+  },
+  "T1b (seed 43)": {
+   "qwk": 0.7702,
+   "n": 2256,
+   "khop_voi_report_08": true
+  },
+  "grpo_quad s43": {
+   "qwk": 0.7669,
+   "n": 2256,
+   "khop_voi_report_08": true
+  },
+  "T1b (seed 44)": {
+   "qwk": 0.7655,
+   "n": 2254,
+   "khop_voi_report_08": true
+  },
+  "grpo_quad s44": {
+   "qwk": 0.7645,
+   "n": 2255,
+   "khop_voi_report_08": true
   }
  },
  "nb10": {

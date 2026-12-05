@@ -77,7 +77,7 @@ Kiểm định chính (trung bình 3 seed, hệ sau trừ hệ trước, bootstr
 Từng seed (mô tả): T1 - T0 = -0,0113 / -0,0096 / -0,0143; T1b - T0 = +0,0017 / +0,0031 / -0,0043; T1 - T1b = -0,0130 / -0,0127 / -0,0100.
 Cấu trúc trên `dev_struct` (F1): T1 0,6552 / 0,6647 / 0,6699; T1b 0,6587 / 0,6713 / 0,6618; hiệu T1b - T1 +0,0035 / +0,0067 / -0,0080, không seed nào có ý nghĩa.
 
-### 3.6. GRPO lại từ T1b, LoRA float32 (notebook 08) `VERIFIED`, **một seed**
+### 3.6. GRPO lại từ T1b, LoRA float32 (notebook 08, 08b) `VERIFIED`, **ba seed, không lặp lại được**
 Chạy trên Tesla T4 (fp16), seed 42, khởi tạo từ adapter T1b. Đối chứng SFT tiếp tục (`cont_lr5e-5`, lr 5e-5): 100 bước trong 18,3 phút, VRAM đỉnh 3,2 GB. GRPO với thưởng điểm bình phương sai số (`grpo_quad`, G = 8, lr 2e-5, 800 câu lệnh, 200 bước): 4 phiên (60,2 + 82,8 + 82,3 + 61,4 phút, tiếp tục từ checkpoint 38, 110 và 165; VRAM đỉnh 11,7 GB). Dự đoán Validation: 45,2 phút (`cont_lr5e-5`), 34,3 + 30,2 phút (`grpo_quad`). Báo cáo: `results/reports/report_08_grpo_lai_t1b.json` (`complete = true`). Tệp dự đoán: `results/predictions_val/val_v08_*`, `results/predictions_dev/dev_v08_*`.
 
 | Public Validation (bài hợp lệ chung 2.255) | QWK [95%] | QWK TB theo đề | MAE | Chính xác tuyệt đối |
@@ -92,7 +92,24 @@ Ghép cặp (hiệu = hệ đứng trước trừ hệ đứng sau; Holm trong n
 Cấu trúc trên `dev_struct` (F1 macro): T1b 0,6587 [0,6266; 0,6897]; `cont_lr5e-5` 0,6619; `grpo_quad` 0,6619 [0,6318; 0,6926]; chênh so với T1b +0,0031 (p = 0,74) và +0,0032 (p = 0,81), không có ý nghĩa; định dạng đúng 100%.
 Trạng thái đầu ra Validation của `grpo_quad`: 2.254 `ok`, 2 `partial`, 1 quá dài (cả 5 hệ đều có đúng 1 bài quá dài); T1b có thêm 1 `no_json`.
 **Kiểm chứng độc lập (02/12/2026):** tính lại QWK từ tệp dự đoán ra 0,7770 / 0,7646 / 0,7663 / 0,7643 (khớp báo cáo), bootstrap phân tầng riêng (B = 2.000) ra khoảng tin cậy +0,0106 [+0,0033; +0,0180] cho `grpo_quad` - T1b. Theo từng đề, `grpo_quad` so với T1b: Facial 0,821 so với 0,804; Driverless 0,736 so với 0,722; Face on Mars 0,708 so với 0,696; Venus 0,752 so với 0,753; Cowboy 0,593 so với 0,608 (n = 164).
-**Cách đọc:** một seed, nên chưa tách được hiệu ứng của GRPO khỏi nhiễu lấy mẫu và nhiễu khởi tạo (độ lệch chuẩn giữa seed của SFT là 0,0021-0,0029; chênh +0,0106 chỉ khoảng 4 lần). Chưa có bản lặp, nên kết luận cho RQ3 ở mức "gợi ý, chưa xác nhận".
+**Cách đọc (seed 42 đứng riêng):** một seed chưa tách được hiệu ứng của GRPO khỏi nhiễu (độ lệch chuẩn giữa seed của SFT là 0,0021-0,0029; chênh +0,0106 chỉ khoảng 4 lần). Phần bên dưới là bản lặp.
+
+**Bản lặp seed 43 và 44 (notebook 08b, 05/12/2026) `VERIFIED`.** Cùng cấu hình (G = 8, lr 2e-5, 200 bước, khởi tạo từ T1b cùng seed, Tesla T4 fp16, VRAM đỉnh 11,5-11,7 GB); seed 43 chạy 4+ phiên có checkpoint (tiếp từ checkpoint 170), seed 44 một phiên Kaggle 324 phút. Báo cáo: `results/reports/report_08_grpo_seed43_44.json` (`complete = true`); dự đoán `results/predictions_val/val_v08_grpo_quad_s43|s44.jsonl`, `results/predictions_dev/dev_v08_grpo_quad_s43|s44.jsonl`; nhật ký huấn luyện `results/logs/log_nb08_grpo_quad_s43|s44_log_history.json`.
+
+| Seed | T1b | `grpo_quad` | Chênh (`grpo_quad` - T1b) [95%, bootstrap phân tầng, tập chung 2.254 bài] |
+|---|---|---|---|
+| 42 | 0,7663 | 0,7770 | +0,0106 [+0,0034; +0,0177] |
+| 43 | 0,7702 | 0,7669 | -0,0033 [-0,0112; +0,0049] |
+| 44 | 0,7655 | 0,7645 | -0,0014 [-0,0081; +0,0053] |
+| Trung bình 3 seed | 0,7673 | 0,7695 | **+0,0020 [-0,0031; +0,0072]** (p ≈ 0,42, chưa hiệu chỉnh) |
+
+* **Kết quả seed 42 không lặp lại**: seed 43 và 44 đều thấp hơn T1b một chút (không có ý nghĩa). Trung bình 2 seed mới: -0,0024 [-0,0083; +0,0035] (p = 0,43, báo cáo notebook).
+* QWK trung bình 3 seed: `grpo_quad` 0,7695, T1b 0,7673; chênh +0,0020 với khoảng tin cậy gồm 0. Giữa seed, `grpo_quad` dao động 0,7645-0,7770 (khoảng 0,0125), lớn hơn nhiều độ lệch chuẩn giữa seed của SFT (0,0025) nên +0,0106 ở seed 42 phần lớn là nhiễu.
+* So với B0b ở 2 seed mới: `grpo_quad` +0,0051 [-0,0093; +0,0200] (p = 0,478); T1b - B0b +0,0075 [-0,0068; +0,0233]. Không hệ nào vượt rõ mốc Ridge.
+* F1 cấu trúc (`dev_struct`): `grpo_quad` - T1b -0,0052 (seed 43, p = 0,74) và -0,0158 (seed 44, p = 0,42), không có ý nghĩa.
+* Đối chứng SFT tiếp tục (`cont_lr5e-5`) chỉ chạy ở seed 42, nên không còn dùng "hơn đối chứng +0,0124" làm bằng chứng cho GRPO.
+* **Kiểm chứng độc lập (05/12/2026):** `python src/tai_tinh_ket_qua.py` tính lại QWK của `grpo_quad` s43 0,7669 và s44 0,7645 từ tệp dự đoán, khớp báo cáo; bootstrap phân tầng riêng (B = 1.500, tập chung 2.254 bài) ra các khoảng tin cậy ở bảng trên.
+* **Kết luận cho RQ3: không được ủng hộ.** GRPO với thưởng bình phương sai số không cải thiện QWK một cách nhất quán so với T1b; kết quả seed 42 nên được báo cáo như một lần chạy tốt may mắn, không như hiệu ứng.
 
 ### 3.7. Phân tích theo đề, độ dài và công bằng theo nhóm (notebook 09) `VERIFIED`
 Chạy trên CPU, chỉ dùng Public Validation (2.257 bài) và dự đoán đã lưu (T0/T1/T1b ba seed, B0a/B0b); Private Test không dùng. Báo cáo: `results/reports/report_09_phan_tich_cong_bang.json`; 11 bảng CSV ở `results/phan_tich_09/`. Nhóm n < 50 không đưa vào kết luận. Không hiệu chỉnh đa kiểm định; chênh lệch giữa nhóm không chứng minh nguyên nhân.
@@ -161,10 +178,10 @@ Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 g
 2. `VERIFIED`: ở quy mô này, không hệ LLM nào vượt rõ mốc B0b (Ridge TF-IDF).
 3. `UNVERIFIED`: lợi thế 0,014 của T1 fp16 so với T1 bf16 có thể do TRL ép LoRA về bf16 (log cũ in `bfloat16: 504` tham số huấn luyện). Dự đoán của T1 cũ có thể chạy ở phiên khác nên chưa tách được độ chính xác huấn luyện khỏi độ chính xác suy luận.
 4. `UNVERIFIED`: nguyên nhân nhãn-trước làm hại điểm (điểm bị điều kiện hóa bởi nhãn tự sinh có nhiễu).
-5. GRPO ở notebook 04 chạy trên đường LoRA bf16; kết luận "GRPO không cải thiện" chỉ áp dụng cho đường đó. Notebook 08 chạy lại với LoRA float32, thưởng bình phương sai số, khởi tạo từ T1b: QWK +0,0106 so với T1b và +0,0124 so với đối chứng SFT tiếp tục (xem 3.6), **một seed**, nên coi là gợi ý chưa xác nhận.
-6. `UNVERIFIED`: không rõ phần cải thiện của `grpo_quad` đến từ thưởng bình phương sai số (sát QWK), từ LoRA float32, hay từ nhiễu; cần thêm seed và một nhóm GRPO với thưởng gốc (`grpo_orig`) để tách.
+5. GRPO ở notebook 04 chạy trên đường LoRA bf16: không cải thiện. Notebook 08 chạy lại với LoRA float32, thưởng bình phương sai số, khởi tạo từ T1b: seed 42 +0,0106 so với T1b, nhưng seed 43 (-0,0033) và 44 (-0,0014) **không lặp lại**; trung bình 3 seed +0,0020 [-0,0031; +0,0072] (xem 3.6). Kết luận: GRPO không cải thiện QWK nhất quán trong thiết lập này.
+6. `UNVERIFIED`: với 3 seed, phần cải thiện ở seed 42 nhiều khả năng là nhiễu; chưa thử thưởng gốc (`grpo_orig`) nên chưa biết đổi thưởng có giúp được không.
 7. `UNVERIFIED`: ELL bị chấm thấp hơn ở các hệ LLM (3.7) có thể là thiên lệch của mô hình hoặc do khác biệt thật về chất lượng bài; dữ liệu hiện có không phân biệt được hai khả năng.
 
 ## 6. Giới hạn và việc chưa làm
 
-Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể (DeBERTa-v3-base; chưa thử ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO mới một seed (notebook 08), chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả và dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu); Private Test chưa dùng; notebook 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối) chưa chạy; chưa kiểm tra giấy phép dữ liệu.
+Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể (DeBERTa-v3-base; chưa thử ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO ba seed (notebook 08, 08b) không cho cải thiện nhất quán, đối chứng SFT tiếp tục chỉ có seed 42, chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả và dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu); Private Test chưa dùng; notebook 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối) chưa chạy; chưa kiểm tra giấy phép dữ liệu.

@@ -18,7 +18,7 @@
 * **RQ2.** Thứ tự đầu ra có quan trọng không: nhãn rồi điểm (T1), điểm rồi nhãn (T1b), hay chỉ điểm (T0)?
 * **RQ3.** GRPO với phần thưởng kiểm chứng được có cải thiện so với SFT không?
 
-**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình SFT **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK, và mốc encoder DeBERTa-v3-base (notebook 10) cũng ngang chứ không hơn (0,7589). Lần chạy lại GRPO từ T1b với thưởng điểm bình phương sai số (notebook 08, **một seed**) cho QWK Validation **0,7770**, cao hơn T1b cùng seed +0,0106 [+0,0031; +0,0183] (p Holm = 0,02) và cao hơn đối chứng SFT tiếp tục +0,0124; đây là dấu hiệu đầu tiên GRPO có ích, nhưng **chưa đủ để kết luận** vì chỉ một seed, chưa đo nhiễu lấy mẫu của GRPO và chưa chạy Private Test (xem mục 4 và 5). Phân tích công bằng theo nhóm (notebook 09) đã chạy, kết quả ở mục 4.
+**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình SFT **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK, và mốc encoder DeBERTa-v3-base (notebook 10) cũng ngang chứ không hơn (0,7589). Lần chạy lại GRPO từ T1b với thưởng điểm bình phương sai số (notebook 08, 08b) cho QWK Validation 0,7770 ở seed 42 (+0,0106 so với T1b), nhưng **không lặp lại** ở seed 43 (-0,0033) và seed 44 (-0,0014); trung bình 3 seed +0,0020 [-0,0031; +0,0072], tức **RQ3 không được ủng hộ** (xem mục 4). Private Test chưa dùng (xem mục 4 và 5). Phân tích công bằng theo nhóm (notebook 09) đã chạy, kết quả ở mục 4.
 
 ## 2. Cây thư mục
 
@@ -49,6 +49,7 @@ argue-then-score/
 │   ├── 06_kiem_tra_gia_tri_cua_cau_truc.ipynb
 │   ├── 07_so_sanh_dieu_khien_nhieu_seed.ipynb
 │   ├── 08_grpo_lai_tu_t1b_lora_fp32.ipynb     (đã gắn nhận nền tảng Colab/Kaggle)
+│   ├── 08b_grpo_seed43_44.ipynb               (lặp GRPO ở seed 43, 44; mỗi phiên một seed)
 │   ├── 09_phan_tich_chi_tiet_va_cong_bang.ipynb   QWK theo đề, phân bố điểm, công bằng theo nhóm (CPU)
 │   ├── 10_moc_encoder_deberta.ipynb           mốc DeBERTa-v3-base (đã chạy một biến thể)
 │   ├── 11_private_test_mot_lan.ipynb          Private Test đúng một lần, có khóa (CHƯA CHẠY, cố ý)
@@ -65,7 +66,8 @@ argue-then-score/
     │   ├── report_05_doi_chung_val.json       T1c và Public Validation (nb05)
     │   ├── report_06_gia_tri_cau_truc.json    T0, T1b một seed (nb06)
     │   ├── report_07_multiseed.json           BẢNG CHÍNH: T0/T1/T1b, 3 seed, kiểm định (nb07)
-    │   ├── report_08_grpo_lai_t1b.json        GRPO lại từ T1b, đã xong 200 bước, đánh giá Validation (nb08)
+    │   ├── report_08_grpo_lai_t1b.json        GRPO lại từ T1b, đã xong 200 bước, đánh giá Validation (nb08, seed 42)
+    │   ├── report_08_grpo_seed43_44.json      GRPO seed 43, 44 (nb08b)
     │   ├── report_09_phan_tich_cong_bang.json PHÂN TÍCH theo đề, điểm, nhóm nhân khẩu học (nb09)
     │   ├── report_10_deberta.json             mốc encoder DeBERTa-v3-base so với T0, T1b, B0b (nb10)
     │   ├── bang_qwk_tai_tinh.json             đầu ra của tai_tinh_ket_qua.py
@@ -75,7 +77,7 @@ argue-then-score/
     │   ├── val_T0_score_only_s{42,43,44}.jsonl     T0 (chỉ điểm)
     │   ├── val_T1_full_s{42,43,44}.jsonl           T1 (nhãn rồi điểm)
     │   ├── val_T1b_score_first_s{42,43,44}.jsonl   T1b (điểm rồi nhãn)
-    │   ├── val_v08_grpo_quad_s42.jsonl             GRPO từ T1b, thưởng bình phương sai số (nb08)
+    │   ├── val_v08_grpo_quad_s{42,43,44}.jsonl      GRPO từ T1b, thưởng bình phương sai số (nb08)
     │   ├── val_v08_cont_lr5e-5_s42.jsonl           đối chứng: SFT tiếp tục từ T1b (nb08)
     │   ├── val_deberta_all_scored_s42.jsonl        mốc DeBERTa-v3-base (nb10)
     │   └── lich_su_nb04_nb06/                      dự đoán của nb04-06 (bf16, một seed; không dùng cho bảng chính)
@@ -122,7 +124,7 @@ Public Validation (2.257 bài), mô hình 3B 4-bit, fp16 bắt buộc, GPU L4. Q
 * **Điểm trước rồi nhãn sau không mất gì** so với chỉ điểm (T1b - T0 = +0,0002 [-0,007; +0,008]); F1 cấu trúc khoảng 0,66 trên `dev_struct`.
 * **Chưa vượt mốc cổ điển:** T0 - B0b = +0,007 [-0,007; +0,021], không có ý nghĩa thống kê.
 * **GRPO ở đường cũ (notebook 04, LoRA bf16) chưa cải thiện** (T2 - T1 trên Validation +0,008 [-0,003; +0,020]).
-* **GRPO ở đường mới (notebook 08, LoRA float32, khởi tạo từ T1b, thưởng bình phương sai số, 200 bước, seed 42) cải thiện nhẹ**: xem bảng dưới.
+* **GRPO ở đường mới (notebook 08/08b, LoRA float32, khởi tạo từ T1b, thưởng bình phương sai số, 200 bước) chỉ cải thiện ở seed 42, không lặp lại ở seed 43, 44**: xem bảng dưới.
 * Chi phí suy luận của đầu ra có cấu trúc gấp khoảng 4 lần chỉ-điểm.
 
 **Notebook 08, GRPO từ T1b (một seed 42, Tesla T4, fp16; `results/reports/report_08_grpo_lai_t1b.json`).** Chênh lệch ghép cặp, bootstrap phân tầng theo đề, Holm trong nhóm 3 kiểm định:
@@ -137,7 +139,7 @@ Public Validation (2.257 bài), mô hình 3B 4-bit, fp16 bắt buộc, GPU L4. Q
 * So với B0b (Ridge): +0,0163 [+0,0012; +0,0321], p = 0,032 **chưa hiệu chỉnh Holm**: gợi ý GRPO vượt mốc cổ điển, nhưng sát ngưỡng; T1b - B0b = +0,0057 (không có ý nghĩa).
 * F1 cấu trúc không đổi (+0,0032 [-0,0224; +0,0301], p = 0,81): GRPO không làm hỏng phân tích lập luận, cũng không cải thiện nó. Định dạng đúng 100% trên `dev_struct`; 2 bài Validation ở trạng thái `partial`.
 * Đã tính lại độc lập từ tệp dự đoán: `python src/tai_tinh_ket_qua.py` ra QWK khớp báo cáo (mục 6); bootstrap tính lại riêng cũng ra cùng khoảng tin cậy.
-* **Giới hạn:** một seed; chưa đo nhiễu lấy mẫu của GRPO; chênh lệch +0,011 chỉ bằng khoảng 4 lần độ lệch chuẩn giữa seed của SFT (0,0025), nên cần thêm seed trước khi viết thành kết luận. Theo từng đề (tính lại từ dự đoán, `UNVERIFIED` trong báo cáo): `grpo_quad` hơn T1b ở 3/5 đề (Facial +0,017, Driverless +0,014, Face on Mars +0,012), ngang ở "Exploring Venus" (0,752 so với 0,753) và kém ở "Cowboy" (0,593 so với 0,608; 164 bài).
+* **Giới hạn của bảng seed 42:** một seed; chênh lệch +0,011 chỉ bằng khoảng 4 lần độ lệch chuẩn giữa seed của SFT (0,0025); bản lặp dưới đây cho thấy đó là nhiễu. Theo từng đề (tính lại từ dự đoán, `UNVERIFIED` trong báo cáo): `grpo_quad` hơn T1b ở 3/5 đề (Facial +0,017, Driverless +0,014, Face on Mars +0,012), ngang ở "Exploring Venus" (0,752 so với 0,753) và kém ở "Cowboy" (0,593 so với 0,608; 164 bài).
 
 **Notebook 09, phân tích công bằng (Public Validation, T0/T1/T1b ba seed, B0a/B0b một lần; `report_09_*.json`, `results/phan_tich_09/`).** Mô tả, không hiệu chỉnh đa kiểm định, nhóm n < 50 không đưa vào kết luận; mọi nguyên nhân đều `UNVERIFIED`:
 
@@ -160,7 +162,18 @@ Public Validation (2.257 bài), mô hình 3B 4-bit, fp16 bắt buộc, GPU L4. Q
 * `grpo_quad` (notebook 08) hơn DeBERTa +0,0186 [+0,0037; +0,0331] (bootstrap tính thêm, p = 0,013, **chưa hiệu chỉnh Holm**, một seed mỗi bên).
 * Giới hạn: một seed, một biến thể (biến thể `l_train_only` chưa chạy); huấn luyện và dự đoán chạy trong một phiên trên một tài khoản Colab khác (bản chạy cuối của notebook chỉ nạp lại dự đoán và tính bảng); dự đoán được tạo bằng tokenizer của `transformers`, còn bản notebook trong repo đã đổi sang đọc `spm.model` trực tiếp (khác 1-4 id ở 29/2.257 bài) nên **nếu chạy lại sẽ không trùng từng bit**.
 
-Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản ánh phương sai huấn luyện; chỉ 3 seed cho SFT, 1 seed cho GRPO và DeBERTa.
+**Bản lặp GRPO (notebook 08b, seed 43 và 44, Tesla T4 fp16):**
+
+| Seed | T1b | `grpo_quad` | Chênh (`grpo_quad` - T1b) [95%] |
+|---|---|---|---|
+| 42 | 0,7663 | 0,7770 | +0,0106 [+0,0034; +0,0177] |
+| 43 | 0,7702 | 0,7669 | -0,0033 [-0,0112; +0,0049] |
+| 44 | 0,7655 | 0,7645 | -0,0014 [-0,0081; +0,0053] |
+| TB 3 seed | 0,7673 | 0,7695 | **+0,0020 [-0,0031; +0,0072]** |
+
+Khoảng tin cậy: bootstrap phân tầng theo đề, tập chung 2.254 bài, chưa hiệu chỉnh đa kiểm định. Báo cáo seed 43, 44: `results/reports/report_08_grpo_seed43_44.json` (notebook 08b). **Kết quả seed 42 không lặp lại**: RQ3 không được ủng hộ trong thiết lập này.
+
+Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản ánh phương sai huấn luyện; 3 seed cho SFT và GRPO, 1 seed cho DeBERTa; đối chứng SFT tiếp tục chỉ có seed 42.
 
 ## 5. Đã chạy gì, đang dở gì
 
@@ -173,7 +186,7 @@ Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản án
 | 05 | Đối chứng SFT tiếp tục (T1c), đánh giá Public Validation | đã chạy |
 | 06 | Chỉ điểm (T0), điểm-trước-nhãn-sau (T1b), mốc B0 (một seed, bị lẫn phần cứng) | đã chạy |
 | 07 | T1, T0, T1b với fp16 bắt buộc, 3 seed (kết quả chính) | đã chạy |
-| 08 | GRPO từ T1b với LoRA float32 (phần thưởng bình phương sai số), kèm đối chứng SFT tiếp tục | đã chạy xong (4 phiên T4, 200 bước), **một seed** |
+| 08 | GRPO từ T1b với LoRA float32 (phần thưởng bình phương sai số), kèm đối chứng SFT tiếp tục | đã chạy xong (4 phiên T4, 200 bước), seed 42; lặp ở seed 43, 44 bằng 08b: không lặp lại được cải thiện |
 | 09 | Phân tích theo đề, phân bố điểm, độ dài, công bằng theo nhóm | đã chạy (CPU) |
 | 10 | Mốc encoder DeBERTa-v3-base (hồi quy điểm) | đã chạy một biến thể (`all_scored`, seed 42); `l_train_only` chưa chạy |
 | 11 | Private Test đúng một lần (sau khi đóng băng cấu hình) | **chưa chạy, cố ý** |

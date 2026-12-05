@@ -48,3 +48,9 @@
 - *Hết VRAM*: giảm `EVAL_BS`, `DEV_BS`, `VAL_BS` ở ô cấu hình của notebook.
 - *Tải mô hình lỗi*: Internet chưa bật (Settings của notebook).
 - *Chạy tiếp mà không thấy tiến độ cũ*: chưa Add Input đầu ra của phiên trước.
+
+## Phụ lục. Notebook 08b (GRPO seed 43, 44) trên Kaggle
+- Chạy `K0` với `SEEDS_V07 = (42, 43, 44)` để gói có adapter T1b của cả ba seed; notebook 08b đặt `SEED_LIST = [43, 44]`.
+- Mỗi phiên Kaggle (tối đa 690 phút) chỉ nên chạy một seed. Trên T4 cần `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (đã có ở đầu 08b) để tránh hết VRAM giữa chừng.
+- Chỉ **Save & Run All (Commit)** mới lưu `/kaggle/working`; phiên nháp (draft) mất tệp khi đóng, và Quick Save không lưu đầu ra. Commit chạy lại từ đầu trên máy mới, chỉ thấy các Input đã gắn, nên cần gắn lại đầu ra của lần trước (dataset) nếu muốn tiếp tục từ checkpoint.
+- Sau mỗi lần chạy xong, sao lưu `report_08.json` và các tệp `val_v08_*`, `dev_v08_*` ra ngoài trước khi chạy lần sau, vì báo cáo mới ghi đè báo cáo cũ (đã đổi tên thành `report_08_grpo_seed43_44.json` trong repo).

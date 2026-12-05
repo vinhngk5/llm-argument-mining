@@ -34,12 +34,17 @@ def load_gold():
 
 NB08 = [("T1b (seed 42)", "T1b_score_first_s42", "T1b (seed 42, fp16)"),
         ("cont_lr5e-5", "v08_cont_lr5e-5_s42", "cont_lr5e-5 (seed 42)"),
-        ("grpo_quad", "v08_grpo_quad_s42", "grpo_quad (seed 42)")]
+        ("grpo_quad", "v08_grpo_quad_s42", "grpo_quad (seed 42)"),
+        ("T1b (seed 43)", "T1b_score_first_s43", "T1b (seed 43, fp16)"),
+        ("grpo_quad s43", "v08_grpo_quad_s43", "grpo_quad (seed 43)"),
+        ("T1b (seed 44)", "T1b_score_first_s44", "T1b (seed 44, fp16)"),
+        ("grpo_quad s44", "v08_grpo_quad_s44", "grpo_quad (seed 44)")]
 
 
 def tai_tinh_nb08(gold):
     """QWK của hai hệ chạy ở notebook 08 (cont_lr5e-5, grpo_quad) và T1b seed 42, tính trên các bài hợp lệ của từng hệ, so với report_08."""
     rep = json.load(open(os.path.join(ROOT, "results", "reports", "report_08_grpo_lai_t1b.json"), encoding="utf-8"))["val_table"]
+    rep.update(json.load(open(os.path.join(ROOT, "results", "reports", "report_08_grpo_seed43_44.json"), encoding="utf-8"))["val_table"])
     out = {}
     for short, fname, key in NB08:
         pred = {}

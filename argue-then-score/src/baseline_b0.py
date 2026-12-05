@@ -11,6 +11,11 @@ dự đoán CHỈ trên Official Public Validation. Private Test KHÔNG được
 
 Cách chạy:
   python baseline_b0.py <ASAP_train.csv> <ASAP_test.csv> <thư_mục_ra>
+
+Private Test (CHỈ sau khi đóng băng cấu hình, đúng một lần): thêm cờ --chay-private-test.
+Mô hình giữ nguyên quy trình trên (alpha chọn bằng GroupKFold trong Train), chỉ thêm bước dự đoán 5.164 bài Private và ghi
+b0_private_predictions.csv / b0_private_summary.json. Có tệp khóa b0_private_DA_CHAY.lock để chặn chạy lần hai.
+Không có cờ này thì hành vi y hệt trước (không động tới Private Test).
 """
 import json
 import os
@@ -53,7 +58,7 @@ def length_features(texts):
     return np.asarray(rows, dtype=float)
 
 
-def main(train_csv, test_csv, out_dir):
+def main(train_csv, test_csv, out_dir, run_private=False):
     os.makedirs(out_dir, exist_ok=True)
     tr = pd.read_csv(train_csv, dtype=str, keep_default_na=False)
     te = pd.read_csv(test_csv, dtype=str, keep_default_na=False)
@@ -61,6 +66,9 @@ def main(train_csv, test_csv, out_dir):
     te["score"] = te["score"].astype(int)
     val = te[te["pubpriv"] == "public"].reset_index(drop=True)          # Private Test không được động tới
     assert len(tr) == 17307 and len(val) == 2257, (len(tr), len(val))
+    lock = os.path.join(out_dir, "b0_private_DA_CHAY.lock")
+    if run_private and os.path.exists(lock):
+        sys.exit("Private Test đã được chạy một lần (có tệp khóa %s); không chạy lại." % lock)
     tr["base_id"] = tr["essay_id"].str.replace("_cleaned$", "", regex=True)
 
     prompts = sorted(tr["prompt_name"].unique())
@@ -93,7 +101,7 @@ def main(train_csv, test_csv, out_dir):
         best = max(cv, key=cv.get)
         model = Ridge(alpha=best, random_state=SEED).fit(Xtr, y)
         raw = model.predict(Xva)
-        results[name] = {"cv_qwk_by_alpha": cv, "alpha": best, "raw": raw, "pred": to_label(raw)}
+        results[name] = {"cv_qwk_by_alpha": cv, "alpha": best, "raw": raw, "pred": to_label(raw), "model": model}
 
     yv = val["score"].values
     out = {"n_train": int(len(tr)), "n_val": int(len(val)), "note": "tự cài đặt, chưa đối chiếu với B0a/B0b của Vinh; điểm làm tròn về 1..6"}
@@ -122,6 +130,35 @@ def main(train_csv, test_csv, out_dir):
     print(json.dumps({k: ({a: (round(b, 4) if isinstance(b, float) else b) for a, b in v.items() if a in ("alpha", "val_qwk", "val_qwk_ci95", "val_qwk_macro_over_prompts", "val_mae", "val_exact", "val_pearson")}
                          if isinstance(v, dict) else v) for k, v in out.items()}, ensure_ascii=False, indent=1))
 
+    if run_private:
+        # Chỉ chạm Private Test khi người dùng chủ động bật cờ; mọi phép biến đổi dùng bộ đã học trên Train.
+        prv = te[te["pubpriv"] == "private"].reset_index(drop=True)
+        assert len(prv) == 5164, len(prv)
+        Lp = length_features(prv["full_text"])
+        Xa_p = np.hstack([sc.transform(Lp), onehot(prv)])
+        Xb_p = sparse.hstack([sparse.csr_matrix(Xa_p), tf.transform(prv["full_text"])]).tocsr()
+        yp = prv["score"].values
+        pp = prv["prompt_name"].values
+        pout = {"n_private": int(len(prv)), "note": "chạy một lần sau khi đóng băng; điểm làm tròn về 1..6"}
+        cols = {"essay_id": prv["essay_id"], "prompt_name": pp, "score": yp}
+        for name, Xp in (("B0a", Xa_p), ("B0b", Xb_p)):
+            raw = results[name]["model"].predict(Xp)
+            lab = to_label(raw)
+            per = {q: float(qwk(yp[pp == q], lab[pp == q])) for q in np.unique(pp)}
+            pout[name] = {"alpha": results[name]["alpha"], "private_qwk": float(qwk(yp, lab)),
+                          "private_qwk_per_prompt": per, "private_qwk_macro_over_prompts": float(np.mean(list(per.values()))),
+                          "private_mae": float(np.abs(lab - yp).mean()), "private_exact": float((lab == yp).mean()),
+                          "private_pearson": float(np.corrcoef(raw, yp)[0, 1])}
+            cols[name.lower() + "_raw"] = raw
+            cols[name.lower()] = lab
+        pd.DataFrame(cols).to_csv(os.path.join(out_dir, "b0_private_predictions.csv"), index=False)
+        with open(os.path.join(out_dir, "b0_private_summary.json"), "w", encoding="utf-8") as f:
+            json.dump(pout, f, ensure_ascii=False, indent=1)
+        with open(lock, "w", encoding="utf-8") as f:
+            f.write("B0a/B0b đã chạy trên Private Test; xoá tệp này chỉ khi có lý do chính đáng và ghi vào báo cáo.\n")
+        print(json.dumps({k: v for k, v in pout.items()}, ensure_ascii=False, indent=1))
+
 
 if __name__ == "__main__":
-    main(*sys.argv[1:4])
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    main(*args[:3], run_private="--chay-private-test" in sys.argv)
