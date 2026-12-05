@@ -19,10 +19,12 @@ Trạng thái: **DỰ THẢO, chưa chốt.** Cần thầy Nguyễn Quang Phúc 
 | T1b | điểm trước nhãn sau (hệ đề xuất, RQ2) | 42, 43, 44 |
 | T2_grpo_quad | GRPO từ T1b (RQ3) | 42, 43, 44 |
 | T1b_cont | đối chứng SFT tiếp tục của GRPO | 42 |
-| DeBERTa-v3-base (`all_scored`) | mốc encoder | 42 |
+| ~~DeBERTa-v3-base~~ | **bỏ khỏi lần chạy này** (không còn checkpoint); mốc encoder chỉ đo trên Validation | không |
 | B0a, B0b | mốc cổ điển (Ridge TF-IDF), chạy riêng bằng `baseline_b0.py --chay-private-test` | một lần |
 
-Quyết định: **giữ seed 42 cho T1b_cont và DeBERTa** (không huấn luyện thêm seed). Bài báo phải ghi rõ hai hệ này chỉ một seed, nên so sánh với chúng (T2_grpo_quad - T1b_cont; DeBERTa với các hệ khác) chỉ mang tính tham khảo, không có phương sai giữa seed.
+Quyết định: **giữ seed 42 cho T1b_cont** (không huấn luyện thêm seed); bài báo phải ghi rõ đối chứng này chỉ một seed nên T2_grpo_quad - T1b_cont chỉ mang tính tham khảo.
+
+Quyết định: **bỏ DeBERTa khỏi lần chạy Private Test** (`RUN_DEBERTA = False`, không đặt `INCLUDE_DEBERTA_CKPT` ở K0), vì checkpoint `ckpt_step*.pt` của notebook 10 không tìm thấy. Bài báo ghi rõ: mốc encoder (QWK 0,7589, một seed) chỉ được đo trên Public Validation, không có số Private Test.
 
 ## 3. Căn cứ trên Public Validation (đã có, không phải điều kiện chọn)
 
@@ -35,12 +37,12 @@ Quyết định: **giữ seed 42 cho T1b_cont và DeBERTa** (không huấn luy�
 ## 4. Đoạn dán vào `FREEZE_NOTE`
 
 ```
-Chốt dd/mm/yyyy bởi <Phan Xuân Dương>, đồng ý của <thầy Nguyễn Quang Phúc>. Quy tắc: đưa mọi hệ thuộc RQ1-RQ3 và mọi mốc/đối chứng (T0, T1, T1b, T2_grpo_quad ba seed; T1b_cont, DeBERTa seed 42), không loại hệ nào theo điểm, mọi seed, cấu hình giữ như Validation. Căn cứ: report_07, report_08 và report_08_grpo_seed43_44, report_09, report_10; commit 8ad2af0.
+Chốt dd/mm/yyyy bởi <Phan Xuân Dương>, đồng ý của <thầy Nguyễn Quang Phúc>. Quy tắc: đưa mọi hệ thuộc RQ1-RQ3 và mọi mốc/đối chứng (T0, T1, T1b, T2_grpo_quad ba seed; T1b_cont seed 42); DeBERTa bỏ vì không còn checkpoint, chỉ có số Validation, không loại hệ nào theo điểm, mọi seed, cấu hình giữ như Validation. Căn cứ: report_07, report_08 và report_08_grpo_seed43_44, report_09, report_10; commit 8ad2af0.
 ```
 
 ## 5. Việc cần làm trước khi đặt `FREEZE_CONFIRMED = True`
 
 - [ ] Thầy Phúc (và Vinh) đồng ý danh sách mục 2.
 - [ ] Điền ngày và tên người chốt vào mục 4.
-- [ ] Dataset Kaggle có `test.jsonl` (5.164 bài) và adapter `final` của mọi hệ ở mục 2.
+- [ ] Dataset Kaggle có `test.jsonl` (5.164 bài) và adapter `final` của mọi hệ ở mục 2 (T0 và T1 lấy từ gói K0).
 - [ ] Sao lưu thư mục `DACN` hiện tại.
