@@ -1,0 +1,32 @@
+{
+  "bundle_version": "v2.0-frozen",
+  "created_at_utc": "2026-12-06T06:20:50.866241+00:00",
+  "seed": 42,
+  "n_splits": 5,
+  "n_train_rows": 17307,
+  "n_in5_train_rows": 13302,
+  "n_public_val_rows": 2257,
+  "miner_model": "microsoft/deberta-v3-base",
+  "miner_checkpoints_sha256": {
+    "stage1_independent.pt": "86da4cce5f95c95914409ac151691d71614b6b1112a9e7a343c3dd6f69ce3b69",
+    "fold0_best.pt": "527644add67908946a5972811f789c2e1e7d11fa6b66f293d237557a9f19a5d6",
+    "fold1_best.pt": "8b7abfb1d023fe94420443039c800d25a25c5260169a049c7a4d27fc6c46aa06",
+    "fold2_best.pt": "708271ad70cf3824aa869a0eadafe7b28351d2324bcdd6f74b3d1c2926ccdcdb",
+    "fold3_best.pt": "d43d171c57efb8e962fedde184bf7ff82db156dd3de0867c8631b377253312bb",
+    "fold4_best.pt": "23c217151c263de37984bf556f65233e241d57ce06f46a3c0906a325e4e64f4d"
+  },
+  "feature_counts": {
+    "source_surface": 37,
+    "full_neuro_symbolic": 118,
+    "independent_no_source": 91
+  },
+  "oof_qwk_in5": {
+    "NS-Blend [MeanPreserving]": 0.8382
+  },
+  "public_val_parity": {
+    "NS-Blend [MeanPreserving]": 0.8132,
+    "NS-S0-GridBlend (w=0.20)": 0.8128,
+    "NS-Pure": 0.8095,
+    "NS-PromptAgnostic [MeanPreserving]": 0.811
+  }
+}

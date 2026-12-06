@@ -43,10 +43,10 @@ def _discover_checkpoints(miner_dir: Path) -> list[Path]:
 
 
 def create_app(
-    bundle_dir: str | Path = "outputs/v2/bundle",
-    miner_dir: str | Path = "outputs/v2/miner",
-    source_texts_json: str | Path = "data/processed/source_texts.json",
-    rubric_json: str | Path = "data/processed/rubric.json",
+    bundle_dir: str | Path = "artifacts/bundle",
+    miner_dir: str | Path = "artifacts/miner",
+    source_texts_json: str | Path = "artifacts/resources/source_texts.json",
+    rubric_json: str | Path = "artifacts/resources/rubric.json",
     demo_samples_json: str | Path | None = None,
     miner_backend: SpanMinerBackend | None = None,
 ) -> FastAPI:

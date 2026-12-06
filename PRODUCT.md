@@ -23,14 +23,14 @@ Khác với bộ chấm hộp đen (chỉ ra 1 con số `1`–`6`) và khác v�
 
 ## Operating Context
 
-- Chạy cục bộ qua FastAPI + giao diện web 1 trang tại `http://127.0.0.1:8000` (kèm Swagger API `/docs`), lệnh khởi chạy `.venv/bin/uvicorn aes_am.web.app:app --host 127.0.0.1 --port 8000`.
+- Chạy cục bộ qua FastAPI + giao diện web 1 trang tại `http://127.0.0.1:8000` (kèm Swagger API `/docs`), lệnh khởi chạy `.venv/bin/uvicorn aes_am.web.app:app --host 127.0.0.1 --port 8000` (hoặc `.venv/bin/aes-demo`).
 - Phần cứng mục tiêu điển hình: laptop CPU phổ thông (`Intel Core i7-5500U`, `7.7 GiB` RAM, không yêu cầu GPU rời; tự dùng CUDA nếu có).
 - Kịch bản sử dụng điển hình: (1) chọn đề ASAP 2.0 và nạp bài mẫu Thấp/Trung bình/Cao để demo nhanh, (2) sửa trực tiếp nội dung bài luận rồi chấm lại để kiểm chứng phản ứng của mô hình, (3) dán đề bài & văn bản nguồn mới hoàn toàn (Zero-Shot), hoặc (4) chấm bài nghị luận tự do không có văn bản nguồn (như IELTS Writing Task 2).
 
 ## Capabilities and Constraints
 
 - **3 chế độ chấm điểm**:
-  - `in_domain`: 7 đề ASAP 2.0 có sẵn (`NS-Blend [MeanPreserving]`, kèm 21 bài mẫu từ `Official Public Validation` / `Official Train`, tuyệt đối không chứa bài `Official Private Test`).
+  - `in_domain`: 7 đề ASAP 2.0 có sẵn (`NS-Blend [MeanPreserving]`, kèm 21 bài mẫu sạch tại `artifacts/bundle/demo_samples.json`, tuyệt đối không chứa bài `Official Private Test`).
   - `zero_shot_new_prompt`: đề & văn bản nguồn mới bất kỳ (`NS-PromptAgnostic [MeanPreserving]`, 0 TF-IDF, bỏ ID đề).
   - `independent_no_source`: bài nghị luận tự do không nguồn (`NS-NoSource-Agnostic [MeanPreserving]`).
 - **2 chế độ suy luận Span Miner**: `fast_1fold` (`fold1_best.pt`, mặc định, nhanh ~5×) và `ensemble_5fold` (`fold0..4_best.pt`, độ chính xác cao nhất).
@@ -44,16 +44,17 @@ Khác với bộ chấm hộp đen (chỉ ra 1 con số `1`–`6`) và khác v�
 
 ## Evidence on Hand
 
-- `outputs/v2/bundle/demo_samples.json`: 21 bài mẫu sạch cho 7 đề ASAP 2.0 + ví dụ Zero-Shot và Tự do.
-- `outputs/v2/step2_hybrid/step2_summary.csv`: Public Validation (`n = 2,257`) — `NS-Blend [MeanPreserving]` đạt `0.8129` QWK (`bundle 0.8132`, `p = 0.002` vs `B0b-LGBM` `0.7966`), `MAE = 0.3651`.
-- `outputs/v2/stage1_validation/lopo_summary.csv`: Cross-Prompt LOPO (5 đề `IN*`) — `LOPO-NS-PromptAgnostic` đạt `0.7432` Macro QWK / `0.8010` Pooled QWK (vượt `LOPO-S0-Source` `0.6179`, riêng `Cowboy` tăng `+0.3610`).
-- `outputs/v2/private_test_final/private_test_summary.csv`: Official Private Test (`n = 5,164`, 1-shot đóng băng) — `NS-PromptAgnostic` `0.8286` QWK (`MAE 0.3387`, `p = 0.000` vs `B0b-LGBM` `0.8114`), `NS-Blend` `0.8263` QWK, `NS-Pure [QWK]` `0.7802` Macro QWK (`Cowboy 0.7118`), `Iso-Length Acc = 0.8031`, giảm `35%–47%` `resid_wc_r`.
+- `artifacts/bundle/demo_samples.json`: 21 bài mẫu sạch cho 7 đề ASAP 2.0 + ví dụ Zero-Shot và Tự do.
+- `artifacts/bundle/bundle_manifest.json` & `src/aes_am/web/app.py` (`AUDITED_BENCHMARKS`):
+  - Public Validation (`n = 2,257`): `NS-Blend [MeanPreserving]` đạt `0.8129` QWK (`bundle 0.8132`, `p = 0.002` vs `B0b-LGBM` `0.7966`), `MAE = 0.3651`.
+  - Cross-Prompt LOPO (5 đề `IN*`): `LOPO-NS-PromptAgnostic` đạt `0.7432` Macro QWK / `0.8010` Pooled QWK (vượt `LOPO-S0-Source` `0.6179`, riêng `Cowboy` tăng `+0.3610`).
+  - Official Private Test (`n = 5,164`, 1-shot đóng băng): `NS-PromptAgnostic` `0.8286` QWK (`MAE 0.3387`, `p = 0.000` vs `B0b-LGBM` `0.8114`), `NS-Blend` `0.8263` QWK, `NS-Pure [QWK]` `0.7802` Macro QWK (`Cowboy 0.7118`), `Iso-Length Acc = 0.8031`, giảm `35%–47%` `resid_wc_r`.
 - Smoke test thực tế trên CPU `i7-5500U`: `1.19s`–`2.19s`/bài ở `fast_1fold`.
 - Không có đánh giá người dùng thật bên ngoài hay bài kiểm thử ngôn ngữ ngoài tiếng Anh — không được tự bịa testimonial hay số liệu chưa đo.
 
 ## Product Principles
 
-1. **Trung thực khoa học ở mọi chi tiết hiển thị**: Phân tách rõ điểm tổng thể `1`–`6` (có nhãn thật) với chỉ báo diễn giải trung gian (5 khía cạnh, TreeSHAP của `NS-Pure`), và chỉ trích dẫn số liệu đã đo trong kho mã nguồn.
+1. **Trung thực khoa học ở mọi chi tiết hiển thị**: Phân tách rõ điểm tổng thể `1`–`6` (có nhãn thật) với chỉ báo diễn giải trung gian (5 khía cạnh, TreeSHAP của `NS-Pure`), và chỉ trích dẫn số liệu đã đo.
 2. **Đọc hiểu tức thì, đi sâu khi cần**: Giáo viên/người học nhìn thấy ngay điểm số, đoạn mạnh/yếu và chỗ chép nguồn ở lớp trên; hội đồng khoa học có thể mở sâu vào ngưỡng cắt, điểm thành phần và TreeSHAP mà không làm rối màn hình chính.
 3. **Lấy văn bản bài luận làm trung tâm**: Bài viết của học sinh và văn bản nguồn phải luôn dễ đọc, giữ nguyên văn bản gốc, không bị chi tiết trang trí lấn át.
 4. **Phản hồi nhanh & đáng tin trên phần cứng phổ thông**: Ưu tiên trải nghiệm mượt trên CPU local (`1-Fold Fast` mặc định), minh bạch trạng thái xử lý, thời gian chạy và cảnh báo rõ các trường hợp biên (bài quá ngắn hoặc thiếu văn bản nguồn).

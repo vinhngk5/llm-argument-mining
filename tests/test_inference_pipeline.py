@@ -1,10 +1,8 @@
-"""Unit tests for Inference Pipeline (3 modes, TreeSHAP, copy spans) & Private Test freeze guard."""
+"""Unit tests for the standalone Inference Pipeline (3 modes, TreeSHAP, copy spans)."""
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import joblib
@@ -13,11 +11,17 @@ import pandas as pd
 
 from aes_am.data.asap import load_source_texts
 from aes_am.data.persuade import EFF_NAMES, ROLE_NAMES
+from aes_am.features import (
+    assemble_discourse_features,
+    extract_essay_surface_features,
+    extract_source_fidelity_features,
+)
 from aes_am.features.discourse_agg import ROLE_SLUG_MAP
 from aes_am.inference import EssayScoringPipeline, MinerPrediction, MinerSpan
 from aes_am.models import run_cv_lgbm_regressor, run_cv_ordinal_lgbm, run_cv_ridge
 
 ROOT = Path(__file__).resolve().parents[1]
+SOURCE_TEXTS_PATH = ROOT / "artifacts/resources/source_texts.json"
 
 
 class _MockMinerBackend:
@@ -69,21 +73,14 @@ class _MockMinerBackend:
 def _build_tiny_mock_bundle(tmp_path: Path) -> Path:
     rng = np.random.default_rng(42)
     n = 40
-    st = load_source_texts(ROOT / "data/processed/source_texts.json")
+    st = load_source_texts(SOURCE_TEXTS_PATH)
     prompts = pd.Series(list(st.keys()) * 6)[:n].reset_index(drop=True)
     texts = pd.Series([f"Autonomous vehicles use radar sensors and mapping. Essay sample {i}." for i in range(n)])
     y = rng.integers(1, 7, size=n)
     folds = np.array([i % 5 for i in range(n)], dtype=int)
 
-    # Match exact feature columns used by pipeline
     mock_miner = _MockMinerBackend()
     sample_pred = mock_miner.predict(texts.iloc[0])
-    from aes_am.features import (
-        assemble_discourse_features,
-        extract_essay_surface_features,
-        extract_source_fidelity_features,
-    )
-
     df_toy = pd.DataFrame(
         {
             "essay_id": [f"E{i}" for i in range(n)],
@@ -170,9 +167,8 @@ def _build_tiny_mock_bundle(tmp_path: Path) -> Path:
 
 def test_pipeline_all_three_modes_and_treeshap(tmp_path: Path) -> None:
     bdir = _build_tiny_mock_bundle(tmp_path)
-    pipe = EssayScoringPipeline(bdir, ROOT / "data/processed/source_texts.json", _MockMinerBackend())
+    pipe = EssayScoringPipeline(bdir, SOURCE_TEXTS_PATH, _MockMinerBackend())
 
-    # 1. In-domain ASAP prompt (checks TreeSHAP on categorical prompt_cat too!)
     res_in = pipe.score_essay(
         "According to the article, driverless cars can reduce traffic accidents. However, winter snow creates sensor issues.",
         prompt_name="Driverless cars",
@@ -182,7 +178,6 @@ def test_pipeline_all_three_modes_and_treeshap(tmp_path: Path) -> None:
     assert len(res_in["argument_spans"]) == 2
     assert len(res_in["top_explanations"]) > 0
 
-    # 2. Zero-shot custom source text (checks verbatim copy span highlighting!)
     custom_src = (
         "Solar microgrids supply reliable electricity to rural hospitals during severe tropical storms. "
         "Battery storage reduces diesel generator fuel expenses across island communities."
@@ -199,21 +194,10 @@ def test_pipeline_all_three_modes_and_treeshap(tmp_path: Path) -> None:
     assert res_zs["source_analysis"]["n_paragraphs_covered"] >= 1
     assert len(res_zs["top_explanations"]) > 0
 
-    # 3. Independent mode (no source text)
-    res_indep = pipe.score_essay(
-        "Students should wear school uniforms because uniforms reduce peer pressure and improve focus in class."
+    res_ind = pipe.score_essay(
+        "Public transit investment reduces congestion and lowers household commuting expenses over time.",
+        mode_override="independent_no_source",
     )
-    assert res_indep["mode"] == "independent_no_source"
-    assert 1 <= res_indep["holistic_score"] <= 6
-    assert len(res_indep["top_explanations"]) > 0
-
-
-def test_private_test_script_requires_confirm_freeze() -> None:
-    proc = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/local/eval_private_test.py")],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert proc.returncode != 0
-    assert "confirm-freeze" in proc.stderr.lower() or "refused" in proc.stderr.lower()
+    assert res_ind["mode"] == "independent_no_source"
+    assert 1 <= res_ind["holistic_score"] <= 6
+    assert len(res_ind["top_explanations"]) > 0

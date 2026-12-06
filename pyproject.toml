@@ -3,36 +3,21 @@ requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "aes-am"
-version = "0.1.0"
-description = "Neuro-Symbolic Source-based AES and Argument Mining on ASAP 2.0"
+name = "aes-argument-demo"
+version = "2.0.0"
+description = "Standalone Web Demo for Neuro-Symbolic Source-based AES & Argument Mining"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.115.0",
+    "joblib>=1.4.0",
     "lightgbm>=4.6.0",
     "numpy>=2.2.0",
     "pandas>=2.2.3",
-    "pyarrow>=19.0.0",
-    "pyyaml>=6.0.2",
-    "scikit-learn>=1.6.0",
-    "scipy>=1.15.0",
-    "tqdm>=4.67.0",
-]
-
-[project.optional-dependencies]
-dev = [
-    "mypy>=1.15.0",
-    "pandas-stubs>=2.2.3",
-    "pytest>=8.3.0",
-    "ruff>=0.9.0",
-    "types-PyYAML>=6.0.12",
-    "types-tqdm>=4.67.0",
-]
-demo = [
-    "fastapi>=0.115.0",
-    "httpx>=0.28.0",
     "protobuf>=5.29.0",
     "python-multipart>=0.0.20",
+    "scikit-learn>=1.6.0",
+    "scipy>=1.15.0",
     "sentencepiece>=0.2.0",
     "torch>=2.5.0",
     "transformers>=4.49.0",
@@ -44,13 +29,20 @@ aes-demo = "aes_am.web.app:main"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.28.0",
     "mypy>=1.15.0",
     "pandas-stubs>=2.2.3",
     "pytest>=8.3.0",
     "ruff>=0.9.0",
-    "types-PyYAML>=6.0.12",
-    "types-tqdm>=4.67.0",
 ]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/aes_am"]
@@ -77,7 +69,6 @@ warn_redundant_casts = true
 module = [
     "joblib.*",
     "lightgbm.*",
-    "pyarrow.*",
     "scipy.*",
     "sklearn.*",
     "torch.*",
