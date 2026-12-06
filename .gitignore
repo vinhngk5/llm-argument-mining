@@ -228,3 +228,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Standalone Demo Artifacts (heavy weights & .joblib)
+artifacts/miner/
+artifacts/bundle/*/*.joblib
+
+# Local Impeccable developer state
+.impeccable/config.local.json
+.impeccable/live/

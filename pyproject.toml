@@ -3,118 +3,95 @@ requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "llm-argument-mining"
+name = "aes-am"
 version = "0.1.0"
-description = "LLM-based Argument Mining and Automated Essay Scoring on ASAP 2.0"
+description = "Neuro-Symbolic Source-based AES and Argument Mining on ASAP 2.0"
 readme = "README.md"
-requires-python = ">=3.13.5"
+requires-python = ">=3.12"
 dependencies = [
-    "fastapi>=0.165.0",
-    "ipykernel>=6.29.5",
     "lightgbm>=4.6.0",
-    "matplotlib>=3.10.0",
     "numpy>=2.2.0",
-    "openai>=3.59.0",
     "pandas>=2.2.3",
-    "pydantic>=2.14.4",
-    "pydantic-settings>=2.8.0",
-    "pymupdf>=1.25.0",
-    "pytesseract>=0.3.13",
-    "python-docx>=1.1.2",
+    "pyarrow>=19.0.0",
+    "pyyaml>=6.0.2",
     "scikit-learn>=1.6.0",
     "scipy>=1.15.0",
-    "seaborn>=0.13.2",
-    "tiktoken>=0.9.0",
     "tqdm>=4.67.0",
-    "uvicorn>=0.34.0",
 ]
 
 [project.optional-dependencies]
-ui = [
-    "streamlit>=1.45.0",
+dev = [
+    "mypy>=1.15.0",
+    "pandas-stubs>=2.2.3",
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+    "types-PyYAML>=6.0.12",
+    "types-tqdm>=4.67.0",
+]
+demo = [
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "protobuf>=5.29.0",
+    "python-multipart>=0.0.20",
+    "sentencepiece>=0.2.0",
+    "torch>=2.5.0",
+    "transformers>=4.49.0",
+    "uvicorn[standard]>=0.34.0",
 ]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/llm_aes"]
-
-# ==========================================
-# Development Dependencies
-# ==========================================
+[project.scripts]
+aes-demo = "aes_am.web.app:main"
 
 [dependency-groups]
 dev = [
-    "mypy>=2.4.1,<3",
-    "nbclient>=0.10.2",
-    "nbformat>=5.10.4",
+    "mypy>=1.15.0",
     "pandas-stubs>=2.2.3",
-    "pytest>=9.2.0,<10",
-    "pytest-asyncio>=0.26.0",
-    "pytest-cov>=7.1.0,<8",
-    "ruff>=0.17.5,<0.18",
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+    "types-PyYAML>=6.0.12",
     "types-tqdm>=4.67.0",
 ]
 
-# ==========================================
-# Ruff: Linting and Formatting
-# ==========================================
+[tool.hatch.build.targets.wheel]
+packages = ["src/aes_am"]
 
 [tool.ruff]
-line-length = 88
-target-version = "py313"
+line-length = 100
+target-version = "py312"
 
 [tool.ruff.lint]
-select = [
-    "E",
-    "F",
-    "I",
-    "UP",
-    "B",
-    "SIM",
-]
+select = ["E", "F", "I", "UP", "B", "SIM"]
 ignore = ["E501"]
 
 [tool.ruff.format]
 quote-style = "double"
 
-# ==========================================
-# Mypy: Static Type Checking
-# ==========================================
-
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.12"
 files = ["src"]
 strict = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
-module = "tests.*"
-disallow_untyped_defs = false
-
-[[tool.mypy.overrides]]
 module = [
-    "docx.*",
-    "fitz.*",
+    "joblib.*",
     "lightgbm.*",
-    "matplotlib.*",
-    "pymupdf.*",
-    "pytesseract.*",
+    "pyarrow.*",
     "scipy.*",
-    "seaborn.*",
     "sklearn.*",
-    "streamlit.*",
-    "tiktoken.*",
+    "torch.*",
+    "transformers.*",
+    "uvicorn.*",
 ]
 ignore_missing_imports = true
 
-# ==========================================
-# Pytest: Testing
-# ==========================================
+[[tool.mypy.overrides]]
+module = ["aes_am.inference.pipeline"]
+disallow_subclassing_any = false
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = ["-ra", "-q"]
 python_files = ["test_*.py"]
-asyncio_mode = "auto"
-asyncio_default_fixture_loop_scope = "function"

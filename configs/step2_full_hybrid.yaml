@@ -1,0 +1,33 @@
+seed: 42
+n_splits: 5
+
+paths:
+  processed_dir: "data/processed/v2"
+  miner_dir: "outputs/v2/miner"
+  step0_dir: "outputs/v2/step0"
+  output_dir: "outputs/v2/step2_hybrid"
+  baseline_b0b_predictions: "outputs/runs/baseline_b0b_lgbm_public_val/predictions.jsonl"
+  source_texts_json: "data/processed/source_texts.json"
+
+features:
+  tfidf_max_features: 10000
+  svd_components: 48
+  tfidf_min_df: 3
+
+lgbm:
+  n_estimators: 700
+  learning_rate: 0.04
+  num_leaves: 31
+  min_child_samples: 20
+  colsample_bytree: 0.8
+  subsample: 0.8
+  early_stopping_rounds: 40
+  n_jobs: -1
+
+calibration:
+  alpha_grid: [0.0, 0.02, 0.05, 0.1, 0.25, 0.5]
+
+evaluation:
+  bootstrap_samples: 2000
+  iso_length_max_wc_diff: 20
+  iso_length_min_score_diff: 1

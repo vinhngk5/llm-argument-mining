@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ASAP 2.0 — Neuro-Symbolic AES &amp; Argument Mining</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">NS</div>
+        <div>
+          <h1>Neuro-Symbolic AES &amp; Argument Mining</h1>
+          <p class="subtitle">DeBERTa-v3 Span Effectiveness Miner × Source-Fidelity × TreeSHAP trên ASAP 2.0</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="health-pill" class="pill pill-neutral">Đang kết nối...</span>
+        <span class="pill pill-accent" title="Official Private Test (n=5,164)">Private Test: <strong>0.8286 QWK</strong></span>
+        <a href="/docs" target="_blank" rel="noopener" class="btn-link">API Swagger /docs ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT COLUMN: INPUT & CONFIGURATION -->
+    <section class="panel input-panel">
+      <div class="mode-tabs" role="tablist" aria-label="Chế độ chấm điểm">
+        <button class="mode-tab active" data-mode="in_domain" type="button">
+          <span class="tab-title">1. Đề có sẵn</span>
+          <span class="tab-sub">7 đề ASAP 2.0 · NS-Blend</span>
+        </button>
+        <button class="mode-tab" data-mode="zero_shot_new_prompt" type="button">
+          <span class="tab-title">2. Đề &amp; Nguồn mới</span>
+          <span class="tab-sub">Zero-Shot · NS-PromptAgnostic</span>
+        </button>
+        <button class="mode-tab" data-mode="independent_no_source" type="button">
+          <span class="tab-title">3. Nghị luận tự do</span>
+          <span class="tab-sub">Không nguồn · NS-NoSource</span>
+        </button>
+      </div>
+
+      <!-- MODE 1: IN-DOMAIN -->
+      <div id="pane-in_domain" class="mode-pane active">
+        <div class="field-group">
+          <label for="asap-prompt-select">Chọn đề bài ASAP 2.0 (Official)</label>
+          <select id="asap-prompt-select" class="input-control"></select>
+        </div>
+
+        <details id="asap-source-details" class="source-box">
+          <summary>Xem yêu cầu đề &amp; văn bản nguồn gốc (<span id="asap-src-wc">0</span> từ)</summary>
+          <div class="source-box-body">
+            <p id="asap-assignment-text" class="assignment-text"></p>
+            <div id="asap-source-text" class="source-scroll"></div>
+          </div>
+        </details>
+
+        <div class="samples-bar">
+          <span class="samples-label">Nạp nhanh bài mẫu sạch rò rỉ:</span>
+          <div id="asap-sample-buttons" class="sample-btns"></div>
+        </div>
+      </div>
+
+      <!-- MODE 2: ZERO-SHOT NEW PROMPT -->
+      <div id="pane-zero_shot_new_prompt" class="mode-pane">
+        <div class="pane-header-row">
+          <span class="hint-text">Chấm bài với đề &amp; văn bản nguồn hoàn toàn mới (LOPO Macro QWK = 0.7432).</span>
+          <button id="btn-load-zs-example" type="button" class="btn-secondary btn-sm">Nạp ví dụ mẫu</button>
+        </div>
+        <div class="field-group">
+          <label for="zs-prompt-name">Tên chủ đề / Đề bài (tùy chọn)</label>
+          <input id="zs-prompt-name" type="text" class="input-control" placeholder="Ví dụ: Urban Solar Microgrids">
+        </div>
+        <div class="field-group">
+          <label for="zs-assignment">Yêu cầu đề bài (tùy chọn)</label>
+          <input id="zs-assignment" type="text" class="input-control" placeholder="Dùng cho tính độ bám sát từ khóa đề bài...">
+        </div>
+        <div class="field-group">
+          <label for="zs-source-text">Văn bản nguồn (Source Text) <span class="req">*</span></label>
+          <textarea id="zs-source-text" class="input-control textarea-sm" rows="5" placeholder="Dán văn bản nguồn tại đây (tách các đoạn bằng một dòng trống để đo độ phủ đoạn nguồn chính xác nhất)..."></textarea>
+        </div>
+      </div>
+
+      <!-- MODE 3: INDEPENDENT NO SOURCE -->
+      <div id="pane-independent_no_source" class="mode-pane">
+        <div class="pane-header-row">
+          <span class="hint-text">Chấm bài nghị luận tự do không kèm văn bản nguồn (VD: IELTS Writing Task 2).</span>
+          <button id="btn-load-ind-example" type="button" class="btn-secondary btn-sm">Nạp ví dụ IELTS</button>
+        </div>
+        <div class="field-group">
+          <label for="ind-prompt-name">Chủ đề bài viết (tùy chọn)</label>
+          <input id="ind-prompt-name" type="text" class="input-control" placeholder="Ví dụ: Remote Work and Urban Communities">
+        </div>
+      </div>
+
+      <!-- ESSAY INPUT & CONTROLS -->
+      <div class="field-group essay-group">
+        <div class="essay-label-row">
+          <label for="essay-input">Bài luận của học sinh / thí sinh <span class="req">*</span></label>
+          <div class="essay-meta">
+            <span id="human-ref-badge" class="pill pill-gold hidden"></span>
+            <span id="word-counter" class="wc-badge">0 từ</span>
+            <button id="btn-clear-essay" type="button" class="btn-ghost btn-xs">Xóa</button>
+          </div>
+        </div>
+        <textarea id="essay-input" class="input-control textarea-essay" rows="13" placeholder="Nhập hoặc dán nguyên văn bài luận tiếng Anh (không cần sửa lỗi chính tả)..."></textarea>
+      </div>
+
+      <div class="action-bar">
+        <div class="miner-toggle" role="group" aria-label="Chế độ Span Miner">
+          <label class="radio-card">
+            <input type="radio" name="miner_mode" value="fast_1fold" checked>
+            <span>
+              <strong>Nhanh (1-Fold F1)</strong>
+              <small>~0.819 Private · 5× nhanh hơn</small>
+            </span>
+          </label>
+          <label class="radio-card">
+            <input type="radio" name="miner_mode" value="ensemble_5fold">
+            <span>
+              <strong>Chính xác cao (5-Fold)</strong>
+              <small>Ensemble toàn bộ 5 fold</small>
+            </span>
+          </label>
+        </div>
+
+        <button id="btn-score" type="button" class="btn-primary">
+          <span id="btn-score-label">Chấm điểm &amp; Phân tích</span>
+          <span id="live-timer" class="live-timer hidden">0.0s</span>
+        </button>
+      </div>
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+    </section>
+
+    <!-- RIGHT COLUMN: RESULTS & INTERPRETABILITY -->
+    <section class="panel output-panel">
+      <div id="empty-state" class="empty-state">
+        <div class="empty-icon">◈</div>
+        <h2>Sẵn sàng chấm điểm &amp; giải thích lập luận</h2>
+        <p>Chọn một bài mẫu ở cột bên trái hoặc dán bài luận bất kỳ rồi nhấn <strong>Chấm điểm &amp; Phân tích</strong>.</p>
+        <div class="empty-highlights">
+          <div class="mini-card">
+            <strong>7 Vai trò &amp; 3 Mức thuyết phục</strong>
+            <span>Tô màu span lập luận trực tiếp từ DeBERTa-v3 Dual-Head.</span>
+          </div>
+          <div class="mini-card">
+            <strong>Đối chiếu Văn bản Nguồn</strong>
+            <span>Phát hiện chép nguyên văn (≥6-gram) và độ phủ từng đoạn nguồn.</span>
+          </div>
+          <div class="mini-card">
+            <strong>TreeSHAP Tiếng Việt</strong>
+            <span>Chỉ rõ yếu tố nào kéo điểm lên hoặc kéo điểm xuống.</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="result-view" class="result-view hidden">
+        <!-- SCORE HERO -->
+        <div class="score-hero">
+          <div class="score-circle-wrap">
+            <div id="res-holistic-score" class="score-circle">—</div>
+            <span class="score-scale">Thang Holistic 1–6</span>
+          </div>
+          <div class="score-details">
+            <div class="score-badges">
+              <span id="res-scorer-badge" class="pill pill-accent">—</span>
+              <span id="res-miner-badge" class="pill pill-neutral">—</span>
+              <span id="res-timing-badge" class="pill pill-neutral">—</span>
+              <span id="res-human-compare" class="pill pill-gold hidden">—</span>
+            </div>
+            <div class="score-metrics-row">
+              <div>
+                <span class="meta-k">Điểm liên tục (Raw)</span>
+                <strong id="res-raw-score" class="meta-v">—</strong>
+              </div>
+              <div>
+                <span class="meta-k">Độ tự tin theo ngưỡng</span>
+                <strong id="res-confidence" class="meta-v">—</strong>
+              </div>
+              <div>
+                <span class="meta-k">Độ dài thực tế</span>
+                <strong id="res-word-count" class="meta-v">—</strong>
+              </div>
+            </div>
+            <!-- THRESHOLD RULER -->
+            <div class="ruler-wrap">
+              <div id="threshold-ruler" class="threshold-ruler"></div>
+              <div id="threshold-labels" class="threshold-labels"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RUBRIC & 5 FACETS -->
+        <details class="rubric-card" open>
+          <summary>Mô tả Rubric Chính thức &amp; 5 Khía cạnh Diễn giải</summary>
+          <div class="rubric-body">
+            <blockquote id="res-rubric-text" class="rubric-quote"></blockquote>
+            <div id="res-facets-grid" class="facets-grid"></div>
+            <p id="res-rubric-note" class="rubric-note"></p>
+          </div>
+        </details>
+
+        <!-- ANALYSIS TABS -->
+        <div class="viz-tabs" role="tablist">
+          <button class="viz-tab active" data-viz="arguments" type="button">Bản đồ Lập luận</button>
+          <button class="viz-tab" data-viz="source" type="button">Đối chiếu Văn bản Nguồn</button>
+          <button class="viz-tab" data-viz="shap" type="button">Giải thích Điểm (TreeSHAP)</button>
+        </div>
+
+        <!-- TAB 1: ARGUMENT MAP -->
+        <div id="viz-arguments" class="viz-pane active">
+          <div class="eff-summary-row">
+            <div class="eff-bar-wrap">
+              <div class="eff-bar-label">
+                <span>Phân bố chất lượng lập luận toàn bài</span>
+                <span id="eff-ratio-text">—</span>
+              </div>
+              <div id="eff-stacked-bar" class="eff-stacked-bar"></div>
+            </div>
+            <div id="cc-reb-pill" class="pill pill-neutral">—</div>
+          </div>
+
+          <div id="role-legend" class="role-legend"></div>
+
+          <div class="essay-render-box">
+            <div class="box-caption">
+              <span>Nhấn vào chip vai trò phía trên để lọc · Di chuột lên đoạn tô màu để xem xác suất thuyết phục</span>
+            </div>
+            <div id="argument-essay-canvas" class="essay-canvas"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SOURCE FIDELITY -->
+        <div id="viz-source" class="viz-pane">
+          <div id="source-no-data" class="notice-box hidden">
+            Chế độ <strong>Nghị luận tự do (Không nguồn)</strong> đang chạy <code>NS-NoSource-Agnostic</code> nên không có văn bản nguồn để đối chiếu.
+          </div>
+          <div id="source-data-wrap">
+            <div class="kpi-grid">
+              <div class="kpi-card">
+                <span class="kpi-label">Tự viết thực chất</span>
+                <strong id="src-kpi-noncopy" class="kpi-val">—</strong>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Chép nguyên văn (≥6-gram)</span>
+                <strong id="src-kpi-copy6" class="kpi-val">—</strong>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Độ phủ đoạn nguồn (≥0.15)</span>
+                <strong id="src-kpi-cov" class="kpi-val">—</strong>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Diễn giải &amp; Dẫn nguồn</span>
+                <strong id="src-kpi-para" class="kpi-val">—</strong>
+              </div>
+            </div>
+
+            <div class="source-split">
+              <div class="essay-render-box">
+                <div class="box-caption"><span>Đoạn chép nguyên văn từ nguồn (≥6-gram) được đánh dấu đỏ</span></div>
+                <div id="copy-essay-canvas" class="essay-canvas"></div>
+              </div>
+              <div class="para-cov-box">
+                <div class="box-caption"><span>Mức độ khai thác từng đoạn văn bản nguồn</span></div>
+                <div id="para-coverage-list" class="para-coverage-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: TREESHAP -->
+        <div id="viz-shap" class="viz-pane">
+          <p class="hint-text">Biểu đồ đóng góp <strong>TreeSHAP</strong> cho thấy từng đặc trưng kéo điểm liên tục LÊN (xanh) hay XUỐNG (đỏ) so với mức cơ sở của bộ chấm.</p>
+          <div id="shap-chart" class="shap-chart"></div>
+          <div id="component-scores-wrap" class="comp-wrap hidden">
+            <h3>Điểm thô từng mô hình thành phần (NS-Blend)</h3>
+            <div id="component-scores-grid" class="comp-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FLOATING TOOLTIP -->
+  <div id="span-tooltip" class="span-tooltip hidden" role="tooltip"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
