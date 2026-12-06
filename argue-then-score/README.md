@@ -215,7 +215,8 @@ Chênh lệch QWK trung bình qua các seed, ghép cặp trên các bài hợp l
 * **QWK Private Test cao hơn Validation khoảng 0,017-0,023** ở mọi hệ (ví dụ T1b 0,7901 so với 0,7673); không so tuyệt đối giữa hai tập, nguyên nhân chưa kiểm chứng (`UNVERIFIED`, có thể do thành phần đề).
 * Mỗi hệ có 5-8 bài (khoảng 0,1%) không có điểm hợp lệ (`failed_prompt_too_long` hoặc lỗi định dạng); số bài hợp lệ ghi ở bảng, không bị loại âm thầm.
 * **Đã tính lại độc lập:** `python src/tai_tinh_private_test.py` đọc `results/predictions_test/` và điểm thật trong `splits_v1.csv`, ra QWK từng seed, trung bình, độ lệch chuẩn và số bài hợp lệ **khớp báo cáo notebook 11**.
-* **Chưa có:** B0a/B0b trên Private Test (`baseline_b0.py --chay-private-test`, chỉ được chạy một lần) nên chưa có mốc cổ điển ở Private Test; DeBERTa không có số Private Test (không còn checkpoint, không loại vì điểm); T1b_cont chỉ một seed. Bảng và hình cuối cho bài báo: `results/bao_cao_12/` (notebook 12).
+* **Mốc cổ điển trên Private Test (B0a/B0b, `baseline_b0.py --chay-private-test`, chạy một lần 06/12/2026, CPU):** B0a QWK 0,7474, B0b 0,7755 (Validation: 0,7322 và 0,7609; kết quả Validation tái lập đúng). Chênh QWK (trung bình 3 seed của hệ LLM trừ B0b, bootstrap theo bài, B = 1.000; `src/so_sanh_b0_private.py`): T0 +0,0116 [+0,0030; +0,0214], T1b +0,0156 [+0,0067; +0,0241], T2_grpo_quad +0,0164 [+0,0069; +0,0251]; p thô 0,018, < 0,001, < 0,001 (Holm trong 3 so sánh: 0,018 cho T0). Trên Private Test các hệ LLM **hơn** B0b một chút có ý nghĩa, khác với Validation (ngang nhau); không so tuyệt đối giữa hai tập, nguyên nhân `UNVERIFIED`. B0 là bản tự cài đặt, chưa đối chiếu với B0 của Vinh.
+* **Chưa có:** DeBERTa không có số Private Test (không còn checkpoint, không loại vì điểm); T1b_cont chỉ một seed. Bảng và hình cuối cho bài báo: `results/bao_cao_12/` (notebook 12).
 
 ## 5. Đã chạy gì, đang dở gì
 
@@ -241,7 +242,7 @@ Chênh lệch QWK trung bình qua các seed, ghép cặp trên các bài hợp l
 
 **Notebook 10 (`VERIFIED`, `report_10_deberta.json`):** xem mục 4. Một seed, một biến thể.
 
-**Notebook 11 và 12 (`VERIFIED`):** notebook 11 mặc định **khóa** (`FREEZE_CONFIRMED = False`); bản `11_private_test_kaggle_DA_CHOT.ipynb` đã ghi lý do đóng băng và chạy đúng một lần theo cấu hình đã chốt. Tệp khóa (`results/reports/private_test_lock.json`) ghi mã băm cấu hình, 13 mục `done` và `completed = true`; chạy lại bị từ chối. Phiên bị ngắt được nối tiếp bằng checkpoint từng dòng nên dự đoán không bị tính lại. Notebook 12 gom bảng và hình cuối vào `results/bao_cao_12/` (đọc báo cáo, không tính lại điểm). **Chưa chạy:** B0a/B0b trên Private Test (`python src/baseline_b0.py --chay-private-test`, chỉ chạy một lần).
+**Notebook 11 và 12 (`VERIFIED`):** notebook 11 mặc định **khóa** (`FREEZE_CONFIRMED = False`); bản `11_private_test_kaggle_DA_CHOT.ipynb` đã ghi lý do đóng băng và chạy đúng một lần theo cấu hình đã chốt. Tệp khóa (`results/reports/private_test_lock.json`) ghi mã băm cấu hình, 13 mục `done` và `completed = true`; chạy lại bị từ chối. Phiên bị ngắt được nối tiếp bằng checkpoint từng dòng nên dự đoán không bị tính lại. Notebook 12 gom bảng và hình cuối vào `results/bao_cao_12/` (đọc báo cáo, không tính lại điểm). B0a/B0b trên Private Test đã chạy một lần (tệp khóa `results/baselines_b0/b0_private_DA_CHAY.lock`).
 
 ## 6. Kiểm chứng kết quả (không cần GPU)
 
@@ -306,7 +307,7 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 
 1. (Đã xong) Seed 43, 44 cho GRPO: không lặp lại cải thiện của seed 42 (mục 4); Private Test cho cùng hướng (GRPO - T1b = +0,0008, Holm 0,568).
 2. Nếu cần mốc encoder chặt hơn: thêm seed 43, 44 và biến thể `l_train_only` cho notebook 10 (mỗi lần khoảng 1 giờ T4).
-3. (Đã xong) Đóng băng cấu hình, chạy notebook 11 một lần và notebook 12 (mục 4). Còn lại: **B0a/B0b trên Private Test** (`python src/baseline_b0.py --chay-private-test`, chỉ chạy một lần) để có mốc cổ điển.
+3. (Đã xong) Đóng băng cấu hình, chạy notebook 11 một lần và notebook 12 (mục 4). B0a/B0b trên Private Test cũng đã chạy một lần (mục 4).
 4. Đưa kết quả E1-E5 của Vinh vào cùng bảng qua mã đánh giá chung; đối chiếu B0 với B0 của Vinh.
 5. Nếu Colab hết đơn vị tính toán: chạy tiếp trên Kaggle theo `docs/HUONG_DAN_KAGGLE.md` (đã dùng thật cho Private Test; bài học ở cuối tệp).
 6. Ứng dụng web (suy luận cục bộ, đầu ra điểm kèm cấu trúc) nếu giữ hướng đa nhiệm.
@@ -320,4 +321,4 @@ Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_
 
 * **Không có văn bản bài luận, dữ liệu thô, trọng số hay checkpoint trong repo.** Dự đoán chỉ chứa mã bài và đầu ra của mô hình (điểm, nhãn). Trọng số adapter (khoảng 120 MB mỗi cái) nằm trên Drive của nhóm.
 * Chọn mô hình/cấu hình chỉ dựa trên `dev_struct` và Public Validation. **Private Test chỉ dùng một lần** (06/12/2026), sau khi đóng băng cấu hình, và không được dùng để chọn hay chỉnh thêm bất cứ điều gì.
-* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể; B0a/B0b chưa chạy trên Private Test; phân tích công bằng chỉ mô tả trên Public Validation; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.
+* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể; phân tích công bằng chỉ mô tả trên Public Validation; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.

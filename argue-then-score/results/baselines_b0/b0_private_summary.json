@@ -1,0 +1,34 @@
+{
+ "n_private": 5164,
+ "note": "chạy một lần sau khi đóng băng; điểm làm tròn về 1..6",
+ "B0a": {
+  "alpha": 0.1,
+  "private_qwk": 0.7473820699381446,
+  "private_qwk_per_prompt": {
+   "\"A Cowboy Who Rode the Waves\"": 0.5248529980264095,
+   "Driverless cars": 0.7435221287707572,
+   "Exploring Venus": 0.7061225600958266,
+   "Facial action coding system": 0.7965670143528583,
+   "The Face on Mars": 0.5810958790180614
+  },
+  "private_qwk_macro_over_prompts": 0.6704321160527826,
+  "private_mae": 0.3898140975987607,
+  "private_exact": 0.6338109992254066,
+  "private_pearson": 0.80216091582194
+ },
+ "B0b": {
+  "alpha": 1.0,
+  "private_qwk": 0.7754923237710555,
+  "private_qwk_per_prompt": {
+   "\"A Cowboy Who Rode the Waves\"": 0.6677963499814015,
+   "Driverless cars": 0.7556708514615436,
+   "Exploring Venus": 0.7699122748830884,
+   "Facial action coding system": 0.7880089699657328,
+   "The Face on Mars": 0.6420815419675183
+  },
+  "private_qwk_macro_over_prompts": 0.7246939976518568,
+  "private_mae": 0.3841982958946553,
+  "private_exact": 0.6349728892331526,
+  "private_pearson": 0.8161993339360848
+ }
+}
