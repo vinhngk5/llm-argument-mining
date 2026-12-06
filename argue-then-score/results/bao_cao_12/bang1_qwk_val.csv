@@ -1,0 +1,7 @@
+he,loai,qwk,do_lech_seed,ci95_thap,ci95_cao,so_lan_chay,nguon
+T1b,"Qwen2.5-3B + LoRA, điểm rồi nhãn",0.7673,0.0025,0.7473,0.7826,3,report_07_multiseed.json (CI: seed 42)
+T0,"Qwen2.5-3B + LoRA, chỉ điểm",0.767,0.0029,0.7465,0.7819,3,report_07_multiseed.json (CI: seed 42)
+B0b,mốc cổ điển (Ridge),0.7609,,0.7433,0.7785,1,b0/b0_summary.json
+DeBERTa_all_scored,mô hình mã hóa (hồi quy),0.7589,,0.7398,0.7771,1,report_10.json
+T1,"Qwen2.5-3B + LoRA, nhãn rồi điểm",0.7557,0.0021,0.7351,0.7718,3,report_07_multiseed.json (CI: seed 42)
+B0a,mốc cổ điển (Ridge),0.7322,,0.7112,0.7527,1,b0/b0_summary.json

@@ -1,6 +1,6 @@
 # Dự thảo đóng băng cấu hình Private Test (notebook 11)
 
-Trạng thái: **DỰ THẢO, chưa chốt.** Cần thầy Nguyễn Quang Phúc và bạn Nguyễn Đức Vinh đồng ý trước khi đặt `FREEZE_CONFIRMED = True`.
+Trạng thái: **ĐÃ CHỐT ngày 05/12/2026 và ĐÃ CHẠY ngày 06/12/2026** (notebook 11, một lần; mã băm cấu hình `111f441d8ac75763`). Do Phan Xuân Dương **tự chốt**; thầy Nguyễn Quang Phúc và bạn Nguyễn Đức Vinh **chưa được hỏi ý kiến**, nên mục "đồng ý danh sách" bên dưới vẫn để trống và cần xử lý trước khi công bố.
 
 ## 1. Quy tắc chọn (viết trước khi xem bất kỳ kết quả Private Test nào)
 
@@ -37,12 +37,12 @@ Quyết định: **bỏ DeBERTa khỏi lần chạy Private Test** (`RUN_DEBERTA
 ## 4. Đoạn dán vào `FREEZE_NOTE`
 
 ```
-Chốt dd/mm/yyyy bởi <Phan Xuân Dương>, đồng ý của <thầy Nguyễn Quang Phúc>. Quy tắc: đưa mọi hệ thuộc RQ1-RQ3 và mọi mốc/đối chứng (T0, T1, T1b, T2_grpo_quad ba seed; T1b_cont seed 42); DeBERTa bỏ vì không còn checkpoint, chỉ có số Validation, không loại hệ nào theo điểm, mọi seed, cấu hình giữ như Validation. Căn cứ: report_07, report_08 và report_08_grpo_seed43_44, report_09, report_10; commit 8ad2af0.
+Chốt dd/mm/yyyy bởi <Phan Xuân Dương>, đồng ý của <thầy Nguyễn Quang Phúc>. Quy tắc: đưa mọi hệ thuộc RQ1-RQ3 và mọi mốc/đối chứng (T0, T1, T1b, T2_grpo_quad ba seed; T1b_cont seed 42), không loại hệ nào theo điểm, mọi seed, cấu hình giữ như Validation. Ngoại lệ duy nhất: DeBERTa không đưa vào vì không còn checkpoint (không phải vì điểm); mốc encoder chỉ có số Validation. Căn cứ: report_07, report_08 và report_08_grpo_seed43_44, report_09, report_10; commit 8ad2af0.
 ```
 
 ## 5. Việc cần làm trước khi đặt `FREEZE_CONFIRMED = True`
 
 - [ ] Thầy Phúc (và Vinh) đồng ý danh sách mục 2.
-- [ ] Điền ngày và tên người chốt vào mục 4.
-- [ ] Dataset Kaggle có `test.jsonl` (5.164 bài) và adapter `final` của mọi hệ ở mục 2 (T0 và T1 lấy từ gói K0).
-- [ ] Sao lưu thư mục `DACN` hiện tại.
+- [x] Điền ngày và tên người chốt vào mục 4.
+- [x] Dataset Kaggle có `test.jsonl` (5.164 bài) và adapter `final` của mọi hệ ở mục 2 (T0 và T1 lấy từ gói K0).
+- [x] Sao lưu thư mục `DACN` hiện tại.

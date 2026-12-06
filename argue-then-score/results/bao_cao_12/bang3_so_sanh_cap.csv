@@ -1,0 +1,15 @@
+ho,so_sanh,chenh_qwk,ci95_thap,ci95_cao,p_holm,nguon,co_y_nghia_holm_0.05
+"Public Validation, 3 seed (nb07)",T1-T0 (TB 3 seed),-0.0117,-0.0206,-0.0031,0.06,report_07_multiseed.json,False
+"Public Validation, 3 seed (nb07)",T1b-T0 (TB 3 seed),0.0002,-0.0069,0.0075,1.0,report_07_multiseed.json,False
+"Public Validation, 3 seed (nb07)",T1-T1b (TB 3 seed),-0.0119,-0.0184,-0.005,0.0,report_07_multiseed.json,True
+"Public Validation, 3 seed (nb07)",T1 - B0b (TB 3 seed),-0.005,-0.0197,0.0112,1.0,report_07_multiseed.json,False
+"Public Validation, 3 seed (nb07)",T0 - B0b (TB 3 seed),0.0067,-0.0071,0.0207,1.0,report_07_multiseed.json,False
+"Public Validation, 3 seed (nb07)",T1b - B0b (TB 3 seed),0.0069,-0.0075,0.0224,1.0,report_07_multiseed.json,False
+"Public Validation, seed 42 (nb10)",DeBERTa_all_scored - T0,-0.0056,-0.0193,0.0072,0.876,report_10.json,False
+"Public Validation, seed 42 (nb10)",DeBERTa_all_scored - T1b,-0.0077,-0.0231,0.0054,0.876,report_10.json,False
+"Public Validation, seed 42 (nb10)",DeBERTa_all_scored - B0b,-0.002,-0.0161,0.0123,0.876,report_10.json,False
+"Private Test, mỗi seed trung bình (nb11)",T1 - T0,-0.0131,-0.0189,-0.0075,0.0,report_11_private_test.json,True
+"Private Test, mỗi seed trung bình (nb11)",T1b - T0,0.0041,-0.0003,0.0083,0.136,report_11_private_test.json,False
+"Private Test, mỗi seed trung bình (nb11)",T1b - T1,0.0172,0.0126,0.0216,0.0,report_11_private_test.json,True
+"Private Test, mỗi seed trung bình (nb11)",T2_grpo_quad - T1b,0.0008,-0.0022,0.0035,0.568,report_11_private_test.json,False
+"Private Test, mỗi seed trung bình (nb11)",T2_grpo_quad - T1b_cont,0.0166,0.0105,0.0222,0.0,report_11_private_test.json,True

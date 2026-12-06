@@ -1,0 +1,6 @@
+he,qwk_trung_binh,do_lech_seed,n_seed,n_hop_le_toi_thieu,nguon
+T2_grpo_quad,0.7909,0.0059,3,5157,report_11_private_test.json
+T1b,0.7901,0.0013,3,5156,report_11_private_test.json
+T0,0.7861,0.0024,3,5159,report_11_private_test.json
+T1b_cont,0.781,,1,5159,report_11_private_test.json
+T1,0.7729,0.0021,3,5157,report_11_private_test.json

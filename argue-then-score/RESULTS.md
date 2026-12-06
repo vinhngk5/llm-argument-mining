@@ -1,8 +1,8 @@
-# Kết quả thực nghiệm (cập nhật 03/12/2026)
+# Kết quả thực nghiệm (cập nhật 06/12/2026)
 
-> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..10`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, và hai hệ của notebook 08 một seed; mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/reports/chi_so_nb04/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
+> **Nguồn số liệu.** Mọi con số dưới đây được chép từ các tệp báo cáo do notebook sinh ra. Các tệp này nay **đã nằm trong repo** ở `results/reports/` (`report_04..11`) cùng dự đoán trên Public Validation ở `results/predictions_val/` (T0, T1, T1b, 3 seed, và hai hệ của notebook 08 một seed; mỗi tệp 2.257 dòng). Chạy `python src/tai_tinh_ket_qua.py` để tính lại QWK từ dự đoán và so với báo cáo (không cần GPU): kết quả khớp tới 4 chữ số. Dự đoán Private Test nằm ở `results/predictions_test/` (13 tệp, mỗi tệp 5.164 dòng); `python src/tai_tinh_private_test.py` tính lại QWK Private Test và khớp báo cáo notebook 11. Các `.ipynb` trong `notebooks/` là bản sạch **không chứa đầu ra**; bản có đầu ra nằm ở `results/notebooks_da_chay/`. Cũng đã có trong repo: dự đoán `dev_struct` (`results/predictions_dev/`), nhật ký huấn luyện từng bước và trạng thái chạy (`results/logs/`), chỉ số notebook 04 (`results/reports/chi_so_nb04/`) và các notebook **có đầu ra thật** (`results/notebooks_da_chay/`). Chưa đưa lên repo: trọng số adapter (khoảng 120 MB mỗi cái, nằm trên Drive nhóm). Nhãn: `VERIFIED` = chép trực tiếp từ tệp báo cáo; `UNVERIFIED` = giả thuyết hoặc ước tính.
 > **Khoảng tin cậy** là bootstrap theo bài (B = 1.000, seed 42, phân tầng theo đề từ notebook 05 trở đi), chỉ phản ánh việc chọn bài, **không** phản ánh phương sai giữa các lần huấn luyện. `p = 0,0` nghĩa là p < 0,001 (giới hạn của B = 1.000).
-> **Mô hình:** Qwen2.5-3B-Instruct, QLoRA 4-bit (r = 16), một tập huấn luyện 7.212 bài (70% bài có nhãn lập luận trong Official Train), 1 epoch, 902 bước. Tập đánh giá: Official Public Validation (2.257 bài, chỉ có điểm) và `dev_struct` (300 bài giữ lại từ Train, có nhãn cấu trúc). **Private Test chưa dùng.**
+> **Mô hình:** Qwen2.5-3B-Instruct, QLoRA 4-bit (r = 16), một tập huấn luyện 7.212 bài (70% bài có nhãn lập luận trong Official Train), 1 epoch, 902 bước. Tập đánh giá: Official Public Validation (2.257 bài, chỉ có điểm) và `dev_struct` (300 bài giữ lại từ Train, có nhãn cấu trúc). **Private Test đã dùng đúng một lần (06/12/2026), xem 3.9.**
 
 ## 1. Dữ liệu (`VERIFIED`, `results/data_matching/summary.json`, `results/splits/stats_split_v1.json`)
 
@@ -156,6 +156,24 @@ Ghép cặp (DeBERTa trừ hệ kia, trên 2.255 bài hợp lệ chung, Holm tro
 **Kiểm chứng độc lập (03/12/2026):** tính lại QWK từ tệp dự đoán ra 0,7589 (khớp báo cáo); bootstrap phân tầng riêng ra DeBERTa - T0 -0,0056 [-0,0190; +0,0070] và DeBERTa - T1b -0,0077 [-0,0218; +0,0064]. Tính thêm (không có trong báo cáo, chưa hiệu chỉnh đa kiểm định): `grpo_quad` - DeBERTa = +0,0186 [+0,0037; +0,0331] (p ≈ 0,013).
 **Cách đọc:** mốc encoder ngang với SFT 3B và Ridge, không hơn. Giới hạn: một seed; huấn luyện và dự đoán chạy trong một phiên trên tài khoản Colab khác, bản chạy cuối chỉ nạp lại dự đoán; dự đoán tạo bằng tokenizer của `transformers`, còn notebook trong repo đã đổi sang đọc `spm.model` trực tiếp (khác 1-4 id ở 29/2.257 bài), nên chạy lại sẽ không trùng từng bit.
 
+### 3.9. Private Test, chạy đúng một lần (notebook 11) `VERIFIED`
+Cấu hình đóng băng ngày 05/12/2026 (Phan Xuân Dương tự chốt; **chưa hỏi ý kiến thầy Nguyễn Quang Phúc và bạn Nguyễn Đức Vinh**), mã băm `111f441d8ac75763`, danh sách bài Private Test mã băm `81f11db217607fc0` (5.164 bài). Hệ đưa vào: T0, T1, T1b, T2_grpo_quad (seed 42, 43, 44) và T1b_cont (seed 42); DeBERTa không đưa vào vì không còn checkpoint (không phải vì điểm). Fp16, greedy, ngưỡng prompt 1.500 token như Validation. Chạy trên Kaggle (Tesla T4) qua nhiều phiên nối tiếp bằng checkpoint từng dòng (`test_<hệ>_s<seed>.jsonl`, tệp khóa `private_test_lock.json`). Báo cáo: `results/reports/report_11_private_test.json`; khóa: `results/reports/private_test_lock.json` (13 mục `done`, `completed = true`); dự đoán: `results/predictions_test/`.
+
+| Hệ | QWK trung bình ± sd | seed 42 | seed 43 | seed 44 | n hợp lệ tối thiểu |
+|---|---|---|---|---|---|
+| T2_grpo_quad | 0,7909 ± 0,0059 | 0,7976 | 0,7863 | 0,7888 | 5.157 |
+| T1b | 0,7901 ± 0,0013 | 0,7915 | 0,7898 | 0,7890 | 5.156 |
+| T0 | 0,7861 ± 0,0024 | 0,7877 | 0,7872 | 0,7833 | 5.159 |
+| T1b_cont (một seed) | 0,7810 | 0,7810 | | | 5.159 |
+| T1 | 0,7729 ± 0,0021 | 0,7749 | 0,7731 | 0,7708 | 5.157 |
+
+QWK theo đề (seed 42, T0 / T1 / T1b / T1b_cont / T2_grpo_quad): Cowboy 0,654 / 0,618 / 0,683 / 0,661 / 0,685; Driverless 0,776 / 0,747 / 0,763 / 0,742 / 0,770; Venus 0,776 / 0,767 / 0,782 / 0,764 / 0,783; Facial 0,802 / 0,815 / 0,828 / 0,828 / 0,834; Face on Mars 0,663 / 0,659 / 0,671 / 0,686 / 0,686.
+
+Ghép cặp (chênh QWK trung bình qua seed, bootstrap theo bài B = 1.000, Holm trong nhóm 5 so sánh định trước): T1 - T0 -0,0131 [-0,0189; -0,0075] (Holm < 0,001, n chung 5.157); T1b - T0 +0,0041 [-0,0003; +0,0083] (0,136; 5.156); T1b - T1 +0,0172 [+0,0126; +0,0216] (< 0,001; 5.155); T2_grpo_quad - T1b +0,0008 [-0,0022; +0,0035] (0,568; 5.156); T2_grpo_quad - T1b_cont +0,0166 [+0,0105; +0,0222] (< 0,001; 5.157; chỉ seed 42).
+**Cách đọc:** (1) nhãn trước điểm (T1) kém T0 và T1b có ý nghĩa, nhất quán với Validation; (2) T1b nhỉnh hơn T0 nhưng chưa có ý nghĩa (+0,0041 so với +0,0002 ở Validation); (3) GRPO không hơn T1b (+0,0008): RQ3 vẫn không được ủng hộ, độ lệch giữa seed của GRPO (0,0059) lớn gấp khoảng 4,5 lần T1b (0,0013); (4) chênh +0,0166 so với T1b_cont có ý nghĩa nhưng đối chứng chỉ một seed và tự thấp hơn T1b seed 42 khoảng 0,0105, tức phần lớn đến từ việc SFT tiếp tục làm giảm điểm; (5) QWK Private Test cao hơn Validation khoảng 0,017-0,023 ở mọi hệ, không so tuyệt đối (nguyên nhân `UNVERIFIED`). Mỗi hệ có 5-8 bài không có điểm hợp lệ, báo cáo ở cột n hợp lệ.
+**Kiểm chứng độc lập (06/12/2026):** `python src/tai_tinh_private_test.py` tính lại QWK từng seed, trung bình, độ lệch chuẩn và số bài hợp lệ từ `results/predictions_test/` và `splits_v1.csv`; mọi số liệu **khớp** báo cáo notebook 11 và tệp khóa.
+**Giới hạn:** B0a/B0b chưa chạy trên Private Test (`baseline_b0.py --chay-private-test`, một lần duy nhất); không có số DeBERTa; T1b_cont một seed; cấu hình chưa được thầy hướng dẫn và Vinh duyệt trước khi chạy; khoảng tin cậy chỉ phản ánh việc chọn bài. Bảng và hình cuối (notebook 12, Colab CPU): `results/bao_cao_12/`.
+
 ## 4. Tài nguyên GPU đo được (`VERIFIED`, cận dưới)
 
 | Notebook | GPU | Thời gian (phút) |
@@ -169,8 +187,10 @@ Ghép cặp (DeBERTa trừ hệ kia, trên 2.255 bài hợp lệ chung, Holm tro
 | 08 | T4 | SFT tiếp tục 18,3; GRPO 60,2 + 82,8 + 82,3 + 61,4 (200 bước, VRAM đỉnh 11,7 GB); dự đoán Validation 45,2 (`cont_lr5e-5`), 34,3 + 30,2 (`grpo_quad`) |
 | 09 | CPU | phân tích từ dự đoán đã lưu |
 | 10 | T4 | DeBERTa `all_scored`: huấn luyện 56,1 (2.778 bước) |
+| 11 | T4 (Kaggle) | Private Test, dự đoán 13 tệp x 5.164 bài: T0 khoảng 41 phút mỗi seed, T1 và T1b khoảng 108-110 phút mỗi seed, `T2_grpo_quad` khoảng 102 phút mỗi seed; phiên Commit đầu 40.824 giây (11,3 giờ), phiên cuối 12.628 giây (3,5 giờ), giữa hai phiên có các phiên nháp/hủy không ghi giờ riêng |
+| 12 | CPU (Colab) | bảng và hình cuối, vài phút |
 
-Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 giờ của notebook 08) (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
+Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 giờ của notebook 08; chưa gồm notebook 10 và 11, xem hai hàng tương ứng ở trên) (chưa tính phiên bị ngắt, đánh giá `dev_struct` và thời gian nạp mô hình). Chi phí suy luận: hệ xuất cấu trúc (T1, T1b) chậm gấp khoảng 4 lần hệ chỉ-điểm (T0) trên Validation. Notebook 04 ghi bf16 theo mã (bật khi compute capability ≥ 8); báo cáo của notebook 04-06 **không ghi độ chính xác và GPU từng phiên** (đã sửa từ notebook 07).
 
 ## 5. Cách đọc và giả thuyết chưa kiểm chứng
 
@@ -181,7 +201,9 @@ Tổng khoảng **43 giờ GPU** (36 giờ của notebook 03-07 và khoảng 7 g
 5. GRPO ở notebook 04 chạy trên đường LoRA bf16: không cải thiện. Notebook 08 chạy lại với LoRA float32, thưởng bình phương sai số, khởi tạo từ T1b: seed 42 +0,0106 so với T1b, nhưng seed 43 (-0,0033) và 44 (-0,0014) **không lặp lại**; trung bình 3 seed +0,0020 [-0,0031; +0,0072] (xem 3.6). Kết luận: GRPO không cải thiện QWK nhất quán trong thiết lập này.
 6. `UNVERIFIED`: với 3 seed, phần cải thiện ở seed 42 nhiều khả năng là nhiễu; chưa thử thưởng gốc (`grpo_orig`) nên chưa biết đổi thưởng có giúp được không.
 7. `UNVERIFIED`: ELL bị chấm thấp hơn ở các hệ LLM (3.7) có thể là thiên lệch của mô hình hoặc do khác biệt thật về chất lượng bài; dữ liệu hiện có không phân biệt được hai khả năng.
+8. `VERIFIED`: Private Test (3.9) xác nhận ba kết luận chính: nhãn trước điểm kém hơn (T1 - T0 = -0,013, T1b - T1 = +0,017, Holm < 0,001); T1b không kém T0 (+0,0041, chưa có ý nghĩa); GRPO không hơn T1b (+0,0008, Holm 0,568).
+9. `UNVERIFIED`: QWK Private Test cao hơn Validation khoảng 0,02 ở mọi hệ; nguyên nhân có thể là thành phần đề hoặc độ khó khác nhau giữa hai tập, chưa phân tích.
 
 ## 6. Giới hạn và việc chưa làm
 
-Một mô hình nền 3B 4-bit; Public Validation chứ chưa phải Private Test; B0 tự cài đặt; chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể (DeBERTa-v3-base; chưa thử ModernBERT); chưa có phân tích công bằng theo nhóm nhân khẩu học; GRPO ba seed (notebook 08, 08b) không cho cải thiện nhất quán, đối chứng SFT tiếp tục chỉ có seed 42, chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả và dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu); Private Test chưa dùng; notebook 10 (DeBERTa), 11 (Private Test), 12 (bảng cuối) chưa chạy; chưa kiểm tra giấy phép dữ liệu.
+Một mô hình nền 3B 4-bit; B0 tự cài đặt và **chưa chạy trên Private Test**; chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể (DeBERTa-v3-base; chưa thử ModernBERT) và không có số Private Test; GRPO ba seed (notebook 08, 08b) không cho cải thiện nhất quán, đối chứng SFT tiếp tục chỉ có seed 42, chưa so thưởng gốc `grpo_orig`; phân tích công bằng chỉ mô tả, dựa trên nhãn nhân khẩu học của ASAP 2.0 (có giá trị thiếu) và chỉ làm trên Public Validation; Private Test đã dùng đúng một lần với cấu hình do Dương tự chốt, chưa được thầy Phúc và Vinh duyệt; chưa kiểm tra giấy phép dữ liệu.

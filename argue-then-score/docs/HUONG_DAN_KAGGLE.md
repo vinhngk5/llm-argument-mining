@@ -1,6 +1,6 @@
 # Chạy tiếp đề tài trên Kaggle (khi Colab hết đơn vị tính toán)
 
-**Tình trạng kiểm thử.** Phần nạp dữ liệu, gộp trạng thái và đếm giờ phiên đã được kiểm thử trên máy với một thư mục `/kaggle` giả. **Chưa chạy thử trên Kaggle thật** (chưa có tài khoản ở đây); lần chạy đầu trên Kaggle nên theo dõi vài phút đầu để chắc là mô hình tải được và GPU nhận đúng.
+**Tình trạng kiểm thử.** Phần nạp dữ liệu, gộp trạng thái và đếm giờ phiên đã được kiểm thử trên máy với một thư mục `/kaggle` giả, rồi **đã chạy thật trên Kaggle** với notebook 11 (Private Test, 05-06/12/2026, GPU T4). Các bài học thực tế ở cuối tệp. Notebook 08, 09, 10 chưa chạy lại trên Kaggle.
 
 ## Vì sao đổi sang Kaggle được
 - Kaggle cho GPU miễn phí (T4 x2 hoặc P100), khoảng 30 giờ GPU mỗi tuần, mỗi phiên tối đa khoảng 12 giờ. Dài hơn nhiều so với phiên T4 miễn phí của Colab (khoảng 1 giờ 40 phút).
@@ -54,3 +54,12 @@
 - Mỗi phiên Kaggle (tối đa 690 phút) chỉ nên chạy một seed. Trên T4 cần `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` (đã có ở đầu 08b) để tránh hết VRAM giữa chừng.
 - Chỉ **Save & Run All (Commit)** mới lưu `/kaggle/working`; phiên nháp (draft) mất tệp khi đóng, và Quick Save không lưu đầu ra. Commit chạy lại từ đầu trên máy mới, chỉ thấy các Input đã gắn, nên cần gắn lại đầu ra của lần trước (dataset) nếu muốn tiếp tục từ checkpoint.
 - Sau mỗi lần chạy xong, sao lưu `report_08.json` và các tệp `val_v08_*`, `dev_v08_*` ra ngoài trước khi chạy lần sau, vì báo cáo mới ghi đè báo cáo cũ (đã đổi tên thành `report_08_grpo_seed43_44.json` trong repo).
+
+## Bài học từ lần chạy thật (notebook 11, Private Test)
+- **Thời gian dự đoán trên T4:** T0 khoảng 41 phút mỗi seed, T1 và T1b khoảng 108-110 phút, GRPO khoảng 102 phút (13 tệp, tổng khoảng 20 giờ GPU). Một phiên 12 giờ không đủ nên phải nối nhiều phiên.
+- **Nối phiên bằng checkpoint từng dòng:** mỗi hệ ghi `test_<hệ>_s<seed>.jsonl` từng dòng và tệp khóa `private_test_lock.json` (mã băm cấu hình, danh sách `done`). Khi phiên dừng ở chế độ `partial`, ô cuối cố ý dừng bằng `SystemExit` nên Kaggle ghi phiên là **failed** nhưng vẫn giữ Output.
+- **Đầu ra của phiên failed không gắn lại làm Input được**, và một notebook không dùng được đầu ra của chính nó. Cách nối đáng tin cậy: tải `test_*.jsonl` và `private_test_lock.json` từ tab Output về máy, kiểm tra (đủ dòng, JSON hợp lệ, mã băm), đóng gói thành **dataset Private** có cấu trúc `DACN/checkpoints/` và `DACN/ket_qua/<run>/private_test/`, Add Input rồi chạy Commit. Log phiên mới in `[hệ] đã có N | còn M bài`.
+- **Dataset được ghim theo phiên bản.** Sau khi tạo phiên bản mới của dataset, vào panel Input > menu của dataset > **Check for updates** > Update, rồi mới Save & Run All; nếu không phiên Commit vẫn dùng bản cũ và làm lại phần đã xong.
+- **Phiên nháp (Edit) không lưu đầu ra** và gắn với tab trình duyệt; đóng tab hoặc tắt máy có thể mất phần đang chạy dở. Chỉ phiên **Commit** giữ Output. Muốn tắt máy giữa chừng thì dùng Commit.
+- **Hai phiên chạy cùng lúc tốn quota gấp đôi.** Nhớ hủy (Cancel) phiên không cần; phiên đang Queued không tốn quota.
+- **Hàng đợi Commit đôi khi treo ở "Queued" hàng giờ**; hủy rồi chạy lại là cách nhanh hơn. Sau khi chạy, mở tab Logs để kiểm tra dòng "Tiếp tục theo tệp khóa" và số hệ đã xong trước khi rời đi.

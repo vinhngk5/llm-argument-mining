@@ -18,7 +18,7 @@
 * **RQ2.** Thứ tự đầu ra có quan trọng không: nhãn rồi điểm (T1), điểm rồi nhãn (T1b), hay chỉ điểm (T0)?
 * **RQ3.** GRPO với phần thưởng kiểm chứng được có cải thiện so với SFT không?
 
-**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình SFT **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK, và mốc encoder DeBERTa-v3-base (notebook 10) cũng ngang chứ không hơn (0,7589). Lần chạy lại GRPO từ T1b với thưởng điểm bình phương sai số (notebook 08, 08b) cho QWK Validation 0,7770 ở seed 42 (+0,0106 so với T1b), nhưng **không lặp lại** ở seed 43 (-0,0033) và seed 44 (-0,0014); trung bình 3 seed +0,0020 [-0,0031; +0,0072], tức **RQ3 không được ủng hộ** (xem mục 4). Private Test chưa dùng (xem mục 4 và 5). Phân tích công bằng theo nhóm (notebook 09) đã chạy, kết quả ở mục 4.
+**Kết luận hiện tại (tóm tắt).** Giả thuyết ban đầu "phân tích lập luận trước thì chấm điểm tốt hơn" (Argue-then-Score) **đã được kiểm tra và không được ủng hộ**: xuất nhãn trước điểm làm QWK **giảm** khoảng 0,012. Hướng hiện tại là mô hình đa nhiệm **điểm trước, nhãn cấu trúc sau** (T1b): không mất độ chính xác chấm điểm so với chỉ chấm điểm, vẫn cho phân tích lập luận. Mô hình SFT **chưa vượt** mốc cổ điển Ridge TF-IDF về QWK, và mốc encoder DeBERTa-v3-base (notebook 10) cũng ngang chứ không hơn (0,7589). Lần chạy lại GRPO từ T1b với thưởng điểm bình phương sai số (notebook 08, 08b) cho QWK Validation 0,7770 ở seed 42 (+0,0106 so với T1b), nhưng **không lặp lại** ở seed 43 (-0,0033) và seed 44 (-0,0014); trung bình 3 seed +0,0020 [-0,0031; +0,0072], tức **RQ3 không được ủng hộ** (xem mục 4). **Private Test đã chạy đúng một lần (06/12/2026)** theo cấu hình đóng băng ngày 05/12/2026 (mục 4): T1b 0,7901 và GRPO 0,7909 nhỉnh hơn T0 (0,7861) nhưng chênh lệch **không có ý nghĩa** (T1b - T0 = +0,0041, Holm 0,136; GRPO - T1b = +0,0008, Holm 0,568); T1 (nhãn trước điểm) kém T0 và T1b có ý nghĩa, đúng như trên Validation. Phân tích công bằng theo nhóm (notebook 09) đã chạy, kết quả ở mục 4.
 
 ## 2. Cây thư mục
 
@@ -32,13 +32,15 @@ argue-then-score/
 │
 ├── docs/
 │   ├── GIAO_THUC_DANH_GIA_CHUNG.md    giao thức đánh giá chung (PROPOSED, chờ hai bên duyệt)
+│   ├── FREEZE_NOTE_DU_THAO.md         căn cứ và danh sách hệ khi đóng băng cấu hình Private Test (đã chốt 05/12/2026)
 │   ├── HUONG_DAN_KAGGLE.md            chạy tiếp trên Kaggle khi Colab hết đơn vị tính toán
 │   └── TODO_ban_dau.md                kế hoạch ban đầu (đã lỗi thời một phần)
 │
 ├── src/                               mã chạy được ở máy thường (CPU)
 │   ├── argue_score_lib.py             định dạng prompt/đáp án, bộ phân tích, hàm thưởng, chỉ số, bootstrap
 │   ├── baseline_b0.py                 mốc Ridge B0a/B0b
-│   └── tai_tinh_ket_qua.py            tính lại QWK của T0/T1/T1b từ dự đoán (mục 6)
+│   ├── tai_tinh_ket_qua.py            tính lại QWK của T0/T1/T1b từ dự đoán (mục 6)
+│   └── tai_tinh_private_test.py       tính lại QWK Private Test từ dự đoán, so với report_11 (mục 6)
 │
 ├── notebooks/                         notebook Colab BẢN SẠCH (không có đầu ra), chạy theo thứ tự
 │   ├── 01_kiem_tra_du_lieu.ipynb
@@ -52,9 +54,12 @@ argue-then-score/
 │   ├── 08b_grpo_seed43_44.ipynb               (lặp GRPO ở seed 43, 44; mỗi phiên một seed)
 │   ├── 09_phan_tich_chi_tiet_va_cong_bang.ipynb   QWK theo đề, phân bố điểm, công bằng theo nhóm (CPU)
 │   ├── 10_moc_encoder_deberta.ipynb           mốc DeBERTa-v3-base (đã chạy một biến thể)
-│   ├── 11_private_test_mot_lan.ipynb          Private Test đúng một lần, có khóa (CHƯA CHẠY, cố ý)
-│   ├── 12_bang_va_hinh_cuoi.ipynb             bảng và hình cuối cho bài báo (CPU, CHƯA CHẠY)
-│   └── K0_dong_goi_de_chuyen_sang_kaggle.ipynb  đóng gói dữ liệu Drive thành dataset Kaggle (CPU)
+│   ├── 11_private_test_mot_lan.ipynb          Private Test đúng một lần, có khóa (bản gốc cho Colab, khóa mặc định)
+│   ├── 11_private_test_kaggle_san_sang.ipynb  bản 11 cho Kaggle, vẫn khóa (mẫu, chưa chốt cấu hình)
+│   ├── 11_private_test_kaggle_DA_CHOT.ipynb   bản 11 với cấu hình ĐÃ CHỐT (05/12/2026); bản này đã chạy trên Kaggle
+│   ├── 12_bang_va_hinh_cuoi.ipynb             bảng và hình cuối cho bài báo (CPU; đã chạy 06/12/2026)
+│   ├── K0_dong_goi_de_chuyen_sang_kaggle.ipynb  đóng gói dữ liệu Drive thành dataset Kaggle (CPU)
+│   └── K0b_dong_goi_adapter_T0_T1.ipynb       đóng gói riêng adapter T0, T1 cho Kaggle (CPU)
 │
 └── results/                           mọi kết quả đo được (chỉ mã bài, điểm, nhãn; không có văn bản bài luận)
     ├── data_matching/                 đối chiếu ASAP 2.0 và PERSUADE 2.0 (summary.json, asap_to_persuade_map.csv)
@@ -70,6 +75,8 @@ argue-then-score/
     │   ├── report_08_grpo_seed43_44.json      GRPO seed 43, 44 (nb08b)
     │   ├── report_09_phan_tich_cong_bang.json PHÂN TÍCH theo đề, điểm, nhóm nhân khẩu học (nb09)
     │   ├── report_10_deberta.json             mốc encoder DeBERTa-v3-base so với T0, T1b, B0b (nb10)
+    │   ├── report_11_private_test.json        PRIVATE TEST: T0/T1/T1b/T1b_cont/T2_grpo_quad, so sánh có cặp (nb11, chạy một lần)
+    │   ├── private_test_lock.json             tệp khóa của nb11: mã băm cấu hình, danh sách hệ đã xong, cờ `completed`
     │   ├── bang_qwk_tai_tinh.json             đầu ra của tai_tinh_ket_qua.py
     │   └── chi_so_nb04/                       3 tệp metrics_*.json của nb04 (F1 theo lớp)
     │
@@ -83,6 +90,11 @@ argue-then-score/
     │   └── lich_su_nb04_nb06/                      dự đoán của nb04-06 (bf16, một seed; không dùng cho bảng chính)
     ├── predictions_dev/               dự đoán trên dev_struct (300 bài có nhãn cấu trúc), cùng cách đặt tên
     │   └── lich_su_nb04_nb06/
+    │
+    ├── predictions_test/              DỰ ĐOÁN từng bài trên Private Test (5.164 dòng mỗi tệp, 13 tệp)
+    │   └── test_<hệ>_s<seed>.jsonl                 T0, T1, T1b, T2_grpo_quad (seed 42-44) và T1b_cont (seed 42)
+    │
+    ├── bao_cao_12/                    bảng và hình cuối (nb12): bang1..bang5 (CSV), bang_ket_qua.md, fig1..fig3 (PNG)
     │
     ├── phan_tich_09/                  11 bảng CSV của notebook 09 (chỉ số tổng quan, QWK theo đề, phân bố điểm,
     │                                  công bằng theo nhóm, nhầm lẫn từng hệ...)
@@ -103,10 +115,12 @@ Mọi hệ dưới đây dùng **cùng mô hình nền và cùng dữ liệu hu�
 | **T1b** | SFT, chế độ `score_first` | điểm **rồi** nhãn từng câu | phương án đa nhiệm không làm hại điểm |
 | **T2** | T1 rồi GRPO 200 bước | như T1 | RQ3: tác dụng của GRPO |
 | **T1c** | T1 rồi SFT tiếp trên đúng 800 bài dùng cho GRPO | như T1 | đối chứng cho GRPO (cùng dữ liệu, không học tăng cường) |
+| **T1b_cont** | T1b rồi SFT tiếp 100 bước (lr 5e-5), notebook 08 (`cont_lr5e-5`) | như T1b | đối chứng cho `T2_grpo_quad`; chỉ seed 42 |
+| **T2_grpo_quad** | T1b rồi GRPO 200 bước, thưởng bình phương sai số (notebook 08, 08b; `grpo_quad`) | như T1b | RQ3: tác dụng của GRPO, 3 seed |
 | **B0a** | Ridge: độ dài bài + one-hot đề | điểm | mốc cổ điển yếu (tự cài đặt) |
 | **B0b** | Ridge: B0a + TF-IDF 1-2 từ | điểm | mốc cổ điển mạnh hơn (tự cài đặt) |
 
-Thuật ngữ khác: **QWK** (quadratic weighted kappa) là chỉ số chính; **Public Validation** = 2.257 bài của ASAP 2.0 có điểm nhưng **không có** nhãn lập luận; **`dev_struct`** = phần giữ lại của Official Train có nhãn lập luận, dùng đo F1 cấu trúc; **Private Test** = 5.164 bài, **chưa dùng**.
+Thuật ngữ khác: **QWK** (quadratic weighted kappa) là chỉ số chính; **Public Validation** = 2.257 bài của ASAP 2.0 có điểm nhưng **không có** nhãn lập luận; **`dev_struct`** = phần giữ lại của Official Train có nhãn lập luận, dùng đo F1 cấu trúc; **Private Test** = 5.164 bài, **đã dùng đúng một lần** (notebook 11, 06/12/2026).
 
 ## 4. Kết quả chính (`VERIFIED`)
 
@@ -175,6 +189,34 @@ Khoảng tin cậy: bootstrap phân tầng theo đề, tập chung 2.254 bài, c
 
 Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản ánh phương sai huấn luyện; 3 seed cho SFT và GRPO, 1 seed cho DeBERTa; đối chứng SFT tiếp tục chỉ có seed 42.
 
+**Private Test (5.164 bài; notebook 11, chạy đúng một lần ngày 06/12/2026; `results/reports/report_11_private_test.json`, `results/predictions_test/`).** Cấu hình được đóng băng ngày 05/12/2026 trước khi xem bất kỳ điểm Private Test nào (mã băm `111f441d8ac75763`, `docs/FREEZE_NOTE_DU_THAO.md`): mọi hệ thuộc RQ1-RQ3 và mọi mốc có adapter, mọi seed, không loại hệ nào theo điểm, cấu hình giữ như Validation (fp16, greedy, ngưỡng prompt 1.500 token). Kaggle, Tesla T4. **Cấu hình do Dương tự chốt, chưa hỏi ý kiến thầy Phúc và Vinh** (mục 9). QWK trên các bài có điểm hợp lệ của từng hệ:
+
+| Hệ | QWK trung bình ± sd giữa seed | seed 42 | seed 43 | seed 44 | số bài hợp lệ tối thiểu |
+|---|---|---|---|---|---|
+| T2_grpo_quad (GRPO từ T1b) | 0,7909 ± 0,0059 | 0,7976 | 0,7863 | 0,7888 | 5.157 |
+| T1b (điểm rồi nhãn) | 0,7901 ± 0,0013 | 0,7915 | 0,7898 | 0,7890 | 5.156 |
+| T0 (chỉ điểm) | 0,7861 ± 0,0024 | 0,7877 | 0,7872 | 0,7833 | 5.159 |
+| T1b_cont (đối chứng, một seed) | 0,7810 | 0,7810 | | | 5.159 |
+| T1 (nhãn rồi điểm) | 0,7729 ± 0,0021 | 0,7749 | 0,7731 | 0,7708 | 5.157 |
+
+Chênh lệch QWK trung bình qua các seed, ghép cặp trên các bài hợp lệ chung, bootstrap theo bài (B = 1.000), Holm trong nhóm 5 so sánh định trước:
+
+| So sánh | Chênh [95%] | p (Holm) | Có ý nghĩa |
+|---|---|---|---|
+| T1 - T0 | -0,0131 [-0,0189; -0,0075] | < 0,001 | có |
+| T1b - T0 | +0,0041 [-0,0003; +0,0083] | 0,136 | không |
+| T1b - T1 | +0,0172 [+0,0126; +0,0216] | < 0,001 | có |
+| T2_grpo_quad - T1b | +0,0008 [-0,0022; +0,0035] | 0,568 | không |
+| T2_grpo_quad - T1b_cont (chỉ seed 42) | +0,0166 [+0,0105; +0,0222] | < 0,001 | có, nhưng một seed |
+
+* **Nhãn trước điểm vẫn kém:** T1 thấp hơn T0 0,013 và thấp hơn T1b 0,017, có ý nghĩa; đúng hướng với Public Validation (T1 - T1b = -0,012).
+* **Điểm trước nhãn sau không mất gì, có thể nhỉnh hơn một chút:** T1b - T0 = +0,0041 (trên Validation +0,0002); chưa có ý nghĩa sau hiệu chỉnh Holm.
+* **RQ3 (GRPO) vẫn không được ủng hộ:** `T2_grpo_quad` - T1b = +0,0008 [-0,0022; +0,0035]. Seed 42 cao nhất (0,7976) nhưng seed 43, 44 không; độ lệch giữa seed của GRPO (0,0059) gấp khoảng 4,5 lần của T1b (0,0013). Chênh +0,0166 so với `T1b_cont` có ý nghĩa nhưng chỉ dựa trên một seed của đối chứng, và đối chứng này tự thấp hơn T1b seed 42 khoảng 0,0105 (0,7810 so với 0,7915): phần lớn khác biệt đến từ việc SFT tiếp tục làm giảm điểm, không phải GRPO tăng điểm.
+* **QWK Private Test cao hơn Validation khoảng 0,017-0,023** ở mọi hệ (ví dụ T1b 0,7901 so với 0,7673); không so tuyệt đối giữa hai tập, nguyên nhân chưa kiểm chứng (`UNVERIFIED`, có thể do thành phần đề).
+* Mỗi hệ có 5-8 bài (khoảng 0,1%) không có điểm hợp lệ (`failed_prompt_too_long` hoặc lỗi định dạng); số bài hợp lệ ghi ở bảng, không bị loại âm thầm.
+* **Đã tính lại độc lập:** `python src/tai_tinh_private_test.py` đọc `results/predictions_test/` và điểm thật trong `splits_v1.csv`, ra QWK từng seed, trung bình, độ lệch chuẩn và số bài hợp lệ **khớp báo cáo notebook 11**.
+* **Chưa có:** B0a/B0b trên Private Test (`baseline_b0.py --chay-private-test`, chỉ được chạy một lần) nên chưa có mốc cổ điển ở Private Test; DeBERTa không có số Private Test (không còn checkpoint, không loại vì điểm); T1b_cont chỉ một seed. Bảng và hình cuối cho bài báo: `results/bao_cao_12/` (notebook 12).
+
 ## 5. Đã chạy gì, đang dở gì
 
 | Notebook | Việc làm | Trạng thái |
@@ -189,9 +231,9 @@ Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản án
 | 08 | GRPO từ T1b với LoRA float32 (phần thưởng bình phương sai số), kèm đối chứng SFT tiếp tục | đã chạy xong (4 phiên T4, 200 bước), seed 42; lặp ở seed 43, 44 bằng 08b: không lặp lại được cải thiện |
 | 09 | Phân tích theo đề, phân bố điểm, độ dài, công bằng theo nhóm | đã chạy (CPU) |
 | 10 | Mốc encoder DeBERTa-v3-base (hồi quy điểm) | đã chạy một biến thể (`all_scored`, seed 42); `l_train_only` chưa chạy |
-| 11 | Private Test đúng một lần (sau khi đóng băng cấu hình) | **chưa chạy, cố ý** |
-| 12 | Bảng và hình cuối cho bài báo | **chưa chạy** (nên chạy sau 11) |
-| K0 | Đóng gói dữ liệu Drive để chạy tiếp trên Kaggle (xem `docs/HUONG_DAN_KAGGLE.md`) | đã viết, chưa chạy thử trên Kaggle thật |
+| 11 | Private Test đúng một lần (sau khi đóng băng cấu hình) | **đã chạy một lần** (05-06/12/2026, Kaggle T4, nhiều phiên nối tiếp bằng checkpoint từng dòng); kết quả ở mục 4 |
+| 12 | Bảng và hình cuối cho bài báo | đã chạy (06/12/2026, Colab CPU); đầu ra ở `results/bao_cao_12/` |
+| K0 | Đóng gói dữ liệu Drive để chạy tiếp trên Kaggle (xem `docs/HUONG_DAN_KAGGLE.md`) | đã dùng thật để chạy notebook 11 trên Kaggle; bài học ở cuối `docs/HUONG_DAN_KAGGLE.md` |
 
 **Notebook 08 (`VERIFIED`, `results/reports/report_08_grpo_lai_t1b.json`, `results/logs/log_nb08_*`):** chạy trên T4 trong phiên ngắn có checkpoint. Đối chứng SFT tiếp tục (lr 5e-5) xong 100 bước (18,3 phút). GRPO (`grpo_quad`) xong 200 bước qua 4 phiên (60, 83, 82 và 61 phút; VRAM đỉnh 11,7 GB); dự đoán Validation và `dev_struct` đã có cho cả hai hệ. Kết quả ở mục 4. Một seed.
 
@@ -199,7 +241,7 @@ Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản án
 
 **Notebook 10 (`VERIFIED`, `report_10_deberta.json`):** xem mục 4. Một seed, một biến thể.
 
-**Chưa chạy:** 11 (Private Test), 12 (bảng cuối). Notebook 11 mặc định **khóa** (`FREEZE_CONFIRMED = False`), phải ghi lý do đóng băng cấu hình mới chạy, và từ chối chạy lại sau khi hoàn tất.
+**Notebook 11 và 12 (`VERIFIED`):** notebook 11 mặc định **khóa** (`FREEZE_CONFIRMED = False`); bản `11_private_test_kaggle_DA_CHOT.ipynb` đã ghi lý do đóng băng và chạy đúng một lần theo cấu hình đã chốt. Tệp khóa (`results/reports/private_test_lock.json`) ghi mã băm cấu hình, 13 mục `done` và `completed = true`; chạy lại bị từ chối. Phiên bị ngắt được nối tiếp bằng checkpoint từng dòng nên dự đoán không bị tính lại. Notebook 12 gom bảng và hình cuối vào `results/bao_cao_12/` (đọc báo cáo, không tính lại điểm). **Chưa chạy:** B0a/B0b trên Private Test (`python src/baseline_b0.py --chay-private-test`, chỉ chạy một lần).
 
 ## 6. Kiểm chứng kết quả (không cần GPU)
 
@@ -208,7 +250,7 @@ cd argue-then-score
 python src/tai_tinh_ket_qua.py
 ```
 
-Script đọc dự đoán trong `results/predictions_val/` và điểm thật trong `results/splits/splits_v1.csv`, tính lại QWK của T0, T1, T1b cho từng seed rồi so với `results/reports/report_07_multiseed.json`; đồng thời tính lại QWK của `cont_lr5e-5`, `grpo_quad` (notebook 08) và so với `report_08_grpo_lai_t1b.json`, và QWK của DeBERTa (notebook 10) so với `report_10_deberta.json`. Kết quả hiện tại **khớp tới 4 chữ số**. Cần `scikit-learn` (hàm `qwk` dùng `cohen_kappa_score`): `pip install scikit-learn`.
+Script đọc dự đoán trong `results/predictions_val/` và điểm thật trong `results/splits/splits_v1.csv`, tính lại QWK của T0, T1, T1b cho từng seed rồi so với `results/reports/report_07_multiseed.json`; đồng thời tính lại QWK của `cont_lr5e-5`, `grpo_quad` (notebook 08) và so với `report_08_grpo_lai_t1b.json`, và QWK của DeBERTa (notebook 10) so với `report_10_deberta.json`. Kết quả hiện tại **khớp tới 4 chữ số**. Với Private Test, `python src/tai_tinh_private_test.py` đọc `results/predictions_test/` và điểm thật trong `splits_v1.csv`, tính lại QWK từng seed, trung bình, độ lệch chuẩn, số bài hợp lệ và so với `report_11_private_test.json` cùng tệp khóa: **khớp**. Cần `scikit-learn` (hàm `qwk` dùng `cohen_kappa_score`): `pip install scikit-learn`.
 
 Muốn xem gì thì mở đâu (đường dẫn đầy đủ ở cây thư mục, mục 2):
 
@@ -221,6 +263,8 @@ Muốn xem gì thì mở đâu (đường dẫn đầy đủ ở cây thư mục
 | Chạy tiếp trên Kaggle | `docs/HUONG_DAN_KAGGLE.md` |
 | Dự đoán từng bài trên Public Validation | `results/predictions_val/` |
 | Dự đoán trên `dev_struct` | `results/predictions_dev/` |
+| Private Test: QWK, so sánh có cặp, tệp khóa | `results/reports/report_11_private_test.json`, `private_test_lock.json`; dự đoán ở `results/predictions_test/` |
+| Bảng và hình cuối cho bài báo | `results/bao_cao_12/` |
 | Đường cong huấn luyện, trạng thái chạy | `results/logs/` |
 | Mốc B0a/B0b | `results/baselines_b0/` |
 | Bảng chia tập, đối chiếu ASAP-PERSUADE | `results/splits/`, `results/data_matching/` |
@@ -237,7 +281,7 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 | Đầu ra | JSON theo schema, điểm tổng thể | JSON: điểm và nhãn theo câu (`"1:LD 2:PO ..."`) |
 | Dữ liệu | ASAP 2.0, 3 phân vùng chính thức | **Cùng** ASAP 2.0 và 3 phân vùng; nhãn lập luận chỉ có ở Official Train |
 
-**Điểm chung đã bám theo** (đối chiếu với các tài liệu của Vinh khi soạn giao thức: `docs/00`, `03`, `04`, `07`, `09`; chưa đọc hết các tài liệu còn lại, Vinh nên rà lại chỗ trùng hoặc mâu thuẫn): giữ nguyên 3 phân vùng, Private Test cách ly (chưa dùng), chỉ số chính QWK, bootstrap ghép cặp có Holm-Bonferroni, không âm thầm loại bài lỗi (`parse_status`, báo cáo `n_valid / N`). **Điểm khác:** hướng của Dương có huấn luyện nên phải đưa thêm quy tắc chống rò rỉ nhãn và so sánh nhiều seed; xem [docs/GIAO_THUC_DANH_GIA_CHUNG.md](docs/GIAO_THUC_DANH_GIA_CHUNG.md) (`PROPOSED`, chưa được hai bên duyệt).
+**Điểm chung đã bám theo** (đối chiếu với các tài liệu của Vinh khi soạn giao thức: `docs/00`, `03`, `04`, `07`, `09`; chưa đọc hết các tài liệu còn lại, Vinh nên rà lại chỗ trùng hoặc mâu thuẫn): giữ nguyên 3 phân vùng, Private Test cách ly (chỉ dùng một lần, 06/12/2026), chỉ số chính QWK, bootstrap ghép cặp có Holm-Bonferroni, không âm thầm loại bài lỗi (`parse_status`, báo cáo `n_valid / N`). **Điểm khác:** hướng của Dương có huấn luyện nên phải đưa thêm quy tắc chống rò rỉ nhãn và so sánh nhiều seed; xem [docs/GIAO_THUC_DANH_GIA_CHUNG.md](docs/GIAO_THUC_DANH_GIA_CHUNG.md) (`PROPOSED`, chưa được hai bên duyệt).
 
 ## 8. Quyết định thiết kế chính
 
@@ -256,16 +300,17 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 - [ ] **Mốc B0a/B0b:** bản ở đây tự cài đặt; cần đối chiếu với B0a/B0b của Vinh để dùng chung một bộ số.
 - [ ] **Mô hình nền chung** nếu muốn so cùng họ và cùng cỡ.
 - [ ] **Giấy phép dữ liệu:** README ASAP 2.0 ghi CC BY 4.0; một số nguồn ghi PERSUADE 2.0 là phi thương mại (`UNVERIFIED`); kiểm tra trước khi công bố.
-- [ ] **Quy trình đóng băng cấu hình rồi chạy Private Test đúng một lần.**
+- [ ] **Duyệt việc đóng băng.** Private Test đã chạy đúng một lần theo cấu hình Dương tự chốt ngày 05/12/2026 (`docs/FREEZE_NOTE_DU_THAO.md`), **chưa hỏi ý kiến thầy Phúc và Vinh**; cần hai bên xác nhận hoặc ghi rõ điều này trong bài báo trước khi công bố.
 
 ## 10. Việc tiếp theo (`PROPOSED`)
 
-1. **Thêm seed cho GRPO** (43, 44; mỗi seed khoảng 6 giờ T4 gồm 4,8 giờ huấn luyện và 1,1 giờ dự đoán Validation) để biết +0,011 QWK có lặp lại không. Đây là việc quan trọng nhất trước khi viết kết luận về RQ3.
+1. (Đã xong) Seed 43, 44 cho GRPO: không lặp lại cải thiện của seed 42 (mục 4); Private Test cho cùng hướng (GRPO - T1b = +0,0008, Holm 0,568).
 2. Nếu cần mốc encoder chặt hơn: thêm seed 43, 44 và biến thể `l_train_only` cho notebook 10 (mỗi lần khoảng 1 giờ T4).
-3. Đóng băng cấu hình (hệ, seed) rồi chạy notebook 11 **một lần** trên Private Test; B0a/B0b trên Private Test cần mở rộng `src/baseline_b0.py` (hiện chỉ dự đoán Validation); sau đó notebook 12 tạo bảng và hình.
+3. (Đã xong) Đóng băng cấu hình, chạy notebook 11 một lần và notebook 12 (mục 4). Còn lại: **B0a/B0b trên Private Test** (`python src/baseline_b0.py --chay-private-test`, chỉ chạy một lần) để có mốc cổ điển.
 4. Đưa kết quả E1-E5 của Vinh vào cùng bảng qua mã đánh giá chung; đối chiếu B0 với B0 của Vinh.
-5. Nếu Colab hết đơn vị tính toán: chạy tiếp trên Kaggle theo `docs/HUONG_DAN_KAGGLE.md` (chưa chạy thử trên Kaggle thật).
+5. Nếu Colab hết đơn vị tính toán: chạy tiếp trên Kaggle theo `docs/HUONG_DAN_KAGGLE.md` (đã dùng thật cho Private Test; bài học ở cuối tệp).
 6. Ứng dụng web (suy luận cục bộ, đầu ra điểm kèm cấu trúc) nếu giữ hướng đa nhiệm.
+7. Trao đổi với thầy Phúc và Vinh về trọng tâm bài báo: kết quả (Validation và Private Test) ủng hộ "điểm trước nhãn sau" nhưng không ủng hộ "nhãn trước điểm" và GRPO, nên hướng hợp lý là bài báo về quy trình đánh giá chặt chẽ và công bằng (`PROPOSED`).
 
 ## 11. Chạy lại từ đầu
 
@@ -274,5 +319,5 @@ Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_
 ## 12. Quy tắc dữ liệu và giới hạn
 
 * **Không có văn bản bài luận, dữ liệu thô, trọng số hay checkpoint trong repo.** Dự đoán chỉ chứa mã bài và đầu ra của mô hình (điểm, nhãn). Trọng số adapter (khoảng 120 MB mỗi cái) nằm trên Drive của nhóm.
-* Chọn mô hình/cấu hình chỉ dựa trên `dev_struct` và Public Validation. **Private Test chưa dùng.**
-* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể; phân tích công bằng chỉ mô tả trên Public Validation; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.
+* Chọn mô hình/cấu hình chỉ dựa trên `dev_struct` và Public Validation. **Private Test chỉ dùng một lần** (06/12/2026), sau khi đóng băng cấu hình, và không được dùng để chọn hay chỉnh thêm bất cứ điều gì.
+* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể; B0a/B0b chưa chạy trên Private Test; phân tích công bằng chỉ mô tả trên Public Validation; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.

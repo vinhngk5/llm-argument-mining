@@ -1,0 +1,31 @@
+thuoc_tinh,he,so_nhom,khoang_cach_qwk,nhom_qwk_thap,smd_lon_nhat,nhom_smd_lon_nhat
+ell_status,T0,2,0.0138,Yes,-0.0849,Yes
+ell_status,T1,2,0.0025,Yes,-0.1161,Yes
+ell_status,T1b,2,0.0131,Yes,-0.111,Yes
+ell_status,B0a,2,0.0451,Yes,0.1671,Yes
+ell_status,B0b,2,0.0125,Yes,0.048,No
+economically_disadvantaged,T0,2,0.0034,Economically disadvantaged,0.0147,Not economically disadvantaged
+economically_disadvantaged,T1,2,0.0149,Economically disadvantaged,-0.0574,Economically disadvantaged
+economically_disadvantaged,T1b,2,0.0125,Economically disadvantaged,-0.0369,Economically disadvantaged
+economically_disadvantaged,B0a,2,0.0105,Economically disadvantaged,0.0606,Economically disadvantaged
+economically_disadvantaged,B0b,2,0.0031,Economically disadvantaged,0.0443,Economically disadvantaged
+student_disability_status,T0,2,0.0813,Identified as having disability,-0.0385,Identified as having disability
+student_disability_status,T1,2,0.09,Identified as having disability,-0.1041,Identified as having disability
+student_disability_status,T1b,2,0.0665,Identified as having disability,-0.0881,Identified as having disability
+student_disability_status,B0a,2,0.0853,Identified as having disability,0.1013,Identified as having disability
+student_disability_status,B0b,2,0.0681,Identified as having disability,0.0493,Not identified as having disability
+gender,T0,2,0.003,F,0.015,F
+gender,T1,2,0.0077,M,-0.0589,M
+gender,T1b,2,0.0055,M,-0.0334,M
+gender,B0a,2,0.0048,F,0.0535,F
+gender,B0b,2,0.0078,F,0.0543,F
+race_ethnicity,T0,5,0.1723,Two or more races/Other,-0.0331,Two or more races/Other
+race_ethnicity,T1,5,0.177,Two or more races/Other,-0.081,Two or more races/Other
+race_ethnicity,T1b,5,0.1749,Two or more races/Other,-0.0673,Asian/Pacific Islander
+race_ethnicity,B0a,5,0.1878,Two or more races/Other,0.0904,Black/African American
+race_ethnicity,B0b,5,0.1401,Two or more races/Other,0.0921,Black/African American
+grade_level,T0,3,0.1781,6,-0.4248,6
+grade_level,T1,3,0.1774,6,-0.4134,6
+grade_level,T1b,3,0.1932,6,-0.4319,6
+grade_level,B0a,3,0.3109,6,0.3087,8
+grade_level,B0b,3,0.1969,6,0.2532,8
