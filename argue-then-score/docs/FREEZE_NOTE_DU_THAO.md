@@ -1,6 +1,6 @@
 # Dự thảo đóng băng cấu hình Private Test (notebook 11)
 
-Trạng thái: **ĐÃ CHỐT ngày 05/12/2026 và ĐÃ CHẠY ngày 06/12/2026** (notebook 11, một lần; mã băm cấu hình `111f441d8ac75763`). Do Phan Xuân Dương **tự chốt**; thầy Nguyễn Quang Phúc và bạn Nguyễn Đức Vinh **chưa được hỏi ý kiến**, nên mục "đồng ý danh sách" bên dưới vẫn để trống và cần xử lý trước khi công bố.
+Trạng thái: **ĐÃ CHỐT ngày 05/12/2026 và ĐÃ CHẠY ngày 06/12/2026** (notebook 11, một lần; mã băm cấu hình `111f441d8ac75763`). Do Phan Xuân Dương chốt trước khi chạy; bạn Nguyễn Đức Vinh đã xác nhận sau đó (06/12/2026, sau khi chạy); thầy Nguyễn Quang Phúc **chưa được hỏi ý kiến**, nên mục "thầy Phúc (và Vinh) đồng ý" bên dưới vẫn để trống và cần xử lý trước khi công bố.
 
 ## 1. Quy tắc chọn (viết trước khi xem bất kỳ kết quả Private Test nào)
 

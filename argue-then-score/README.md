@@ -189,7 +189,7 @@ Khoảng tin cậy: bootstrap phân tầng theo đề, tập chung 2.254 bài, c
 
 Mọi khoảng tin cậy chỉ phản ánh việc chọn bài, không phản ánh phương sai huấn luyện; 3 seed cho SFT và GRPO, 1 seed cho DeBERTa; đối chứng SFT tiếp tục chỉ có seed 42.
 
-**Private Test (5.164 bài; notebook 11, chạy đúng một lần ngày 06/12/2026; `results/reports/report_11_private_test.json`, `results/predictions_test/`).** Cấu hình được đóng băng ngày 05/12/2026 trước khi xem bất kỳ điểm Private Test nào (mã băm `111f441d8ac75763`, `docs/FREEZE_NOTE_DU_THAO.md`): mọi hệ thuộc RQ1-RQ3 và mọi mốc có adapter, mọi seed, không loại hệ nào theo điểm, cấu hình giữ như Validation (fp16, greedy, ngưỡng prompt 1.500 token). Kaggle, Tesla T4. **Cấu hình do Dương tự chốt, chưa hỏi ý kiến thầy Phúc và Vinh** (mục 9). QWK trên các bài có điểm hợp lệ của từng hệ:
+**Private Test (5.164 bài; notebook 11, chạy đúng một lần ngày 06/12/2026; `results/reports/report_11_private_test.json`, `results/predictions_test/`).** Cấu hình được đóng băng ngày 05/12/2026 trước khi xem bất kỳ điểm Private Test nào (mã băm `111f441d8ac75763`, `docs/FREEZE_NOTE_DU_THAO.md`): mọi hệ thuộc RQ1-RQ3 và mọi mốc có adapter, mọi seed, không loại hệ nào theo điểm, cấu hình giữ như Validation (fp16, greedy, ngưỡng prompt 1.500 token). Kaggle, Tesla T4. **Cấu hình do Dương chốt trước khi chạy; Vinh đã xác nhận sau đó (06/12/2026), thầy Phúc chưa** (mục 9). QWK trên các bài có điểm hợp lệ của từng hệ:
 
 | Hệ | QWK trung bình ± sd giữa seed | seed 42 | seed 43 | seed 44 | số bài hợp lệ tối thiểu |
 |---|---|---|---|---|---|
@@ -301,7 +301,7 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 - [ ] **Mốc B0a/B0b:** bản ở đây tự cài đặt; cần đối chiếu với B0a/B0b của Vinh để dùng chung một bộ số.
 - [ ] **Mô hình nền chung** nếu muốn so cùng họ và cùng cỡ.
 - [ ] **Giấy phép dữ liệu:** README ASAP 2.0 ghi CC BY 4.0; một số nguồn ghi PERSUADE 2.0 là phi thương mại (`UNVERIFIED`); kiểm tra trước khi công bố.
-- [ ] **Duyệt việc đóng băng.** Private Test đã chạy đúng một lần theo cấu hình Dương tự chốt ngày 05/12/2026 (`docs/FREEZE_NOTE_DU_THAO.md`), **chưa hỏi ý kiến thầy Phúc và Vinh**; cần hai bên xác nhận hoặc ghi rõ điều này trong bài báo trước khi công bố.
+- [ ] **Duyệt việc đóng băng (Vinh đã chốt, còn thầy Phúc).** Private Test đã chạy đúng một lần theo cấu hình Dương tự chốt ngày 05/12/2026 (`docs/FREEZE_NOTE_DU_THAO.md`), Vinh đã xác nhận việc đóng băng (06/12/2026, sau khi chạy); **chưa hỏi ý kiến thầy Phúc**; cần thầy xác nhận hoặc ghi rõ điều này trong bài báo trước khi công bố.
 
 ## 10. Việc tiếp theo (`PROPOSED`)
 
