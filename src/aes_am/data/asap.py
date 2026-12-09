@@ -102,7 +102,7 @@ def _prepare_asap_df(
     if na_mask.any():
         assignments = assignments.where(
             ~na_mask,
-            out["prompt_name"].map(lambda p: source_texts[p].assignment),
+            out["prompt_name"].map(lambda p: source_texts[str(p)].assignment),
         )
     out["assignment"] = assignments
 
