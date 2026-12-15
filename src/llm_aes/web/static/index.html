@@ -164,21 +164,8 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
   <div class="grid">
     <div>
       <div class="card">
-        <h3>1 · Choose a task</h3>
-        <div class="row" id="types">
-          <button class="chip on" data-t="argumentative">Argumentative</button>
-          <button class="chip" data-t="opinion">Opinion</button>
-          <button class="chip" data-t="narrative">Narrative</button>
-          <button class="chip" data-t="independent">Independent (TOEFL-style)</button>
-        </div>
-        <div class="row" style="margin:14px 0 8px;justify-content:space-between"><h3 style="margin:0">Prompt</h3>
-          <div class="row"><button class="btn ghost small" id="btnRandom">🎲 Random prompt</button></div></div>
-        <textarea id="prompt" placeholder="Paste or type your essay prompt here..."></textarea>
-      </div>
-
-      <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:10px">
-          <h3 style="margin:0">2 · Write your essay</h3>
+          <h3 style="margin:0">Write or paste your essay</h3>
           <div class="row">
             <span class="timer" id="timer">00:00:00</span>
             <button class="btn ghost small" id="btnTimer">▶ Start</button>
@@ -345,15 +332,9 @@ $$('.tab').forEach(b => b.onclick = () => {
 $('#legend').innerHTML = Object.keys(LAB).map(l=>`<span class="lg" style="background:${col(l)}">${LAB[l][0]}</span>`).join('');
 
 /* ---------- practice ---------- */
-let type='argumentative', target=300;
-async function randomPrompt(){
-  const r = await (await fetch(`/api/prompt?type=${type}&exclude=${encodeURIComponent($('#prompt').value)}`)).json();
-  $('#prompt').value = r.prompt; setTarget(r.target);
-}
+let target=300;
 function setTarget(n){ target=n; $$('#targets .chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===n)); updateStats(); }
-$$('#types .chip').forEach(c=>c.onclick=()=>{ type=c.dataset.t; $$('#types .chip').forEach(x=>x.classList.toggle('on',x===c)); randomPrompt(); });
 $$('#targets .chip').forEach(c=>c.onclick=()=>setTarget(+c.dataset.n));
-$('#btnRandom').onclick = randomPrompt;
 function updateStats(){
   const t=$('#essay').value, w=words(t);
   $('#stWords').textContent=w; $('#stChars').textContent=t.length;
@@ -486,9 +467,9 @@ function saveHistory(r, kind, promptText){
   store.set('hist',h.slice(-100));
 }
 $('#btnSubmit').onclick=async()=>{
-  const text=$('#essay').value, b=$('#btnSubmit'); b.disabled=true; $('#subMsg').textContent='Analyzing... (CPU mode can take a few minutes)';
+  const text=$('#essay').value, b=$('#btnSubmit'); b.disabled=true; $('#subMsg').textContent='Analyzing with LLM...';
   const r=await score(text,target); b.disabled=false; $('#subMsg').textContent='';
-  renderResult($('#result'),r,text); if(!r.error){ saveHistory(r,type,$('#prompt').value); clearInterval(tInt);tInt=null;$('#btnTimer').textContent='▶ Start'; $('#result').scrollIntoView({behavior:'smooth'}); }
+  renderResult($('#result'),r,text); if(!r.error){ saveHistory(r,'essay',text.trim()); clearInterval(tInt);tInt=null;$('#btnTimer').textContent='▶ Start'; $('#result').scrollIntoView({behavior:'smooth'}); }
 };
 
 /* ---------- mock exam ---------- */
@@ -578,7 +559,7 @@ $('#dSend').onclick=async()=>{
 };
 
 /* ---------- init ---------- */
-$('#essay').value=store.get('draft',''); randomPrompt(); updateStats();
+$('#essay').value=store.get('draft',''); updateStats();
 
 /* ---------- LLM Settings modal & Live Status Pill ---------- */
 async function refreshEnginePill(){
