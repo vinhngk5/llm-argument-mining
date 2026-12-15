@@ -1,4 +1,4 @@
-"""ArguScore web demo - FastAPI backend.   Run:  python -m uvicorn app:app --port 8000   (from the web_demo folder)"""
+"""ArguScore web demo - FastAPI backend.   Run:  python -m uvicorn app:app --port 8765   (from this folder; CUDA GPU required)"""
 import io
 import json
 import random
@@ -48,6 +48,8 @@ TARGETS = {"argumentative": 300, "opinion": 200, "narrative": 250, "independent"
 class ScoreIn(BaseModel):
     text: str
     target: int = 0
+    lang: str = "en"
+    compare: bool = False   # also run the untuned base model on the same essay
 
 
 class PostIn(BaseModel):
@@ -57,18 +59,12 @@ class PostIn(BaseModel):
 
 @app.on_event("startup")
 def _preload():
-    scorer.get_engine()  # load the model once at startup instead of on the first request
+    scorer.get_engine()  # load the model at startup; raises (server does not start) without adapter or CUDA GPU
 
 
 @app.get("/")
 def index():
     return FileResponse(ROOT / "static" / "index.html")
-
-
-@app.get("/api/info")
-def info():
-    eng = scorer.get_engine()
-    return {"engine": eng.name, "real_model": not isinstance(eng, scorer.MockEngine)}
 
 
 @app.get("/api/prompt")
@@ -87,7 +83,7 @@ def exam():
 def score(body: ScoreIn):
     if len(body.text) > 20000:
         raise HTTPException(413, "Essay too long (max 20,000 characters).")
-    return scorer.analyze(body.text, body.target)
+    return scorer.analyze(body.text, body.target, "vi" if body.lang == "vi" else "en", body.compare)
 
 
 _ocr = None
@@ -105,10 +101,20 @@ async def ocr(file: UploadFile = File(...)):
         img = Image.open(io.BytesIO(data)).convert("RGB")
     except Exception:
         raise HTTPException(400, "Could not read this image.")
+    try:  # best option for handwriting: EasyOCR finds the lines, TrOCR reads them (see ocr_hw.py)
+        import ocr_hw
+        if ocr_hw.available():
+            from starlette.concurrency import run_in_threadpool
+            text = await run_in_threadpool(ocr_hw.read_handwriting, img)
+            if text.strip():
+                return {"text": text, "engine": "trocr-handwritten"}
+    except Exception as e:  # fall back to plain OCR below
+        print("TrOCR failed, falling back:", repr(e))
     try:
         if _ocr is None:
             import easyocr
-            _ocr = easyocr.Reader(["en"], gpu=False)
+            import torch
+            _ocr = easyocr.Reader(["en"], gpu=torch.cuda.is_available())
         import numpy as np
         lines = _ocr.readtext(np.array(img), detail=0, paragraph=True)
         return {"text": "\n".join(lines), "engine": "easyocr"}

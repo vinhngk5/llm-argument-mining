@@ -9,7 +9,7 @@ adapter/
   adapter_model.safetensors
 ```
 
-The app detects this folder automatically. With the adapter present, the server uses the real model
-(Qwen2.5-3B-Instruct + LoRA T1b, seed 43). Without it, the server runs the heuristic demo engine.
+The app loads Qwen2.5-3B-Instruct (4-bit) with this adapter (LoRA T1b, seed 43). Without the adapter the server
+does not start: there is no demo or rule-based engine.
 
-Use another folder with `ARGUE_ADAPTER=/path/to/adapter`; force the demo engine with `ARGUE_MOCK=1`.
+To use another folder, set `ARGUE_ADAPTER=/path/to/adapter`.

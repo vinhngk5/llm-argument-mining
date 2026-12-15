@@ -1,6 +1,15 @@
-# Demo mode (no GPU, no model): the web UI with the heuristic engine
+# ArguScore runs only with the real model on a CUDA GPU (Qwen2.5-3B-Instruct 4-bit + LoRA T1b).
+# Install a CUDA build of torch first if your machine does not have one (Colab already does).
 fastapi>=0.110
 uvicorn>=0.29
 python-multipart>=0.0.9
 pillow>=10.0
 numpy>=1.26
+torch>=2.2
+transformers>=4.44
+peft>=0.12
+accelerate>=0.30
+bitsandbytes>=0.43
+# optional: "Upload handwritten photo" (TrOCR reads the lines that EasyOCR finds; set TROCR_DIR, see README)
+# easyocr
+# opencv-python-headless

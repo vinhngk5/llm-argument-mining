@@ -53,16 +53,12 @@ textarea:focus,input:focus{outline:2px solid var(--brand);border-color:transpare
 .score-ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;flex:none;background:conic-gradient(var(--brand) calc(var(--p)*1%),#e8ebf8 0)}
 .score-ring div{width:118px;height:118px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center}
 .score-ring b{font-size:44px;line-height:1} .score-ring span{font-size:12px;color:var(--muted);display:block;margin-top:-18px}
-.rub{display:grid;grid-template-columns:130px 1fr 34px;gap:10px;align-items:center;margin:9px 0;font-size:14px;font-weight:600}
 .legend{display:flex;gap:8px;flex-wrap:wrap}
 .lg{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;color:#fff}
 .map{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .node{color:#fff;font-size:12px;font-weight:700;padding:5px 9px;border-radius:8px;cursor:default}
 .essay-view{white-space:pre-wrap;font-size:16px;line-height:2;padding:14px;background:#fbfcff;border:1.5px solid var(--line);border-radius:12px}
 .seg{padding:2px 3px;border-radius:5px;border-bottom:3px solid}
-.err{background:#ffe4ea;border-bottom:2px wavy var(--bad);cursor:help}
-.err.style{background:#fff4d6;border-bottom-color:var(--warn)}
-.err.spelling{background:#e0f2fe;border-bottom-color:#0284c7}
 ul.tips{margin:0;padding-left:20px} ul.tips li{margin:6px 0}
 .flag{background:#fff7e0;border:1.5px solid #fbbf24;color:#92400e;padding:8px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
 .note{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
@@ -77,7 +73,7 @@ details.sk summary{padding:12px 16px;font-weight:700;cursor:pointer;display:flex
 .empty{text-align:center;color:var(--muted);padding:26px 0}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:12px;z-index:50;box-shadow:var(--shadow)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 40px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}.rub{grid-template-columns:100px 1fr 30px}}
+@media(max-width:900px){.grid{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}}
 .steps{display:flex;gap:10px;align-items:center;margin:0 0 14px;font-weight:700;font-size:14px}
 .stp{padding:6px 14px;border-radius:99px;background:#e8ebf8;color:var(--muted)} .stp.on{background:var(--brand);color:#fff}
 .arrow{color:var(--muted)} .fade{animation:fadein .6s ease}
@@ -86,12 +82,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 40px}
 ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .no{color:var(--bad);font-weight:800}
 .why{margin-top:14px;background:var(--brand-soft);padding:10px 14px;border-radius:12px;font-size:14px}
 .pchart{display:flex;gap:10px;height:130px;align-items:flex-end}
+.pchart.sm{height:96px;gap:6px} .pchart.sm .pcol{width:34px}
+.cmp td,.cmp th{padding:6px 10px;text-align:left;border-bottom:1px solid #eceffa;vertical-align:top} .cmp{border-collapse:collapse;width:100%;font-size:14px} .cmp td:first-child{white-space:nowrap;width:1%} .cmp .lgs{display:flex;flex-wrap:wrap;gap:4px}
 .pcol{display:flex;flex-direction:column;align-items:center;gap:2px;width:44px;height:100%;justify-content:flex-end;font-size:12px}
 .pbar{flex:1;width:100%;background:#eceffa;border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}
 .pbar i{display:block;width:100%;background:#a5b4fc;transition:height .6s} .pbar i.top{background:var(--brand)}
 .conf{display:inline-block;font-weight:800;padding:4px 12px;border-radius:99px;color:#fff}
 .conf.high{background:var(--ok)} .conf.medium{background:var(--warn)} .conf.low{background:var(--bad)}
-.fair-notice{border:2px solid #fbbf24;background:#fffaf0}
 </style>
 </head>
 <body>
@@ -122,6 +119,7 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
     <button class="tab" data-v="exam">Mock Exam<span class="badge">NEW</span></button>
     <button class="tab" data-v="progress">My Progress</button>
     <button class="tab" data-v="discuss">Discussion</button>
+    <button class="tab" data-v="settings">Settings</button>
   </nav>
 </div></header>
 
@@ -133,8 +131,8 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
     <svg><use href="#mascot"/></svg>
     <div>
       <h1>Score your essay. See the argument behind it.</h1>
-      <p>ArguScore first reads the structure of your argument, then gives a score from 1 to 6, rubric feedback, and highlighted fixes.</p>
-      <div class="pills"><span class="pill">Argument map</span><span class="pill">Rubric scores</span><span class="pill">Inline error highlighting</span><span class="pill">Photo upload (OCR)</span></div>
+      <p>ArguScore first reads the structure of your argument, then gives a score from 1 to 6 with the probability of every score. Everything comes from the fine-tuned model running on a GPU.</p>
+      <div class="pills"><span class="pill">Argument map</span><span class="pill">Score probabilities</span><span class="pill">Sentence-by-sentence labels</span><span class="pill">Photo upload (OCR)</span></div>
     </div>
   </div>
 
@@ -168,7 +166,7 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
             <input type="file" id="photo" accept="image/*" class="hidden">
             <button class="btn ghost" id="btnPhoto">📷 Upload handwritten photo</button>
           </div>
-          <div class="row"><span class="muted" id="subMsg"></span><button class="btn" id="btnSubmit">Submit for scoring</button></div>
+          <div class="row"><label class="muted" style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cmpBase"><span>Compare with the base model (Qwen2.5-3B, no fine-tuning)</span></label><span class="muted" id="subMsg"></span><button class="btn" id="btnSubmit">Submit for scoring</button></div>
         </div>
       </div>
 
@@ -209,8 +207,8 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
     <ul class="tips">
       <li>Use the task tabs to move between questions.</li>
       <li>Type directly into the editor or upload a photo of your handwriting.</li>
-      <li>The countdown starts when you press <b>Ready &amp; Start</b>.</li>
-      <li>Press <b>Submit exam</b> when you finish, or it auto-submits at 00:00.</li>
+      <li data-h>The countdown starts when you press <b>Ready &amp; Start</b>.</li>
+      <li data-h>Press <b>Submit exam</b> when you finish, or it auto-submits at 00:00.</li>
     </ul>
     <p class="muted">A calm mind. A clear plan. Good luck!</p>
     <button class="btn teal" id="btnExamStart">Ready &amp; Start</button>
@@ -255,6 +253,21 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
   </div>
 </section>
 
+<!-- ========================= SETTINGS ========================= -->
+<section id="v-settings" class="hidden" style="padding-top:22px">
+  <div class="card" style="max-width:640px;margin:0 auto 40px">
+    <h3>Settings</h3>
+    <h3 style="margin-top:6px">Language</h3>
+    <div class="row" id="langs">
+      <button class="chip" data-l="en">English</button>
+      <button class="chip" data-l="vi">Tiếng Việt</button>
+    </div>
+    <p class="muted" style="margin-top:12px">The interface and the scorer's feedback use this language. Your essay should still be written in English.</p>
+    <p class="muted">Prompts stay in English because the model scores English essays.</p>
+    <p class="muted" style="margin-bottom:0">Your choice is saved on this device.</p>
+  </div>
+</section>
+
 </main>
 <footer>ArguScore is a study aid, not a replacement for a teacher. Scores are model estimates and may be less reliable for English-language learners.</footer>
 
@@ -264,10 +277,96 @@ const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','
 const LAB = {Lead:['Lead','--LD'],Position:['Position','--PO'],Claim:['Claim','--CL'],Counterclaim:['Counterclaim','--CC'],
   Rebuttal:['Rebuttal','--RB'],Evidence:['Evidence','--EV'],'Concluding Statement':['Conclusion','--CS'],None:['Other','--NO']};
 const col = l => `var(${LAB[l][1]})`;
-const toast = m => { const t = document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); };
+const toast = (m, ms=2600) => { const t = document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),ms); return t; };
 const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
 const fmt = s => [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
 const words = t => (t.trim().match(/\S+/g)||[]).length;
+
+
+/* ---------- i18n ---------- */
+const VI = {
+ "Practice":"Luyện viết","Mock Exam":"Thi thử","NEW":"MỚI","My Progress":"Tiến độ của tôi","Discussion":"Thảo luận","Settings":"Cài đặt","Language":"Ngôn ngữ",
+ "Score your essay. See the argument behind it.":"Chấm bài luận của bạn. Xem lập luận phía sau điểm số.",
+ "ArguScore first reads the structure of your argument, then gives a score from 1 to 6 with the probability of every score. Everything comes from the fine-tuned model running on a GPU.":"ArguScore đọc cấu trúc lập luận của bài trước, rồi cho điểm từ 1 đến 6 kèm xác suất của từng mức điểm. Mọi kết quả đều do mô hình đã tinh chỉnh chạy trên GPU đưa ra.",
+ "Argument map":"Sơ đồ lập luận","Score probabilities":"Xác suất từng mức điểm","Sentence-by-sentence labels":"Nhãn cho từng câu","Photo upload (OCR)":"Tải ảnh bài viết (OCR)",
+ "1 · Choose a task":"1 · Chọn dạng bài","Argumentative":"Nghị luận","Opinion":"Nêu quan điểm","Narrative":"Tự sự","Independent (TOEFL-style)":"Độc lập (kiểu TOEFL)","Independent":"Độc lập",
+ "Prompt":"Đề bài","🎲 Random prompt":"🎲 Đề ngẫu nhiên","Paste or type your essay prompt here...":"Dán hoặc nhập đề bài tại đây...",
+ "2 · Write your essay":"2 · Viết bài luận","▶ Start":"▶ Bắt đầu","⏸ Pause":"⏸ Tạm dừng","▶ Resume":"▶ Tiếp tục","Reset":"Đặt lại",
+ "Present your argument here: state a position, support it with evidence, address a counterclaim, and conclude...":"Trình bày lập luận tại đây: nêu quan điểm, dẫn bằng chứng, xét một phản luận điểm và kết luận...",
+ "📷 Upload handwritten photo":"📷 Tải ảnh bài viết tay","Submit for scoring":"Nộp bài để chấm",
+ "Essay stats":"Thống kê bài viết","Words":"Số từ","Characters":"Số ký tự","Sentences":"Số câu","Target length":"Độ dài mục tiêu","{0} / {1} words":"{0} / {1} từ",
+ "Argument components":"Thành phần lập luận","After scoring, every sentence is colored by its role in your argument.":"Sau khi chấm, mỗi câu được tô màu theo vai trò trong lập luận.",
+ "Lead":"Dẫn nhập","Position":"Quan điểm","Claim":"Luận điểm","Counterclaim":"Phản luận điểm","Rebuttal":"Phản bác","Evidence":"Bằng chứng","Conclusion":"Kết luận","Other":"Khác",
+ "🏆 Mock Writing Exam":"🏆 Thi thử viết","Format":"Cấu trúc","3 tasks (Argumentative, Opinion, Independent)":"3 bài (Nghị luận, Nêu quan điểm, Độc lập)","Time":"Thời gian","60 minutes":"60 phút","Total score":"Tổng điểm","18 points (3 × 6)":"18 điểm (3 × 6)",
+ "How it works":"Cách thực hiện","Use the task tabs to move between questions.":"Dùng các thẻ bài để chuyển giữa các câu hỏi.","Type directly into the editor or upload a photo of your handwriting.":"Gõ trực tiếp vào khung soạn thảo hoặc tải ảnh chữ viết tay.",
+ "A calm mind. A clear plan. Good luck!":"Tâm trí bình tĩnh. Kế hoạch rõ ràng. Chúc bạn may mắn!","Ready & Start":"Sẵn sàng & Bắt đầu","Submit exam":"Nộp bài thi",
+ "Task {0}":"Bài {0}","Task {0} · {1} · about {2} words":"Bài {0} · {1} · khoảng {2} từ","Task {0} · {1}":"Bài {0} · {1}","Write your answer here...":"Viết câu trả lời tại đây...","{0} words":"{0} từ","📷 Upload photo":"📷 Tải ảnh",
+ "Scoring...":"Đang chấm...","No answer submitted (0 / 6).":"Chưa nộp bài (0 / 6).","Exam total":"Tổng điểm bài thi","Take another exam":"Làm bài thi khác",
+ "Score history":"Lịch sử điểm","Skill progress":"Tiến độ kỹ năng","Expand all":"Mở tất cả","Collapse all":"Thu gọn tất cả","Summary":"Tổng quan","Recent essays":"Bài gần đây","Clear history":"Xóa lịch sử",
+ "No essays yet. Score your first essay in Practice.":"Chưa có bài nào. Hãy chấm bài đầu tiên ở mục Luyện viết.","Essays scored":"Số bài đã chấm","Average score":"Điểm trung bình","Best score":"Điểm cao nhất",
+ "Content":"Nội dung","Organization":"Bố cục","Argument strength":"Sức mạnh lập luận","Argument":"Lập luận",
+ "Structure":"Cấu trúc","States a clear position":"Nêu quan điểm rõ ràng","Opens with a lead / hook":"Mở bài có câu dẫn","Ends with a conclusion":"Kết bài có kết luận",
+ "Reasoning":"Lập luận","Makes claims":"Đưa ra luận điểm","Backs claims with 2+ pieces of evidence":"Dẫn từ 2 bằng chứng trở lên cho luận điểm","Addresses a counterclaim":"Xét một phản luận điểm","Rebuts the opposing view":"Phản bác quan điểm đối lập",
+ "Score":"Điểm","Overall score 4 or higher":"Điểm tổng từ 4 trở lên",
+ "{0}/{1} mastered":"{0}/{1} đã thành thạo","A skill counts as mastered when it appears in at least 60% of your last 5 essays.":"Một kỹ năng được tính là thành thạo khi xuất hiện trong ít nhất 60% của 5 bài gần nhất.",
+ "Delete all saved history on this device?":"Xóa toàn bộ lịch sử đã lưu trên thiết bị này?",
+ "Discussion board":"Bảng thảo luận","Your name (optional)":"Tên của bạn (không bắt buộc)","Ask about your feedback, share a tip, or suggest a prompt...":"Hỏi về nhận xét, chia sẻ mẹo hoặc đề xuất đề bài...","Post":"Đăng",
+ "English":"English",
+ "The interface and the scorer's feedback use this language. Your essay should still be written in English.":"Giao diện và nhận xét của hệ thống dùng ngôn ngữ này. Bài luận của bạn vẫn nên viết bằng tiếng Anh.",
+ "Prompts stay in English because the model scores English essays.":"Đề bài luôn bằng tiếng Anh vì mô hình chấm bài luận tiếng Anh.","Your choice is saved on this device.":"Lựa chọn của bạn được lưu trên thiết bị này.",
+ "ArguScore is a study aid, not a replacement for a teacher. Scores are model estimates and may be less reliable for English-language learners.":"ArguScore là công cụ hỗ trợ học tập, không thay thế giáo viên. Điểm là ước lượng của mô hình và có thể kém tin cậy hơn với người học tiếng Anh.",
+ "ArguScore is a study aid, not a replacement for a teacher.":"ArguScore là công cụ hỗ trợ học tập, không thay thế giáo viên.",
+ "ArguScore - Essay Scoring with Argument Analysis":"ArguScore - Chấm bài luận kèm phân tích lập luận",
+ "⚠ Low confidence: the model output was incomplete or its probability was spread over several scores, so treat this score with extra caution.":"⚠ Độ tin cậy thấp: đầu ra của mô hình chưa đầy đủ hoặc xác suất phân tán trên nhiều mức điểm, nên hãy xem điểm này một cách thận trọng.",
+ "① Argument analysis":"① Phân tích lập luận","② Score & explanation":"② Điểm & giải thích","Step 1 · Argument analysis":"Bước 1 · Phân tích lập luận","What is present":"Đã có","What is missing":"Còn thiếu",
+ "Nothing detected.":"Không phát hiện gì.","All key components found.":"Đã đủ các thành phần chính.","(sentence {0})":"(câu {0})","(sentences {0})":"(câu {0})",
+ "Step 2 · Score":"Bước 2 · Điểm","out of 6":"trên 6","{0} words · engine: {1}":"{0} từ · bộ máy: {1}","Why this score?":"Vì sao có điểm này?","The score, the sentence labels and the probabilities all come from the model. No part of this page is scored by hand-written rules.":"Điểm, nhãn từng câu và xác suất đều do mô hình đưa ra. Không phần nào trên trang này được chấm bằng luật viết tay.","{0} sentences":"{0} câu",
+ "How sure is the model?":"Mô hình chắc chắn đến đâu?","High":"Cao","Medium":"Trung bình","Low":"Thấp","{0} confidence":"Độ tin cậy {0}",
+ "P(score = {0}) = {1}%. {2}% of the probability lies within ±1 point. Expected score: {3}.":"P(điểm = {0}) = {1}%. {2}% xác suất nằm trong khoảng ±1 điểm. Điểm kỳ vọng: {3}.",
+ "Fairness note":"Lưu ý về công bằng",
+ "Your essay, annotated":"Bài luận kèm chú thích","Hover over a sentence to see its label.":"Rê chuột vào một câu để xem nhãn của câu đó.","How to improve":"Cách cải thiện",
+ "This page was opened as a file. Start the server and open http://localhost:8765 instead (see README).":"Trang này đang được mở dưới dạng tệp. Hãy khởi động máy chủ và mở http://localhost:8765 (xem README).",
+ "Server error":"Lỗi máy chủ","Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765":"Không kết nối được máy chủ chấm bài. Máy chủ đã chạy chưa? Khởi động bằng: python -m uvicorn app:app --port 8765",
+ "Analyzing on the GPU... (about 5-20 seconds)":"Đang phân tích trên GPU... (khoảng 5-20 giây)","Reading handwriting... Please keep this page open.":"Đang đọc chữ viết tay... Vui lòng giữ trang này mở.","Still reading the previous photo. Please wait.":"Đang đọc ảnh trước đó. Vui lòng chờ.","OCR failed":"Đọc ảnh thất bại",
+ "Text added from photo - please proofread it.":"Đã thêm văn bản từ ảnh - hãy đọc lại để sửa lỗi.",
+ "Essay too long (max 20,000 characters).":"Bài quá dài (tối đa 20.000 ký tự).","Image larger than 10 MB.":"Ảnh lớn hơn 10 MB.","Could not read this image.":"Không đọc được ảnh này.",
+ "OCR is not installed on the server. Run: pip install easyocr":"Máy chủ chưa cài OCR. Hãy chạy: pip install easyocr","Message is empty.":"Tin nhắn trống.",
+ "Compare with the base model (Qwen2.5-3B, no fine-tuning)":"So sánh với mô hình gốc (Qwen2.5-3B, chưa fine-tune)",
+ "Analyzing on the GPU with both models... (about 10-40 seconds)":"Đang phân tích trên GPU bằng cả hai mô hình... (khoảng 10-40 giây)",
+ "Compared with the base model":"So sánh với mô hình gốc",
+ "Same essay, same prompt, same 4-bit weights. The base model is Qwen2.5-3B-Instruct with the LoRA adapter switched off, so the difference comes from fine-tuning.":"Cùng bài, cùng prompt, cùng trọng số 4-bit. Mô hình gốc là Qwen2.5-3B-Instruct khi tắt adapter LoRA, nên khác biệt giữa hai cột đến từ việc fine-tune.",
+ "Fine-tuned (T1b)":"Đã fine-tune (T1b)","Base model (no LoRA)":"Mô hình gốc (không LoRA)","Probabilities":"Xác suất","Confidence":"Độ tin cậy","Output":"Đầu ra","Labels":"Nhãn",
+ "No valid labels (status: {0})":"Không có nhãn hợp lệ (trạng thái: {0})",
+ "The two models give the same label to {0}% of the sentences.":"Hai mô hình gán cùng nhãn cho {0}% số câu.",
+ "The base model did not return valid JSON labels, so its score is read from the probability of each digit after {\"score\": .":"Mô hình gốc không trả về nhãn JSON hợp lệ, nên điểm của nó được đọc từ xác suất của từng chữ số sau {\"score\": ."
+};
+const VIH = {
+ "The countdown starts when you press <b>Ready &amp; Start</b>.":"Đồng hồ đếm ngược bắt đầu khi bạn bấm <b>Sẵn sàng &amp; Bắt đầu</b>.",
+ "Press <b>Submit exam</b> when you finish, or it auto-submits at 00:00.":"Bấm <b>Nộp bài thi</b> khi xong, hoặc hệ thống tự nộp lúc 00:00."
+};
+let LANG = store.get('lang','en'); if(LANG!=='vi') LANG='en';
+const tr = (s,...a) => { let r = (LANG==='vi' && VI[s]) || s; a.forEach((v,i)=>{ r=r.split('{'+i+'}').join(v); }); return r; };
+const TYPE_EN = {argumentative:'Argumentative',opinion:'Opinion',narrative:'Narrative',independent:'Independent'};
+const LABEN = {Lead:'Lead',Position:'Position',Claim:'Claim',Counterclaim:'Counterclaim',Rebuttal:'Rebuttal',Evidence:'Evidence','Concluding Statement':'Conclusion',None:'Other'};
+const lab = l => tr(LABEN[l]);
+function applyLang(){
+  document.documentElement.lang = LANG;
+  document.title = tr('ArguScore - Essay Scoring with Argument Analysis');
+  $$('[data-h]').forEach(el=>{ if(el.dataset.en===undefined) el.dataset.en=el.innerHTML; el.innerHTML = (LANG==='vi' && VIH[el.dataset.en]) || el.dataset.en; });
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||['SCRIPT','STYLE','TEXTAREA'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+    if(p.closest('[data-h],#result,#examTasks,#examResult,#examTabs,#posts,#recent,#skills,#chart,#sumBox,.essay-view')) return NodeFilter.FILTER_REJECT;
+    return n.data.trim()?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+  const nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+  nodes.forEach(n=>{ if(n.__en===undefined) n.__en=n.data.trim(); const v=(LANG==='vi' && VI[n.__en]) || n.__en;
+    n.data = n.data.replace(n.data.trim(), v); });
+  $$('[placeholder]').forEach(el=>{ if(el.dataset.enph===undefined) el.dataset.enph=el.placeholder; el.placeholder=(LANG==='vi' && VI[el.dataset.enph]) || el.dataset.enph; });
+  $$('#langs .chip').forEach(c=>c.classList.toggle('on',c.dataset.l===LANG));
+  $('#legend').innerHTML = Object.keys(LABEN).map(l=>`<span class="lg" style="background:${col(l)}">${lab(l)}</span>`).join('');
+  setTimerBtn(); updateStats();
+  if(!$('#v-progress').classList.contains('hidden')) renderProgress();
+  if(!$('#v-discuss').classList.contains('hidden')) loadPosts();
+}
 
 /* ---------- navigation ---------- */
 $$('.tab').forEach(b => b.onclick = () => {
@@ -276,7 +375,7 @@ $$('.tab').forEach(b => b.onclick = () => {
   if (b.dataset.v==='progress') renderProgress();
   if (b.dataset.v==='discuss') loadPosts();
 });
-$('#legend').innerHTML = Object.keys(LAB).map(l=>`<span class="lg" style="background:${col(l)}">${LAB[l][0]}</span>`).join('');
+$$('#langs .chip').forEach(c=>c.onclick=()=>{ LANG=c.dataset.l; store.set('lang',LANG); applyLang(); toast(LANG==='vi'?'Đã chuyển sang tiếng Việt':'Language set to English'); });
 
 /* ---------- practice ---------- */
 let type='argumentative', target=300;
@@ -292,118 +391,134 @@ function updateStats(){
   const t=$('#essay').value, w=words(t);
   $('#stWords').textContent=w; $('#stChars').textContent=t.length;
   $('#stSents').textContent=(t.match(/[^.!?]+[.!?]+/g)||[]).length;
-  $('#tgBar').style.width=Math.min(100,w/target*100)+'%'; $('#tgTxt').textContent=`${w} / ${target} words`;
+  $('#tgBar').style.width=Math.min(100,w/target*100)+'%'; $('#tgTxt').textContent=tr('{0} / {1} words',w,target);
 }
 $('#essay').addEventListener('input',()=>{updateStats(); store.set('draft',$('#essay').value);});
 
 /* timer (count-up) */
 let tSec=0, tInt=null;
 function tick(){ tSec++; const el=$('#timer'); el.textContent=fmt(tSec); el.classList.toggle('late', tSec>45*60); }
-$('#btnTimer').onclick=()=>{ if(tInt){clearInterval(tInt);tInt=null;$('#btnTimer').textContent='▶ Resume';} else {tInt=setInterval(tick,1000);$('#btnTimer').textContent='⏸ Pause';} };
-$('#btnReset').onclick=()=>{ clearInterval(tInt);tInt=null;tSec=0;$('#timer').textContent='00:00:00';$('#timer').classList.remove('late');$('#btnTimer').textContent='▶ Start'; };
+let tState='start'; function setTimerBtn(){ $('#btnTimer').textContent=tr({start:'▶ Start',resume:'▶ Resume',pause:'⏸ Pause'}[tState]); }
+$('#btnTimer').onclick=()=>{ if(tInt){clearInterval(tInt);tInt=null;tState='resume';} else {tInt=setInterval(tick,1000);tState='pause';} setTimerBtn(); };
+$('#btnReset').onclick=()=>{ clearInterval(tInt);tInt=null;tSec=0;$('#timer').textContent='00:00:00';$('#timer').classList.remove('late');tState='start';setTimerBtn(); };
 $('#essay').addEventListener('focus',()=>{ if(!tInt && tSec===0) $('#btnTimer').click(); }, {once:true});
 
 /* OCR */
+let ocrBusy=false;
 async function doOcr(file, into){
-  const fd=new FormData(); fd.append('file',file); toast('Reading image...');
-  const r=await fetch('/api/ocr',{method:'POST',body:fd}); const j=await r.json();
-  if(!r.ok){ toast(j.detail||'OCR failed'); return; }
-  into.value=(into.value?into.value+'\n':'')+j.text; into.dispatchEvent(new Event('input')); toast('Text added from photo - please proofread it.');
+  if(ocrBusy){ toast(tr('Still reading the previous photo. Please wait.')); return; }
+  ocrBusy=true; const t0=Date.now(); const fd=new FormData(); fd.append('file',file);
+  const wait=toast('',3600000); wait.style.maxWidth='460px'; wait.style.textAlign='center';
+  const paint=()=>{ wait.textContent='⏳ '+tr('Reading handwriting... Please keep this page open.')+' ('+Math.round((Date.now()-t0)/1000)+'s)'; };
+  paint(); const iv=setInterval(paint,1000);
+  try{
+    const r=await fetch('/api/ocr',{method:'POST',body:fd}); const j=await r.json();
+    if(!r.ok){ toast(tr(j.detail||'OCR failed')); return; }
+    into.value=(into.value?into.value+'\n':'')+j.text; into.dispatchEvent(new Event('input')); toast(tr('Text added from photo - please proofread it.'),4500);
+  }catch(e){ toast(tr('OCR failed')); }
+  finally{ clearInterval(iv); wait.remove(); ocrBusy=false; }
 }
 $('#btnPhoto').onclick=()=>$('#photo').click();
 $('#photo').onchange=e=>{ if(e.target.files[0]) doOcr(e.target.files[0],$('#essay')); e.target.value=''; };
 
 /* highlight */
-function highlight(text, r, mode){
-  let segs=[];
-  if(mode==='arg'){
-    let p=0; r.sentences.forEach(s=>{
-      if(s.start>p) segs.push(esc(text.slice(p,s.start)));
-      segs.push(`<span class="seg" title="${LAB[s.label][0]}" style="background:color-mix(in srgb,${col(s.label)} 13%,white);border-color:${col(s.label)}">${esc(text.slice(s.start,s.end))}</span>`);
-      p=s.end; });
-    segs.push(esc(text.slice(p)));
-  } else {
-    let p=0; r.issues.forEach(i=>{
-      if(i.start<p) return;
-      segs.push(esc(text.slice(p,i.start)));
-      segs.push(`<span class="err ${i.type}" title="${esc(i.message+(i.suggestion?'  →  '+i.suggestion:''))}">${esc(text.slice(i.start,i.end))}</span>`);
-      p=i.end; });
-    segs.push(esc(text.slice(p)));
-  }
+function highlight(text, r){
+  const segs=[]; let p=0;
+  r.sentences.forEach(s=>{
+    if(s.start>p) segs.push(esc(text.slice(p,s.start)));
+    segs.push(`<span class="seg" title="${lab(s.label)}" style="background:color-mix(in srgb,${col(s.label)} 13%,white);border-color:${col(s.label)}">${esc(text.slice(s.start,s.end))}</span>`);
+    p=s.end; });
+  segs.push(esc(text.slice(p)));
   return segs.join('');
+}
+
+function miniProbs(pr, top){
+  return `<div class="pchart sm">${pr.map((p,i)=>`<div class="pcol"><div class="pbar"><i style="height:${Math.max(2,p*100)}%" class="${i+1===top?'top':''}"></i></div><b>${i+1}</b><span>${Math.round(p*100)}%</span></div>`).join('')}</div>`;
+}
+function compareCard(r){
+  const c=r.compare, lvl=x=>tr({high:'High',medium:'Medium',low:'Low'}[x]);
+  const cnt=o=>o?Object.entries(o).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${lab(k)} × ${v}</span>`).join(' '):`<span class="muted">${esc(tr('No valid labels (status: {0})',c.status))}</span>`;
+  const diff=c.score-r.score;
+  return `<div class="card"><h3>${tr('Compared with the base model')}</h3>
+    <p class="muted" style="margin-top:0">${tr('Same essay, same prompt, same 4-bit weights. The base model is Qwen2.5-3B-Instruct with the LoRA adapter switched off, so the difference comes from fine-tuning.')}</p>
+    <table class="cmp"><tr><th></th><th>${tr('Fine-tuned (T1b)')}</th><th>${tr('Base model (no LoRA)')}</th></tr>
+      <tr><td><b>${tr('Score')}</b></td><td><b style="font-size:22px">${r.score}</b> / 6</td><td><b style="font-size:22px">${c.score}</b> / 6 ${diff?`<span class="muted">(${diff>0?'+':''}${diff})</span>`:''}</td></tr>
+      <tr><td><b>${tr('Probabilities')}</b></td><td>${miniProbs(r.confidence.probs,r.score)}</td><td>${miniProbs(c.confidence.probs,c.score)}</td></tr>
+      <tr><td><b>${tr('Confidence')}</b></td><td><span class="conf ${r.confidence.level}">${esc(tr('{0} confidence',lvl(r.confidence.level)))}</span></td><td><span class="conf ${c.confidence.level}">${esc(tr('{0} confidence',lvl(c.confidence.level)))}</span></td></tr>
+      <tr><td><b>${tr('Output')}</b></td><td>${esc(r.status)}</td><td>${esc(c.status)}</td></tr>
+      <tr><td><b>${tr('Labels')}</b></td><td><div class="lgs">${cnt(r.counts)}</div></td><td><div class="lgs">${cnt(c.counts)}</div></td></tr>
+    </table>
+    ${c.agreement!==null?`<p style="margin-bottom:0">${esc(tr('The two models give the same label to {0}% of the sentences.',Math.round(c.agreement*100)))}</p>`:`<p style="margin-bottom:0" class="muted">${tr('The base model did not return valid JSON labels, so its score is read from the probability of each digit after {"score": .')}</p>`}
+  </div>`;
 }
 
 function renderResult(el, r, text, animate=true){
   if(r.error){ el.innerHTML=`<div class="card"><div class="flag">${esc(r.error)}</div></div>`; return; }
-  const rub=[['Content','content'],['Organization','organization'],['Language','language'],['Argument strength','argument']];
-  const map=r.sentences.map((s,i)=>`<span class="node" title="${esc(s.text)}" style="background:${col(s.label)}">${i+1} · ${LAB[s.label][0]}</span>`).join('');
-  const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${LAB[k][0]} × ${v}</span>`).join(' ');
-  const rs=r.reasoning, cf=r.confidence, fr=r.fairness, lv={high:'High',medium:'Medium',low:'Low'}[cf.level];
-  const foundHtml=rs.found.map(f=>`<li><span class="ok">✔</span> ${esc(f.text)} <span class="muted">(sentence${f.sentences.length>1?'s':''} ${f.sentences.slice(0,6).join(', ')})</span></li>`).join('');
+  const map=r.sentences.map((s,i)=>`<span class="node" title="${esc(s.text)}" style="background:${col(s.label)}">${i+1} · ${lab(s.label)}</span>`).join('');
+  const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${lab(k)} × ${v}</span>`).join(' ');
+  const rs=r.reasoning, cf=r.confidence, fr=r.fairness, lv=tr({high:'High',medium:'Medium',low:'Low'}[cf.level]);
+  const foundHtml=rs.found.map(f=>`<li><span class="ok">✔</span> ${esc(f.text)} <span class="muted">${tr(f.sentences.length>1?'(sentences {0})':'(sentence {0})',f.sentences.slice(0,6).join(', '))}</span></li>`).join('');
   const missHtml=rs.missing.map(m=>`<li><span class="no">✖</span> ${esc(m.text)}</li>`).join('');
   const probs=cf.probs.map((p,i)=>`<div class="pcol"><div class="pbar"><i style="height:${Math.max(2,p*100)}%" class="${i+1===r.score?'top':''}"></i></div><b>${i+1}</b><span>${Math.round(p*100)}%</span></div>`).join('');
   el.innerHTML=`
-  ${r.low_confidence?'<div class="flag">⚠ Low confidence: the model output was incomplete or its probability was spread over several scores, so treat this score with extra caution.</div>':''}
-  <div class="steps"><span class="stp on">① Argument analysis</span><span class="arrow">→</span><span class="stp ${animate?'':'on'}" id="stp2">② Score &amp; explanation</span></div>
-  <div class="card"><h3>Step 1 · Argument analysis</h3>
+  ${r.low_confidence?`<div class="flag">${tr('⚠ Low confidence: the model output was incomplete or its probability was spread over several scores, so treat this score with extra caution.')}</div>`:''}
+  <div class="steps"><span class="stp on">${tr('① Argument analysis')}</span><span class="arrow">→</span><span class="stp ${animate?'':'on'}" id="stp2">${tr('② Score & explanation')}</span></div>
+  <div class="card"><h3>${tr('Step 1 · Argument analysis')}</h3>
     <p style="margin-top:0">${esc(rs.summary)}</p>
     <div class="map">${map}</div><div style="margin:8px 0 12px">${counts}</div>
-    <div class="two"><div><b>What is present</b><ul class="tips plain">${foundHtml||'<li class="muted">Nothing detected.</li>'}</ul></div>
-    <div><b>What is missing</b><ul class="tips plain">${missHtml||'<li class="muted">All key components found.</li>'}</ul></div></div></div>
+    <div class="two"><div><b>${tr('What is present')}</b><ul class="tips plain">${foundHtml||`<li class="muted">${tr('Nothing detected.')}</li>`}</ul></div>
+    <div><b>${tr('What is missing')}</b><ul class="tips plain">${missHtml||`<li class="muted">${tr('All key components found.')}</li>`}</ul></div></div></div>
   <div id="step2" class="${animate?'hidden fade':''}">
-    <div class="card"><h3>Step 2 · Score</h3>
+    <div class="card"><h3>${tr('Step 2 · Score')}</h3>
       <div class="row" style="gap:26px;align-items:flex-start">
-        <div class="score-ring" style="--p:${r.score/6*100}"><div><div><b>${r.score}</b><span>out of 6</span></div></div></div>
+        <div class="score-ring" style="--p:${r.score/6*100}"><div><div><b>${r.score}</b><span>${tr('out of 6')}</span></div></div></div>
         <div style="flex:1;min-width:240px">
-          ${rub.map(([n,k])=>`<div class="rub"><span>${n}</span><div class="bar"><i style="width:${r.rubric[k]/6*100}%"></i></div><b>${r.rubric[k]}</b></div>`).join('')}
-          <div class="muted">${r.words} words · engine: ${esc(r.engine)}</div>
+          <div style="margin:4px 0 8px">${counts}</div>
+          <div class="muted">${esc(tr('{0} words · engine: {1}',r.words,r.engine))} · ${esc(tr('{0} sentences',r.sentences.length))}</div>
         </div>
       </div>
-      <div class="why"><b>Why this score?</b> ${esc(rs.because)} Rubric values are estimates derived from the same structure.</div>
+      <div class="why"><b>${tr('Why this score?')}</b> ${esc(rs.because)} ${tr('The score, the sentence labels and the probabilities all come from the model. No part of this page is scored by hand-written rules.')}</div>
     </div>
-    <div class="card"><h3>How sure is the model?</h3>
+    <div class="card"><h3>${tr('How sure is the model?')}</h3>
       <div class="row" style="gap:24px;align-items:flex-end;flex-wrap:wrap">
         <div class="pchart">${probs}</div>
         <div style="flex:1;min-width:220px">
-          <div class="conf ${cf.level}">${lv} confidence</div>
-          <div class="muted" style="margin-top:6px">P(score = ${r.score}) = ${Math.round(cf.p_top*100)}%.
-            ${Math.round(cf.near*100)}% of the probability lies within ±1 point. Expected score: ${cf.expected}.</div>
-          ${cf.simulated?'<div class="muted" style="margin-top:6px"><i>Simulated distribution: the demo engine has no real probabilities. Connect the model to see real ones.</i></div>':''}
+          <div class="conf ${cf.level}">${esc(tr('{0} confidence',lv))}</div>
+          <div class="muted" style="margin-top:6px">${esc(tr('P(score = {0}) = {1}%. {2}% of the probability lies within ±1 point. Expected score: {3}.',r.score,Math.round(cf.p_top*100),Math.round(cf.near*100),cf.expected))}</div>
         </div>
       </div>
     </div>
-    <div class="card ${fr.level==='notice'?'fair-notice':''}"><h3>Fairness note</h3>
-      ${fr.signals.length?`<p style="margin-top:0"><b>Possible English-learner writing patterns:</b> ${esc(fr.signals.join('; '))}.</p>`:''}
+    ${r.compare?compareCard(r):''}
+    <div class="card"><h3>${tr('Fairness note')}</h3>
       <p style="margin:0">${esc(fr.text)}</p></div>
-    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Your essay, annotated</h3>
-      <div class="row"><button class="chip on" data-m="arg">Argument</button><button class="chip" data-m="lang">Language (${r.issues.length})</button></div></div>
+    <div class="card"><h3>${tr('Your essay, annotated')}</h3>
       <div class="essay-view"></div>
-      <p class="muted" style="margin-bottom:0">Hover over a highlight for details.</p></div>
-    <div class="card"><h3>How to improve</h3><ul class="tips">${r.feedback.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="note">ArguScore is a study aid, not a replacement for a teacher.</div></div>
+      <p class="muted" style="margin-bottom:0">${tr('Hover over a sentence to see its label.')}</p></div>
+    <div class="card"><h3>${tr('How to improve')}</h3><ul class="tips">${r.feedback.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="note">${tr('ArguScore is a study aid, not a replacement for a teacher.')}</div></div>
   </div>`;
-  const view=el.querySelector('.essay-view'); view.innerHTML=highlight(text,r,'arg');
-  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b)); view.innerHTML=highlight(text,r,b.dataset.m); });
+  el.querySelector('.essay-view').innerHTML=highlight(text,r);
   if(animate) setTimeout(()=>{ el.querySelector('#step2').classList.remove('hidden'); el.querySelector('#stp2').classList.add('on'); },1100);
 }
 
-async function score(text, tgt){
-  if(location.protocol==='file:') return {error:'This page was opened as a file. Start the server and open http://localhost:8765 instead (see README).'};
+async function score(text, tgt, compare=false){
+  if(location.protocol==='file:') return {error:tr('This page was opened as a file. Start the server and open http://localhost:8765 instead (see README).')};
   try{
-    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt})});
-    if(!r.ok) return {error:(await r.json()).detail||'Server error'};
+    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare})});
+    if(!r.ok) return {error:tr((await r.json()).detail||'Server error')};
     return await r.json();
-  }catch(e){ return {error:'Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765'}; }
+  }catch(e){ return {error:tr('Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765')}; }
 }
 function saveHistory(r, kind, promptText){
   if(r.error) return; const h=store.get('hist',[]);
-  h.push({ts:Date.now(),kind,prompt:promptText.slice(0,120),score:r.score,rubric:r.rubric,counts:r.counts,words:r.words,issues:r.issues.length});
+  h.push({ts:Date.now(),kind,prompt:promptText.slice(0,120),score:r.score,counts:r.counts,words:r.words,engine:r.engine});
   store.set('hist',h.slice(-100));
 }
 $('#btnSubmit').onclick=async()=>{
-  const text=$('#essay').value, b=$('#btnSubmit'); b.disabled=true; $('#subMsg').textContent='Analyzing... (CPU mode can take a few minutes)';
-  const r=await score(text,target); b.disabled=false; $('#subMsg').textContent='';
-  renderResult($('#result'),r,text); if(!r.error){ saveHistory(r,type,$('#prompt').value); clearInterval(tInt);tInt=null;$('#btnTimer').textContent='▶ Start'; $('#result').scrollIntoView({behavior:'smooth'}); }
+  const text=$('#essay').value, b=$('#btnSubmit'), cmp=$('#cmpBase').checked; b.disabled=true;
+  $('#subMsg').textContent=tr(cmp?'Analyzing on the GPU with both models... (about 10-40 seconds)':'Analyzing on the GPU... (about 5-20 seconds)');
+  const r=await score(text,target,cmp); b.disabled=false; $('#subMsg').textContent='';
+  renderResult($('#result'),r,text); if(!r.error){ saveHistory(r,type,$('#prompt').value); clearInterval(tInt);tInt=null;tState='start';setTimerBtn(); $('#result').scrollIntoView({behavior:'smooth'}); }
 };
 
 /* ---------- mock exam ---------- */
@@ -411,32 +526,32 @@ let exam=null, eInt=null, eLeft=0;
 async function startExam(){
   exam=await (await fetch('/api/exam')).json(); eLeft=exam.minutes*60;
   $('#examIntro').classList.add('hidden'); $('#examRun').classList.remove('hidden'); $('#examResult').innerHTML='';
-  $('#examTabs').innerHTML=exam.tasks.map((t,i)=>`<button class="chip ${i?'':'on'}" data-i="${i}">Task ${i+1}</button>`).join('');
+  $('#examTabs').innerHTML=exam.tasks.map((t,i)=>`<button class="chip ${i?'':'on'}" data-i="${i}">${tr('Task {0}',i+1)}</button>`).join('');
   $('#examTasks').innerHTML=exam.tasks.map((t,i)=>`<div class="card ${i?'hidden':''}" data-task="${i}">
-    <h3>Task ${i+1} · ${t.type} · about ${t.target} words</h3><p style="font-weight:600;margin-top:0">${esc(t.prompt)}</p>
-    <textarea style="min-height:260px" data-essay="${i}" placeholder="Write your answer here..."></textarea>
-    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted" data-wc="${i}">0 words</span>
-    <button class="btn ghost small" data-photo="${i}">📷 Upload photo</button></div></div>`).join('')+'<input type="file" id="examPhoto" accept="image/*" class="hidden">';
+    <h3>${esc(tr('Task {0} · {1} · about {2} words',i+1,tr(TYPE_EN[t.type]||t.type),t.target))}</h3><p style="font-weight:600;margin-top:0">${esc(t.prompt)}</p>
+    <textarea style="min-height:260px" data-essay="${i}" placeholder="${tr('Write your answer here...')}"></textarea>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="muted" data-wc="${i}">${tr('{0} words',0)}</span>
+    <button class="btn ghost small" data-photo="${i}">${tr('📷 Upload photo')}</button></div></div>`).join('')+'<input type="file" id="examPhoto" accept="image/*" class="hidden">';
   $$('#examTabs .chip').forEach(c=>c.onclick=()=>{ $$('#examTabs .chip').forEach(x=>x.classList.toggle('on',x===c)); $$('[data-task]').forEach(d=>d.classList.toggle('hidden',d.dataset.task!==c.dataset.i)); });
-  $$('[data-essay]').forEach(t=>t.oninput=()=>{ $(`[data-wc="${t.dataset.essay}"]`).textContent=words(t.value)+' words'; });
+  $$('[data-essay]').forEach(t=>t.oninput=()=>{ $(`[data-wc="${t.dataset.essay}"]`).textContent=tr('{0} words',words(t.value)); });
   let pi=0; $$('[data-photo]').forEach(b=>b.onclick=()=>{ pi=+b.dataset.photo; $('#examPhoto').click(); });
   $('#examPhoto').onchange=e=>{ if(e.target.files[0]) doOcr(e.target.files[0],$(`[data-essay="${pi}"]`)); e.target.value=''; };
   clearInterval(eInt); paintExam(); eInt=setInterval(()=>{ eLeft--; paintExam(); if(eLeft<=0){ submitExam(); } },1000);
 }
 function paintExam(){ const el=$('#examTimer'); const s=Math.max(0,eLeft); el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); el.classList.toggle('late',eLeft<300); }
 async function submitExam(){
-  clearInterval(eInt); const b=$('#btnExamSubmit'); b.disabled=true; b.textContent='Scoring...';
+  clearInterval(eInt); const b=$('#btnExamSubmit'); b.disabled=true; b.textContent=tr('Scoring...');
   const out=$('#examResult'); out.innerHTML=''; let total=0;
   for(let i=0;i<exam.tasks.length;i++){
     const text=$(`[data-essay="${i}"]`).value, sec=document.createElement('div'); out.appendChild(sec);
-    if(!text.trim()){ sec.innerHTML=`<div class="card"><h3>Task ${i+1}</h3><p class="muted">No answer submitted (0 / 6).</p></div>`; continue; }
+    if(!text.trim()){ sec.innerHTML=`<div class="card"><h3>${tr('Task {0}',i+1)}</h3><p class="muted">${tr('No answer submitted (0 / 6).')}</p></div>`; continue; }
     const r=await score(text,exam.tasks[i].target); renderResult(sec,r,text,false);
-    sec.insertAdjacentHTML('afterbegin',`<h2 style="margin:18px 0 8px">Task ${i+1} · ${exam.tasks[i].type}</h2>`);
+    sec.insertAdjacentHTML('afterbegin',`<h2 style="margin:18px 0 8px">${esc(tr('Task {0} · {1}',i+1,tr(TYPE_EN[exam.tasks[i].type]||exam.tasks[i].type)))}</h2>`);
     if(!r.error){ total+=r.score; saveHistory(r,'exam-'+exam.tasks[i].type,exam.tasks[i].prompt); }
   }
-  out.insertAdjacentHTML('afterbegin',`<div class="card" style="text-align:center"><h3>Exam total</h3><div style="font-size:56px;font-weight:800;color:var(--brand)">${total}<span style="font-size:22px;color:var(--muted)"> / 18</span></div>
-    <button class="btn ghost" onclick="location.reload()">Take another exam</button></div>`);
-  b.disabled=false; b.textContent='Submit exam'; out.scrollIntoView({behavior:'smooth'});
+  out.insertAdjacentHTML('afterbegin',`<div class="card" style="text-align:center"><h3>${tr('Exam total')}</h3><div style="font-size:56px;font-weight:800;color:var(--brand)">${total}<span style="font-size:22px;color:var(--muted)"> / 18</span></div>
+    <button class="btn ghost" onclick="location.reload()">${tr('Take another exam')}</button></div>`);
+  b.disabled=false; b.textContent=tr('Submit exam'); out.scrollIntoView({behavior:'smooth'});
 }
 $('#btnExamStart').onclick=startExam; $('#btnExamSubmit').onclick=submitExam;
 
@@ -451,40 +566,37 @@ const SKILLS = [
     ['Backs claims with 2+ pieces of evidence', r=>(r.counts.Evidence||0)>=2],
     ['Addresses a counterclaim', r=>(r.counts.Counterclaim||0)>0],
     ['Rebuts the opposing view', r=>(r.counts.Rebuttal||0)>0]]],
-  ['Language & score', [
-    ['Language accuracy (rubric 4+)', r=>r.rubric.language>=4],
-    ['Argument strength (rubric 4+)', r=>r.rubric.argument>=4],
+  ['Score', [
     ['Overall score 4 or higher', r=>r.score>=4]]]
 ];
 function renderProgress(){
   const h=store.get('hist',[]);
-  if(!h.length){ $('#chart').innerHTML='<div class="empty">No essays yet. Score your first essay in Practice.</div>'; $('#sumBox').innerHTML='<div class="empty">—</div>'; $('#recent').innerHTML='<div class="empty">—</div>'; }
+  if(!h.length){ $('#chart').innerHTML=`<div class="empty">${tr('No essays yet. Score your first essay in Practice.')}</div>`; $('#sumBox').innerHTML='<div class="empty">—</div>'; $('#recent').innerHTML='<div class="empty">—</div>'; }
   else{
     const W=640,H=200,P=30, xs=i=>P+(h.length<2?0.5:i/(h.length-1))*(W-2*P), ys=v=>H-P-(v-1)/5*(H-2*P);
     $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${[1,2,3,4,5,6].map(v=>`<line x1="${P}" x2="${W-P}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e2e7f3"/><text x="8" y="${ys(v)+4}" font-size="11" fill="#64708f">${v}</text>`).join('')}
       <polyline fill="none" stroke="#4f46e5" stroke-width="3" points="${h.map((e,i)=>xs(i)+','+ys(e.score)).join(' ')}"/>
       ${h.map((e,i)=>`<circle cx="${xs(i)}" cy="${ys(e.score)}" r="5" fill="#14b8a6"><title>${e.score}/6</title></circle>`).join('')}</svg>`;
     const avg=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);
-    $('#sumBox').innerHTML=`<div class="stat"><span>Essays scored</span><b>${h.length}</b></div><div class="stat"><span>Average score</span><b>${avg(h.map(e=>e.score))}</b></div><div class="stat"><span>Best score</span><b>${Math.max(...h.map(e=>e.score))}</b></div>`+
-      ['content','organization','language','argument'].map(k=>`<div class="stat"><span style="text-transform:capitalize">${k}</span><b>${avg(h.map(e=>e.rubric[k]))}</b></div>`).join('');
-    $('#recent').innerHTML=h.slice(-6).reverse().map(e=>`<div class="stat"><span title="${esc(e.prompt)}">${new Date(e.ts).toLocaleDateString()} · ${esc(e.kind)}</span><b>${e.score}/6</b></div>`).join('');
+    $('#sumBox').innerHTML=`<div class="stat"><span>${tr('Essays scored')}</span><b>${h.length}</b></div><div class="stat"><span>${tr('Average score')}</span><b>${avg(h.map(e=>e.score))}</b></div><div class="stat"><span>${tr('Best score')}</span><b>${Math.max(...h.map(e=>e.score))}</b></div>`;
+    $('#recent').innerHTML=h.slice(-6).reverse().map(e=>`<div class="stat"><span title="${esc(e.prompt)}">${new Date(e.ts).toLocaleDateString(LANG==='vi'?'vi-VN':undefined)} · ${esc(e.kind)}</span><b>${e.score}/6</b></div>`).join('');
   }
   const recent=h.slice(-5);
   $('#skills').innerHTML=SKILLS.map(([g,items])=>{
     const rows=items.map(([n,f])=>{ const ok=recent.filter(f).length, pct=recent.length?ok/recent.length:0, done=recent.length>=2&&pct>=.6;
-      return `<div class="skill"><span class="tick ${done?'done':''}">${done?'✓':''}</span><span>${n}</span><span><div class="bar"><i style="width:${pct*100}%"></i></div><span class="muted">${ok}/${recent.length||0}</span></span></div>`; });
+      return `<div class="skill"><span class="tick ${done?'done':''}">${done?'✓':''}</span><span>${tr(n)}</span><span><div class="bar"><i style="width:${pct*100}%"></i></div><span class="muted">${ok}/${recent.length||0}</span></span></div>`; });
     const dn=items.filter(([n,f])=>recent.length>=2&&recent.filter(f).length/recent.length>=.6).length;
-    return `<details class="sk" open><summary><span>${g}</span><span class="muted">${dn}/${items.length} mastered</span></summary>${rows.join('')}</details>`; }).join('')
-    +'<p class="muted">A skill counts as mastered when it appears in at least 60% of your last 5 essays.</p>';
+    return `<details class="sk" open><summary><span>${tr(g)}</span><span class="muted">${tr('{0}/{1} mastered',dn,items.length)}</span></summary>${rows.join('')}</details>`; }).join('')
+    +`<p class="muted">${tr('A skill counts as mastered when it appears in at least 60% of your last 5 essays.')}</p>`;
 }
 $('#skExpand').onclick=()=>$$('details.sk').forEach(d=>d.open=true);
 $('#skCollapse').onclick=()=>$$('details.sk').forEach(d=>d.open=false);
-$('#btnClear').onclick=()=>{ if(confirm('Delete all saved history on this device?')){ store.set('hist',[]); renderProgress(); } };
+$('#btnClear').onclick=()=>{ if(confirm(tr('Delete all saved history on this device?'))){ store.set('hist',[]); renderProgress(); } };
 
 /* ---------- discussion ---------- */
 async function loadPosts(){
   const p=await (await fetch('/api/discussion')).json();
-  $('#posts').innerHTML=p.map(x=>`<div class="post"><b>${esc(x.author)}</b><small>${new Date(x.ts*1000).toLocaleString()}</small><div>${esc(x.message)}</div></div>`).join('');
+  $('#posts').innerHTML=p.map(x=>`<div class="post"><b>${esc(x.author)}</b><small>${new Date(x.ts*1000).toLocaleString(LANG==='vi'?'vi-VN':undefined)}</small><div>${esc(x.message)}</div></div>`).join('');
 }
 $('#dSend').onclick=async()=>{
   const m=$('#dMsg').value.trim(); if(!m) return;
@@ -493,7 +605,7 @@ $('#dSend').onclick=async()=>{
 };
 
 /* ---------- init ---------- */
-$('#essay').value=store.get('draft',''); randomPrompt(); updateStats();
+$('#essay').value=store.get('draft',''); randomPrompt(); applyLang();
 </script>
 </body>
 </html>

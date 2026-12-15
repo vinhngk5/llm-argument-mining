@@ -1,13 +1,15 @@
 """Scoring backend for the Argue-then-Score web demo.
 
-Two engines behind one function `analyze(text)`:
-  * MockEngine  - fast heuristics, runs anywhere (default, for UI development).
-  * ModelEngine - Qwen2.5-3B + LoRA adapter (T1b). Enabled automatically when the adapter is found in ./adapter
-                  (or in the folder given by env ARGUE_ADAPTER). Needs requirements-model.txt; a GPU is strongly advised.
-  Set ARGUE_MOCK=1 to force the demo engine even if an adapter is present.
-Both return the same dict, so the frontend never changes.
+There is ONE engine: Qwen2.5-3B-Instruct + LoRA adapter T1b (score-first), loaded in 4-bit NF4 on a CUDA GPU,
+exactly as in the experiments. Sentence labels, the score and the probability of each score all come from the
+model. There is no rule-based scorer, no rubric estimate, no spelling checker and no fallback engine:
+  * the server refuses to start if ARGUE_ADAPTER is missing or no CUDA GPU is visible;
+  * a request whose model output cannot be parsed returns an error instead of a made-up score.
+Optional comparison: analyze(..., compare=True) also runs the untuned base Qwen2.5-3B-Instruct (adapter switched off).
+
+Adapter: env ARGUE_ADAPTER=<adapter dir>, else ./adapter or ./adapter_T1b_s43 next to this file.
+Optional ARGUE_BASE (default Qwen/Qwen2.5-3B-Instruct).
 """
-import math
 import os
 import re
 import sys
@@ -17,25 +19,16 @@ from pathlib import Path
 _LOCK = threading.Lock()
 
 ROOT = Path(__file__).resolve().parent
-# argue_score_lib.py: next to this file (standalone copy) or in ../src (when this folder lives inside the
-# llm-argument-mining repository, argue-then-score/web/)
-for _p in (ROOT, ROOT.parent / "src"):
+# argue_score_lib.py: next to this file, in ../src (repository: argue-then-score/web) or ../ma_nguon (DACN_web.zip)
+for _p in (ROOT, ROOT.parent / "src", ROOT.parent / "ma_nguon"):
     if (_p / "argue_score_lib.py").exists():
         sys.path.insert(0, str(_p))
         break
 import argue_score_lib as lib  # noqa: E402
 
 BASE_MODEL = os.environ.get("ARGUE_BASE", "Qwen/Qwen2.5-3B-Instruct")
-
-
-def _find_adapter():
-    if os.environ.get("ARGUE_MOCK") == "1":
-        return ""
-    cand = os.environ.get("ARGUE_ADAPTER") or str(ROOT / "adapter")
-    return cand if (Path(cand) / "adapter_model.safetensors").exists() else ""
-
-
-ADAPTER = _find_adapter()
+ADAPTER = os.environ.get("ARGUE_ADAPTER") or next(
+    (str(d) for d in (ROOT / "adapter", ROOT / "adapter_T1b_s43") if (d / "adapter_config.json").is_file()), "")
 
 _SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
 
@@ -45,93 +38,7 @@ def split_sentences(text):
     return [s for s in _SENT_RE.split(text) if s]
 
 
-# ---------------------------------------------------------------- language checks
-COMMON_MISSPELL = {
-    "teh": "the", "recieve": "receive", "definately": "definitely", "alot": "a lot",
-    "becuase": "because", "beleive": "believe", "occured": "occurred", "seperate": "separate",
-    "wich": "which", "thier": "their", "untill": "until", "goverment": "government",
-    "enviroment": "environment", "dont": "don't", "cant": "can't", "wont": "won't",
-    "im": "I'm", "ive": "I've", "didnt": "didn't", "doesnt": "doesn't", "peice": "piece",
-}
-INFORMAL = {"gonna", "wanna", "kinda", "stuff", "things", "lots", "guys"}
-
-
-def language_issues(text):
-    """Return list of {start,end,type,message,suggestion} on the ORIGINAL text."""
-    issues = []
-    for m in re.finditer(r"\b([A-Za-z']+)\b", text):
-        w = m.group(1)
-        lw = w.lower()
-        if lw in COMMON_MISSPELL:
-            issues.append(dict(start=m.start(), end=m.end(), type="spelling",
-                               message=f"Possible spelling/apostrophe error: '{w}'", suggestion=COMMON_MISSPELL[lw]))
-        elif lw in INFORMAL:
-            issues.append(dict(start=m.start(), end=m.end(), type="style",
-                               message=f"Informal word for academic writing: '{w}'", suggestion=""))
-    for m in re.finditer(r"\b(\w+)\s+\1\b", text, flags=re.I):
-        issues.append(dict(start=m.start(), end=m.end(), type="grammar",
-                           message=f"Repeated word: '{m.group(1)}'", suggestion=m.group(1)))
-    for m in re.finditer(r"\bi\b(?!')", text):
-        issues.append(dict(start=m.start(), end=m.end(), type="grammar",
-                           message="The pronoun 'I' must be capitalised.", suggestion="I"))
-    for m in re.finditer(r"(?:^|[.!?]\s+)([a-z])", text):
-        issues.append(dict(start=m.start(1), end=m.end(1), type="grammar",
-                           message="A sentence should start with a capital letter.", suggestion=m.group(1).upper()))
-    # run-on sentences
-    pos = 0
-    for s in split_sentences(text):
-        i = text.find(s[:20], pos)
-        if i >= 0 and len(s.split()) > 45:
-            issues.append(dict(start=i, end=i + len(s), type="style",
-                               message=f"Very long sentence ({len(s.split())} words). Consider splitting it.", suggestion=""))
-            pos = i + len(s)
-    issues.sort(key=lambda d: d["start"])
-    return issues
-
-
-# ---------------------------------------------------------------- engines
-_CLAIM_CUES = ("should", "must", "because", "therefore", "important", "believe", "is essential", "can lead", "helps", "benefit")
-_EVID_CUES = ("for example", "for instance", "according to", "such as", "studies", "research", "percent", "%", "in fact")
-_COUNTER_CUES = ("some people", "others argue", "critics", "opponents", "some may")
-_REBUT_CUES = ("however", "but ", "although", "nevertheless", "on the other hand", "yet ")
-_CONC_CUES = ("in conclusion", "to conclude", "in summary", "overall", "all in all", "finally")
-
-
-class MockEngine:
-    name = "heuristic-mock"
-
-    def predict(self, sentences):
-        n = len(sentences)
-        labels = []
-        for i, s in enumerate(sentences):
-            ls = s.lower()
-            if i == 0:
-                lab = "Lead" if n > 3 and "?" in s or len(s.split()) > 12 and n > 4 else "Position"
-            elif i == 1 and n > 4 and labels[0] == "Lead":
-                lab = "Position"
-            elif any(c in ls for c in _CONC_CUES) or (i == n - 1 and n > 4):
-                lab = "Concluding Statement"
-            elif any(c in ls for c in _COUNTER_CUES):
-                lab = "Counterclaim"
-            elif labels and labels[-1] == "Counterclaim" and any(c in ls for c in _REBUT_CUES):
-                lab = "Rebuttal"
-            elif any(c in ls for c in _EVID_CUES):
-                lab = "Evidence"
-            elif any(c in ls for c in _CLAIM_CUES):
-                lab = "Claim"
-            else:
-                lab = "Evidence" if labels and labels[-1] in ("Claim", "Evidence") else "Claim"
-            labels.append(lab)
-        words = sum(len(s.split()) for s in sentences)
-        kinds = set(labels)
-        score = 1 + min(2, words // 150) + min(1, len(kinds & {"Claim", "Evidence"}) // 2)
-        score += int("Concluding Statement" in kinds) + int({"Counterclaim", "Rebuttal"} <= kinds)
-        score = max(1, min(6, score))
-        # SIMULATED distribution (demo engine only): a bell curve around the heuristic score
-        w = [math.exp(-((k - score) ** 2) / 1.2) for k in range(1, 7)]
-        return labels, score, "ok", [x / sum(w) for x in w]
-
-
+# ---------------------------------------------------------------- model (the only engine)
 class ModelEngine:
     """Qwen2.5-3B-Instruct + LoRA adapter T1b (score_first). Same prompt/decoding as the evaluation notebooks.
 
@@ -141,25 +48,35 @@ class ModelEngine:
     name = "qwen2.5-3b + LoRA T1b (score-first)"
 
     def __init__(self):
+        if not ADAPTER or not Path(ADAPTER, "adapter_config.json").is_file():
+            raise RuntimeError("T1b adapter not found: put adapter_config.json and adapter_model.safetensors in "
+                               f"./adapter or set ARGUE_ADAPTER (got {ADAPTER!r}).")
         import torch
+        if not torch.cuda.is_available():
+            raise RuntimeError("ArguScore needs a CUDA GPU (torch.cuda.is_available() is False). "
+                               "Run it on a Colab T4 GPU (see the notebook in README).")
         from peft import PeftModel
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
         self.torch = torch
         self.tok = AutoTokenizer.from_pretrained(BASE_MODEL)
-        if torch.cuda.is_available():  # same setup as the experiments: 4-bit NF4 base, fp16 compute
-            bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
-                                     bnb_4bit_compute_dtype=torch.float16)
-            base = AutoModelForCausalLM.from_pretrained(BASE_MODEL, quantization_config=bnb, device_map="auto",
-                                                        torch_dtype=torch.float16)
-            self.name += " [GPU, 4-bit]"
-        else:                          # CPU fallback: slow (tens of seconds per essay), bf16 to fit in ~7 GB RAM
-            base = AutoModelForCausalLM.from_pretrained(BASE_MODEL, torch_dtype=torch.bfloat16)
-            self.name += " [CPU, bf16]"
+        # same setup as the experiments: 4-bit NF4 base, fp16 compute
+        bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True,
+                                 bnb_4bit_compute_dtype=torch.float16)
+        base = AutoModelForCausalLM.from_pretrained(BASE_MODEL, quantization_config=bnb, device_map="auto",
+                                                    torch_dtype=torch.float16)
         self.model = PeftModel.from_pretrained(base, ADAPTER).eval()
+        self.name += f" [GPU {torch.cuda.get_device_name(0)}, 4-bit]"
         self.digit_ids = [self.tok.encode(str(d), add_special_tokens=False)[0] for d in range(1, 7)]
 
-    def predict(self, sentences):
+    base_name = "qwen2.5-3b-instruct (base, no LoRA)"
+
+    def predict(self, sentences, base=False):
+        """base=False: T1b. base=True: the same 4-bit Qwen2.5-3B weights with the LoRA adapter switched off
+        (PeftModel.disable_adapter), same prompt and decoding. No extra GPU memory is needed for the comparison."""
         with _LOCK:  # one request at a time on the model (web server handles requests in threads)
+            if base:
+                with self.model.disable_adapter():
+                    return self._predict(sentences)
             return self._predict(sentences)
 
     def _predict(self, sentences):
@@ -187,68 +104,51 @@ _engine = None
 def get_engine():
     global _engine
     if _engine is None:
-        _engine = ModelEngine() if ADAPTER else MockEngine()
+        _engine = ModelEngine()
     return _engine
 
 
-# ---------------------------------------------------------------- rubric
-def rubric(sentences, labels, score, issues):
-    n = max(1, len(sentences))
-    words = sum(len(s.split()) for s in sentences)
-    kinds = set(labels)
-    cnt = {k: labels.count(k) for k in lib.LABELS}
-    clamp = lambda v: max(1, min(6, round(v)))  # noqa: E731
-    content = 1.5 + min(2.5, words / 120) + min(1.5, cnt["Evidence"] / 3) + 0.5 * ("Position" in kinds)
-    organisation = 1 + 1.2 * ("Lead" in kinds or "Position" in kinds) + 1.2 * ("Concluding Statement" in kinds) \
-        + 1.6 * min(1, len(kinds - {"None"}) / 5) + 1.0 * (n >= 5)
-    language = 6 - min(4.5, len(issues) / max(1, words / 40) * 1.5)
-    argument = 1 + 1.3 * ("Claim" in kinds) + 1.5 * min(1, cnt["Evidence"] / 2) \
-        + 1.2 * ("Counterclaim" in kinds) + 1.0 * ("Rebuttal" in kinds)
-    # anchor the average to the model's holistic score so rubric and overall agree
-    parts = [content, organisation, language, argument]
-    shift = score - sum(parts) / 4
-    parts = [clamp(p + shift * 0.6) for p in parts]
-    return dict(content=parts[0], organization=parts[1], language=parts[2], argument=parts[3])
-
-
-def feedback(labels, rub, issues, words, target):
+# ---------------------------------------------------------------- text built from the model's output
+def feedback(labels, words, target, lang="en"):
+    """Writing tips built from the labels the model assigned (plus the task's word target)."""
+    vi = lang == "vi"
     tips = []
     kinds = set(labels)
     if "Position" not in kinds:
-        tips.append("State your position clearly in the introduction (one sentence that answers the prompt).")
+        tips.append("Nêu rõ quan điểm ở phần mở bài (một câu trả lời trực tiếp cho đề bài)." if vi else
+                    "State your position clearly in the introduction (one sentence that answers the prompt).")
     if labels.count("Evidence") < 2:
-        tips.append("Add more evidence: examples, facts, or studies that support each claim.")
+        tips.append("Bổ sung thêm bằng chứng: ví dụ, số liệu hoặc nghiên cứu hỗ trợ cho mỗi luận điểm." if vi else
+                    "Add more evidence: examples, facts, or studies that support each claim.")
     if "Counterclaim" not in kinds:
-        tips.append("Address an opposing view (counterclaim) to make the argument more convincing.")
+        tips.append("Đề cập một quan điểm đối lập (phản luận điểm) để lập luận thuyết phục hơn." if vi else
+                    "Address an opposing view (counterclaim) to make the argument more convincing.")
     elif "Rebuttal" not in kinds:
-        tips.append("You mention an opposing view; add a rebuttal that explains why your position still holds.")
+        tips.append("Bạn đã nhắc đến quan điểm đối lập; hãy thêm phần phản bác để giải thích vì sao quan điểm của bạn vẫn đúng." if vi else
+                    "You mention an opposing view; add a rebuttal that explains why your position still holds.")
     if "Concluding Statement" not in kinds:
-        tips.append("Finish with a concluding statement that restates your position.")
+        tips.append("Kết bài bằng một câu kết luận nhắc lại quan điểm của bạn." if vi else
+                    "Finish with a concluding statement that restates your position.")
     if target and words < target * 0.8:
-        tips.append(f"Your essay is {words} words; aim for about {target}.")
-    if len(issues) > 3:
-        tips.append(f"Proofread: {len(issues)} language issues are highlighted in the editor.")
-    if rub["language"] <= 2:
-        tips.append("Language accuracy is the weakest area - check spelling, capitalisation and sentence length.")
-    return tips or ["Strong structure. Keep refining word choice and transitions."]
+        tips.append(f"Bài của bạn có {words} từ; hãy viết khoảng {target} từ." if vi else
+                    f"Your essay is {words} words; aim for about {target}.")
+    return tips or (["Cấu trúc tốt. Hãy tiếp tục trau chuốt từ ngữ và từ nối."] if vi else
+                    ["Strong structure. Keep refining word choice and transitions."])
 
 
-def analyze(text, target=0):
+def analyze(text, target=0, lang="en", compare=False):
     sentences = split_sentences(text)
     if len(sentences) < 2 or len(text.split()) < 20:
-        return dict(error="Please write at least 20 words (2 sentences) before submitting.")
+        return dict(error="Hãy viết ít nhất 20 từ (2 câu) trước khi nộp bài." if lang == "vi" else
+                    "Please write at least 20 words (2 sentences) before submitting.")
     eng = get_engine()
-    simulated = isinstance(eng, MockEngine)
     labels, score, status, probs = eng.predict(sentences)
-    low_conf = False
-    if labels is None or score is None:  # model output unusable -> heuristic backup, flagged
-        labels, score, _, probs = MockEngine().predict(sentences)
-        low_conf, simulated = True, True
-    elif status != "ok":
-        low_conf = True
-    issues = language_issues(text)
+    if labels is None or score is None:      # no backup scorer: report the failure instead of inventing a score
+        return dict(error=(f"Mô hình không trả về kết quả hợp lệ (trạng thái: {status}). Hãy nộp lại bài."
+                           if lang == "vi" else
+                           f"The model did not return a valid result (status: {status}). Please submit again."))
+    low_conf = status != "ok"                # 'partial': the model left some sentences without a label
     words = len(text.split())
-    rub = rubric(sentences, labels, score, issues)
     spans, pos = [], 0                       # character offsets of each sentence in the original text
     for s in sentences:
         i = text.find(s[: min(len(s), 25)], pos)
@@ -259,11 +159,26 @@ def analyze(text, target=0):
     conf = confidence(probs, score)
     if conf["level"] == "low":
         low_conf = True
-    return dict(engine=eng.name, score=int(score), low_confidence=low_conf, words=words,
-                sentences=[dict(text=s, label=l, start=a, end=b) for s, l, (a, b) in zip(sentences, labels, spans)],
-                counts=counts, rubric=rub, issues=issues, feedback=feedback(labels, rub, issues, words, target),
-                reasoning=reasoning(sentences, labels, score), confidence=dict(conf, simulated=simulated),
-                fairness=fairness(issues, words))
+    out = dict(engine=eng.name, score=int(score), status=status, low_confidence=low_conf, words=words,
+               sentences=[dict(text=s, label=l, start=a, end=b) for s, l, (a, b) in zip(sentences, labels, spans)],
+               counts=counts, feedback=feedback(labels, words, target, lang),
+               reasoning=reasoning(sentences, labels, score, lang), confidence=conf, fairness=fairness(lang))
+    if compare:
+        out["compare"] = compare_base(eng, sentences, labels)
+    return out
+
+
+def compare_base(eng, sentences, t1b_labels):
+    """Run the untuned base model on the same essay. Its score is the most probable digit after '{"score": '
+    (the same way T1b's score is chosen); its labels are shown only if its JSON parses."""
+    b_labels, _, b_status, b_probs = eng.predict(sentences, base=True)
+    b_score = int(max(range(6), key=lambda k: b_probs[k])) + 1
+    res = dict(name=eng.base_name, score=b_score, status=b_status, confidence=confidence(b_probs, b_score),
+               labels=b_labels, counts=None, agreement=None)
+    if b_labels is not None:
+        res["counts"] = {k: b_labels.count(k) for k in lib.LABELS if b_labels.count(k)}
+        res["agreement"] = round(sum(a == b for a, b in zip(t1b_labels, b_labels)) / len(t1b_labels), 3)
+    return res
 
 
 def confidence(probs, score):
@@ -276,39 +191,59 @@ def confidence(probs, score):
                 expected=round(mean, 2), level=level)
 
 
-def reasoning(sentences, labels, score):
+def reasoning(sentences, labels, score, lang="en"):
     """Step 1 of 'argue, then score': what the detected structure shows, tied to sentence numbers."""
+    vi = lang == "vi"
     idx = lambda lab: [i + 1 for i, l in enumerate(labels) if l == lab]  # noqa: E731
     found, missing = [], []
-    spec = [("Position", "a clear position", "No clear position (thesis) was detected."),
-            ("Claim", "claims that develop the position", "No supporting claims were detected."),
-            ("Evidence", "evidence for the claims", "Little or no evidence was detected."),
-            ("Counterclaim", "an opposing view (counterclaim)", "No opposing view was addressed."),
-            ("Rebuttal", "a rebuttal of the opposing view", "The opposing view is not rebutted."),
-            ("Concluding Statement", "a concluding statement", "No concluding statement was detected.")]
+    if vi:
+        spec = [("Position", "quan điểm rõ ràng", "Không phát hiện quan điểm (luận đề) rõ ràng."),
+                ("Claim", "các luận điểm phát triển quan điểm", "Không phát hiện luận điểm hỗ trợ."),
+                ("Evidence", "bằng chứng cho các luận điểm", "Có rất ít hoặc không có bằng chứng."),
+                ("Counterclaim", "quan điểm đối lập (phản luận điểm)", "Chưa đề cập quan điểm đối lập."),
+                ("Rebuttal", "phần phản bác quan điểm đối lập", "Quan điểm đối lập chưa được phản bác."),
+                ("Concluding Statement", "câu kết luận", "Không phát hiện câu kết luận.")]
+        names = {"Position": "Quan điểm", "Claim": "Luận điểm", "Evidence": "Bằng chứng", "Counterclaim": "Phản luận điểm",
+                 "Rebuttal": "Phản bác", "Concluding Statement": "Kết luận"}
+    else:
+        spec = [("Position", "a clear position", "No clear position (thesis) was detected."),
+                ("Claim", "claims that develop the position", "No supporting claims were detected."),
+                ("Evidence", "evidence for the claims", "Little or no evidence was detected."),
+                ("Counterclaim", "an opposing view (counterclaim)", "No opposing view was addressed."),
+                ("Rebuttal", "a rebuttal of the opposing view", "The opposing view is not rebutted."),
+                ("Concluding Statement", "a concluding statement", "No concluding statement was detected.")]
+        names = {k: k for k, _, _ in spec}
     for lab, good, bad in spec:
         ids = idx(lab)
         if lab == "Evidence" and len(ids) < 2:
             ids = []
         if ids:
-            found.append(dict(label=lab, text=f"The essay contains {good}.", sentences=ids))
+            found.append(dict(label=lab, text=(f"Bài viết có {good}." if vi else f"The essay contains {good}."), sentences=ids))
         else:
             missing.append(dict(label=lab, text=bad))
     ratio = (labels.count("Evidence") + labels.count("Claim")) / max(1, len(labels))
-    summary = (f"{len(found)} of 6 key argument components are present"
-               f" ({', '.join(f['label'] for f in found) or 'none'}); "
-               f"{round(ratio * 100)}% of sentences develop claims or evidence.")
-    return dict(found=found, missing=missing, summary=summary,
-                because=f"Because of this structure, the model rates the essay {score} out of 6.")
+    listed = ', '.join(names[f['label']] for f in found) or ("không có" if vi else "none")
+    if vi:
+        summary = (f"Có {len(found)}/6 thành phần lập luận chính ({listed}); "
+                   f"{round(ratio * 100)}% số câu phát triển luận điểm hoặc bằng chứng.")
+        because = f"Dựa trên cấu trúc này, mô hình chấm bài {score}/6 điểm."
+    else:
+        summary = (f"{len(found)} of 6 key argument components are present"
+                   f" ({listed}); "
+                   f"{round(ratio * 100)}% of sentences develop claims or evidence.")
+        because = f"Because of this structure, the model rates the essay {score} out of 6."
+    return dict(found=found, missing=missing, summary=summary, because=because)
 
 
-def fairness(issues, words):
-    density = len(issues) / max(1, words) * 100
-    signals = []
-    if density >= 3:
-        signals.append(f"{len(issues)} spelling/grammar patterns found ({density:.1f} per 100 words)")
-    level = "notice" if signals else "info"
-    text = ("In our validation study, LLM scorers rated essays by English-language learners about 0.11 standard "
-            "deviations lower on average than comparable essays by other students (Qwen T1b). If English is your "
-            "second language, treat this score as a possible underestimate and ask a teacher to review it.")
-    return dict(level=level, signals=signals, text=text)
+def fairness(lang="en"):
+    """Fixed note from the validation study (Qwen T1b, English-language learners about -0.11 SD)."""
+    vi = lang == "vi"
+    if vi:
+        text = ("Trong nghiên cứu kiểm định của chúng tôi, các mô hình LLM chấm bài của người học tiếng Anh thấp hơn "
+                "trung bình khoảng 0,11 độ lệch chuẩn so với bài tương đương của học sinh khác (Qwen T1b). Nếu tiếng Anh "
+                "là ngôn ngữ thứ hai của bạn, hãy xem điểm này có thể bị đánh giá thấp và nhờ giáo viên xem lại.")
+    else:
+        text = ("In our validation study, LLM scorers rated essays by English-language learners about 0.11 standard "
+                "deviations lower on average than comparable essays by other students (Qwen T1b). If English is your "
+                "second language, treat this score as a possible underestimate and ask a teacher to review it.")
+    return dict(text=text)

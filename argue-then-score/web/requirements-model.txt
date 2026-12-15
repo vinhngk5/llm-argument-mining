@@ -1,8 +1,0 @@
-# Real model (Qwen2.5-3B-Instruct + LoRA adapter). Install AFTER requirements.txt
-torch>=2.2
-transformers>=4.44
-peft>=0.12
-accelerate>=0.30
-bitsandbytes>=0.43; platform_system == "Linux"   # 4-bit on NVIDIA GPU (Linux/Colab)
-# optional: OCR for the "Upload handwritten photo" button
-# easyocr

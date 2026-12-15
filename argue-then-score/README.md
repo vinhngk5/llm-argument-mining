@@ -2,6 +2,7 @@
 
 > **Dành cho Vinh và thầy hướng dẫn.** Đây là tài liệu chính của nhánh `duong/argue-then-score`: dự án làm gì, vì sao, đã chạy những gì, kết quả nằm ở tệp nào, và cách tự kiểm chứng. Toàn bộ nằm trong thư mục `argue-then-score/`; **không sửa tệp nào của `src/llm_aes/` hay tài liệu của Vinh**.
 > **Nhãn tri thức** (theo `AGENTS.md`): `VERIFIED` = đọc trực tiếp từ tệp kết quả; `PROPOSED` = đề xuất chưa được duyệt; `UNVERIFIED` = giả thuyết hoặc ước tính chưa kiểm chứng. Số liệu chi tiết và nguồn nằm ở [RESULTS.md](RESULTS.md).
+> **Nhánh gồm hai phần:** (1) **nghiên cứu**: huấn luyện, đánh giá, Private Test, kết quả (mục 1-12); (2) **ứng dụng web ArguScore** (`web/`): chấm bài luận tiếng Anh kèm phân tích lập luận bằng chính mô hình T1b, chạy trên GPU CUDA (mục 13, hướng dẫn tải về và chạy ở [web/README.vi.md](web/README.vi.md)).
 
 ## 1. Dự án là gì
 
@@ -35,6 +36,15 @@ argue-then-score/
 │   ├── FREEZE_NOTE_DU_THAO.md         căn cứ và danh sách hệ khi đóng băng cấu hình Private Test (đã chốt 05/12/2026)
 │   ├── HUONG_DAN_KAGGLE.md            chạy tiếp trên Kaggle khi Colab hết đơn vị tính toán
 │   └── TODO_ban_dau.md                kế hoạch ban đầu (đã lỗi thời một phần)
+│
+├── web/                               ỨNG DỤNG WEB ArguScore (mục 13): server FastAPI, giao diện một tệp, notebook Colab
+│   ├── README.md, README.vi.md        giới thiệu tính năng và hướng dẫn tải về, chạy (Anh, Việt)
+│   ├── app.py, scorer.py              API và engine duy nhất: mô hình T1b trên GPU (kèm so sánh với mô hình gốc)
+│   ├── ocr_hw.py                      OCR ảnh bài viết tay (EasyOCR tìm dòng, TrOCR đọc dòng)
+│   ├── static/index.html              toàn bộ giao diện (tiếng Anh/tiếng Việt)
+│   ├── adapter/                       chỗ đặt adapter LoRA (adapter KHÔNG nằm trong git, ~120 MB)
+│   ├── notebooks/colab_gpu.ipynb      chạy web trên GPU T4 của Colab
+│   └── examples/essay_450_words.txt   bài mẫu 451 từ để thử
 │
 ├── src/                               mã chạy được ở máy thường (CPU)
 │   ├── argue_score_lib.py             định dạng prompt/đáp án, bộ phân tích, hàm thưởng, chỉ số, bootstrap
@@ -310,7 +320,7 @@ Các notebook trong `notebooks/` là bản sạch (**không có đầu ra**, đ�
 3. (Đã xong) Đóng băng cấu hình, chạy notebook 11 một lần và notebook 12 (mục 4). B0a/B0b trên Private Test cũng đã chạy một lần (mục 4).
 4. Đưa kết quả E1-E5 của Vinh vào cùng bảng qua mã đánh giá chung; đối chiếu B0 với B0 của Vinh.
 5. Nếu Colab hết đơn vị tính toán: chạy tiếp trên Kaggle theo `docs/HUONG_DAN_KAGGLE.md` (đã dùng thật cho Private Test; bài học ở cuối tệp).
-6. Ứng dụng web (suy luận cục bộ, đầu ra điểm kèm cấu trúc) nếu giữ hướng đa nhiệm.
+6. (Đã có bản đầu) Ứng dụng web ArguScore (mục 13). Còn lại: đăng adapter ở nơi tải được (GitHub Release hoặc Hugging Face) sau khi kiểm tra giấy phép dữ liệu huấn luyện; thử web với người dùng thật.
 7. Trao đổi với thầy Phúc và Vinh về trọng tâm bài báo: kết quả (Validation và Private Test) ủng hộ "điểm trước nhãn sau" nhưng không ủng hộ "nhãn trước điểm" và GRPO, nên hướng hợp lý là bài báo về quy trình đánh giá chặt chẽ và công bằng (`PROPOSED`).
 
 ## 11. Chạy lại từ đầu
@@ -321,4 +331,47 @@ Mỗi notebook đọc/ghi trong thư mục Drive `DACN/` (dữ liệu thô, `du_
 
 * **Không có văn bản bài luận, dữ liệu thô, trọng số hay checkpoint trong repo.** Dự đoán chỉ chứa mã bài và đầu ra của mô hình (điểm, nhãn). Trọng số adapter (khoảng 120 MB mỗi cái) nằm trên Drive của nhóm.
 * Chọn mô hình/cấu hình chỉ dựa trên `dev_struct` và Public Validation. **Private Test chỉ dùng một lần** (06/12/2026), sau khi đóng băng cấu hình, và không được dùng để chọn hay chỉnh thêm bất cứ điều gì.
-* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể; phân tích công bằng chỉ mô tả trên Public Validation; chưa làm ứng dụng web. Mã trong thư mục này mặc định theo `LICENSE` của repo.
+* Một mô hình nền (3B, 4-bit), một tập huấn luyện; số seed theo từng thí nghiệm. Chưa so với E1-E5 của Vinh; mốc encoder mới một seed, một biến thể; phân tích công bằng chỉ mô tả trên Public Validation; ứng dụng web (mục 13) là bản demo, chưa đánh giá với người dùng. Mã trong thư mục này mặc định theo `LICENSE` của repo.
+
+## 13. Ứng dụng web ArguScore (`web/`)
+
+**Là gì.** Một web chấm bài luận tiếng Anh dùng đúng mô hình đã nghiên cứu: T1b (điểm trước, nhãn sau; adapter seed 43, Qwen2.5-3B-Instruct + LoRA, nạp 4-bit NF4 như lúc đánh giá). Giao diện tự thiết kế, có tiếng Anh và tiếng Việt (tab Settings). Người dùng viết bài, bấm nộp, và thấy **bước 1: bản đồ lập luận** rồi **bước 2: điểm 1-6** kèm độ tin cậy. Hướng dẫn đầy đủ: [web/README.vi.md](web/README.vi.md) (tiếng Anh: [web/README.md](web/README.md)).
+
+**Chỉ có một engine là mô hình, và chỉ chạy trên GPU.** Không có chế độ demo, không có bộ chấm theo luật, không có thanh rubric ước lượng hay kiểm tra chính tả. Server không khởi động nếu thiếu adapter hoặc không thấy GPU CUDA; nếu không đọc được đầu ra của mô hình thì trả lỗi thay vì trả điểm.
+
+**Tính năng.**
+
+| Tab / phần | Chức năng |
+|---|---|
+| Practice | Chọn loại đề, lấy đề ngẫu nhiên hoặc tự dán đề, khung soạn thảo đếm từ/câu, độ dài mục tiêu, đồng hồ, OCR ảnh viết tay (EasyOCR + TrOCR) |
+| Kết quả bước 1 | Nhãn lập luận từng câu (LD, PO, CL, CC, RB, EV, CS, NO), thành phần có và còn thiếu |
+| Kết quả bước 2 | Điểm 1-6, một câu nối cấu trúc với điểm, feedback diễn đạt từ nhãn |
+| Độ tin cậy | Xác suất từng điểm 1-6 lấy từ softmax trên token chữ số sau `{"score": `; mức High/Medium/Low |
+| So sánh với mô hình gốc | Tùy chọn: chấm thêm bằng Qwen2.5-3B-Instruct chưa tinh chỉnh (tắt adapter bằng `disable_adapter`, cùng prompt, không nạp mô hình thứ hai); hiện điểm, xác suất và tỉ lệ câu trùng nhãn nếu JSON của mô hình gốc đọc được |
+| Ghi chú công bằng | Nhắc ELL bị chấm thấp hơn (SMD T1b ≈ -0,11, mục 4) |
+| Mock Exam, My Progress, Discussion, Settings | Thi thử 3 câu 60 phút; lịch sử điểm và kỹ năng (lưu trong trình duyệt); bảng thảo luận; chọn ngôn ngữ giao diện |
+
+**Chạy.** Cách dễ nhất là `web/notebooks/colab_gpu.ipynb` trên GPU T4 của Colab. Trên máy có GPU CUDA (repo là private, cần tài khoản có quyền đọc):
+
+```bash
+git clone -b duong/argue-then-score https://github.com/vinhngk5/llm-argument-mining.git
+cd llm-argument-mining/argue-then-score/web
+pip install -r requirements.txt
+# đặt adapter_config.json và adapter_model.safetensors vào web/adapter/
+python -m uvicorn app:app --port 8765     # rồi mở http://localhost:8765
+```
+
+Mã tự dùng `argue_score_lib.py` trong `argue-then-score/src/` (không sao chép lại) nên **phải chạy từ trong repo**. Biến môi trường: `ARGUE_ADAPTER`, `ARGUE_BASE`, `TROCR_DIR`.
+
+**Cách chấm điểm hoạt động (`VERIFIED` từ mã `web/scorer.py`).** Bài được tách câu, dựng prompt đúng như lúc huấn luyện (`argue_score_lib.SYSTEM` và `build_user_text(..., "score_first")`), thêm tiền tố `{"score": `, đọc xác suất của chữ số 1-6, ép chữ số tốt nhất, rồi sinh tiếp nhãn từng câu bằng greedy và phân tích bằng `parse_output`. Điểm và nhãn là đầu ra của mô hình; feedback và danh sách "có / còn thiếu" chỉ diễn đạt lại các nhãn đó, không làm thay đổi điểm.
+
+**Tốc độ đã đo (`VERIFIED`, một người đo, vài lần chạy trên Colab T4, 4-bit; chưa phải benchmark).** Bài ~100 từ: khoảng 6-10 giây; bài ~450 từ (25 câu): 17-18 giây. Bật so sánh với mô hình gốc thì thời gian tăng khoảng gấp đôi. Server mất khoảng 90-115 giây để khởi động trên Colab (nạp mô hình). Kết quả trên GPU **xác định** (cùng bài cho cùng xác suất mỗi lần). Thời gian tăng theo số câu vì mô hình viết một nhãn cho mỗi câu.
+
+**Giới hạn và lưu ý.**
+
+* **Adapter không nằm trong git** (120 MB, vượt giới hạn 100 MB mỗi tệp của GitHub). Notebook Colab và README còn chỗ trống cho link tải adapter (`ADAPTER_URL`, `ADAPTER_CONFIG_URL`, `<LINK_TAI_ADAPTER>`); cần đăng adapter (GitHub Release hoặc Hugging Face) rồi điền, **sau khi kiểm tra giấy phép dữ liệu huấn luyện** (mục 9).
+* Mô hình học trên bài luận nghị luận của học sinh Mỹ; thể loại khác (kể chuyện, kiểu TOEFL) nằm ngoài dữ liệu huấn luyện nên điểm kém tin cậy hơn. Không có bước nhận diện ngôn ngữ. Web hiển thị cảnh báo công bằng nhưng **không sửa** độ lệch của mô hình.
+* Mức độ tin cậy là heuristic trên xác suất đầu ra, **chưa được hiệu chuẩn** (chưa kiểm tra xem P = 0,6 có thật sự đúng 60%).
+* OCR chỉ hỗ trợ nhập liệu, người dùng phải đọc lại văn bản. Bảng thảo luận ghi vào `discussion.json` trên server, không có tài khoản hay kiểm duyệt.
+* Notebook Colab mở một đường hầm công khai (cloudflared) trong lúc chạy: tắt notebook khi dùng xong.
+* Số liệu QWK của T1b dùng trong web là của nghiên cứu (Validation seed 43: 0,7702; Private Test: 0,7901 ± 0,0013 trung bình 3 seed, mục 4), **không** phải số đo riêng của ứng dụng web.
