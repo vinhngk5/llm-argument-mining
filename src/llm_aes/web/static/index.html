@@ -15,7 +15,7 @@
 *{box-sizing:border-box} html,body{margin:0}
 body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
 button{font:inherit;cursor:pointer}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.wrap{max-width:1380px;margin:0 auto;padding:0 20px}
 header{background:linear-gradient(120deg,#312e81,#4f46e5 55%,#0d9488);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 4px 18px rgba(30,30,90,.25)}
 .nav{display:flex;align-items:center;gap:18px;height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.2px}
@@ -30,6 +30,28 @@ header{background:linear-gradient(120deg,#312e81,#4f46e5 55%,#0d9488);color:#fff
 .pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pill{background:var(--brand-soft);color:var(--brand);font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start;margin-bottom:40px}
+.split-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,0.95fr);gap:20px;align-items:start;margin-bottom:40px}
+.left-pane{position:sticky;top:78px}
+.right-pane{min-width:0}
+.stats-strip{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 12px;margin-top:10px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;font-size:13px}
+.stats-nums{display:flex;gap:14px;flex-wrap:wrap}
+.stats-nums b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.inline-annotated{min-height:360px;max-height:62vh;overflow-y:auto;cursor:default}
+.seg{padding:2px 4px;border-radius:6px;border-bottom:3px solid;transition:filter .15s,box-shadow .15s;cursor:pointer}
+.seg:hover{filter:brightness(.95);box-shadow:0 0 0 2px rgba(79,70,229,.22)}
+.span-tip{position:fixed;z-index:80;pointer-events:none;background:#0f172a;color:#f8fafc;padding:10px 13px;border-radius:12px;max-width:300px;box-shadow:0 14px 34px rgba(15,23,42,.32);font-size:12.5px;line-height:1.45;display:none}
+.span-tip.show{display:block}
+.span-tip .st-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.span-tip .st-role{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px}
+.span-tip .st-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.span-tip .st-score{padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#334155;color:#e2e8f0}
+.span-tip .st-score.Effective{background:#059669;color:#fff}
+.span-tip .st-score.Adequate{background:#0284c7;color:#fff}
+.span-tip .st-score.Ineffective{background:#dc2626;color:#fff}
+.span-tip .st-meta{color:#94a3b8;font-size:11.5px;margin-bottom:4px}
+.span-tip .st-desc{color:#e2e8f0}
+.empty-result{text-align:center;padding:42px 24px;color:var(--muted)}
+.empty-result h4{margin:0 0 6px;color:var(--ink);font-size:17px}
 .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:18px}
 .card h3{margin:0 0 12px;font-size:13px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -77,7 +99,7 @@ details.sk summary{padding:12px 16px;font-weight:700;cursor:pointer;display:flex
 .empty{text-align:center;color:var(--muted);padding:26px 0}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 18px;border-radius:12px;z-index:50;box-shadow:var(--shadow)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 40px}
-@media(max-width:900px){.grid{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}.rub{grid-template-columns:100px 1fr 30px}}
+@media(max-width:980px){.grid,.split-grid{grid-template-columns:1fr}.left-pane{position:static}.hero{flex-direction:column;text-align:center}.rub{grid-template-columns:100px 1fr 30px}}
 .steps{display:flex;gap:10px;align-items:center;margin:0 0 14px;font-weight:700;font-size:14px}
 .stp{padding:6px 14px;border-radius:99px;background:#e8ebf8;color:var(--muted)} .stp.on{background:var(--brand);color:#fff}
 .arrow{color:var(--muted)} .fade{animation:fadein .6s ease}
@@ -161,18 +183,43 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
     </div>
   </div>
 
-  <div class="grid">
-    <div>
+  <div class="split-grid">
+    <div class="left-pane">
       <div class="card">
         <div class="row" style="justify-content:space-between;margin-bottom:10px">
           <h3 style="margin:0">Write or paste your essay</h3>
           <div class="row">
-            <span class="timer" id="timer">00:00:00</span>
+            <div class="row hidden" id="editorModes">
+              <button class="chip on" data-em="arg" style="padding:4px 10px;font-size:12px">Argument Spans</button>
+              <button class="chip" data-em="lang" style="padding:4px 10px;font-size:12px" id="btnEmLang">Language</button>
+              <button class="chip" data-em="edit" style="padding:4px 10px;font-size:12px">✏ Edit</button>
+            </div>
+            <span class="timer" id="timer" style="font-size:15px;padding:4px 10px">00:00:00</span>
             <button class="btn ghost small" id="btnTimer">▶ Start</button>
             <button class="btn ghost small" id="btnReset">Reset</button>
           </div>
         </div>
-        <textarea id="essay" placeholder="Present your argument here: state a position, support it with evidence, address a counterclaim, and conclude..."></textarea>
+        <textarea id="essay" style="min-height:360px" placeholder="Present your argument here: state a position, support it with evidence, address a counterclaim, and conclude..."></textarea>
+        <div id="essayAnnotated" class="essay-view inline-annotated hidden" title="Double-click to edit essay"></div>
+        <div class="stats-strip">
+          <div class="stats-nums">
+            <span>Words: <b id="stWords">0</b></span>
+            <span>Chars: <b id="stChars">0</b></span>
+            <span>Sentences: <b id="stSents">0</b></span>
+          </div>
+          <div class="row" id="targets" style="gap:6px">
+            <span class="muted">Target:</span>
+            <button class="chip" data-n="150" style="padding:3px 9px;font-size:12px">150</button>
+            <button class="chip" data-n="250" style="padding:3px 9px;font-size:12px">250</button>
+            <button class="chip on" data-n="300" style="padding:3px 9px;font-size:12px">300</button>
+            <button class="chip" data-n="450" style="padding:3px 9px;font-size:12px">450</button>
+          </div>
+        </div>
+        <div class="bar" style="margin-top:8px"><i id="tgBar" style="width:0"></i></div>
+        <div class="row" style="justify-content:space-between;margin-top:4px">
+          <span class="muted" id="tgTxt">0 / 300 words</span>
+          <span class="muted hidden" id="annotHint">Hover any colored span for details · double-click to edit</span>
+        </div>
         <div class="row" style="margin-top:12px;justify-content:space-between">
           <div class="row">
             <input type="file" id="photo" accept="image/*" class="hidden">
@@ -182,29 +229,21 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
         </div>
       </div>
 
-      <div id="result"></div>
-    </div>
-
-    <aside>
-      <div class="card">
-        <h3>Essay stats</h3>
-        <div class="stat"><span>Words</span><b id="stWords">0</b></div>
-        <div class="stat"><span>Characters</span><b id="stChars">0</b></div>
-        <div class="stat"><span>Sentences</span><b id="stSents">0</b></div>
-        <h3 style="margin-top:16px">Target length</h3>
-        <div class="row" id="targets">
-          <button class="chip" data-n="150">150</button><button class="chip" data-n="250">250</button>
-          <button class="chip on" data-n="300">300</button><button class="chip" data-n="450">450</button>
-        </div>
-        <div class="bar" style="margin-top:12px"><i id="tgBar" style="width:0"></i></div>
-        <div class="muted" id="tgTxt" style="margin-top:6px">0 / 300 words</div>
-      </div>
       <div class="card">
         <h3>Argument components</h3>
         <div class="legend" id="legend"></div>
-        <p class="muted" style="margin-bottom:0">After scoring, every sentence is colored by its role in your argument.</p>
+        <p class="muted" style="margin:8px 0 0">After scoring, spans are highlighted directly inside your essay. Hover over any span to inspect its role and quality rating.</p>
       </div>
-    </aside>
+    </div>
+
+    <div class="right-pane">
+      <div id="result">
+        <div class="card empty-result">
+          <h4>Scoring &amp; Argument Analysis</h4>
+          <p style="margin:0">Write or paste your essay on the left and click <b>Submit for scoring</b>. Results, rubric breakdown, and personalized feedback will appear right here side-by-side.</p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -267,6 +306,7 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
 
 </main>
 <footer>ArguScore is a study aid, not a replacement for a teacher. Scores are model estimates and may be less reliable for English-language learners.</footer>
+<div id="spanTip" class="span-tip" role="tooltip"></div>
 
 <!-- ========================= LLM SETTINGS MODAL ========================= -->
 <div class="modal-bg" id="settingsModal">
@@ -316,6 +356,17 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LAB = {Lead:['Lead','--LD'],Position:['Position','--PO'],Claim:['Claim','--CL'],Counterclaim:['Counterclaim','--CC'],
   Rebuttal:['Rebuttal','--RB'],Evidence:['Evidence','--EV'],'Concluding Statement':['Conclusion','--CS'],None:['Other','--NO']};
+const ROLE_DESC = {
+  Lead:'Opening hook or background context introducing the topic.',
+  Position:'Main thesis or overall stance on the issue.',
+  Claim:'Supporting reason or sub-argument advancing the position.',
+  Counterclaim:'Opposing viewpoint or objection acknowledged by the writer.',
+  Rebuttal:'Refutation explaining why the counterclaim is weak or outweighed.',
+  Evidence:'Examples, facts, data, or reasoning supporting a claim or rebuttal.',
+  'Concluding Statement':'Closing summary or restatement of the writer’s position.',
+  None:'General or transitional sentence outside core argument roles.'
+};
+const EFF_SCORE = {Effective:'3/3 · Effective',Adequate:'2/3 · Adequate',Ineffective:'1/3 · Ineffective'};
 const col = l => `var(${LAB[l][1]})`;
 const toast = m => { const t = document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),2600); };
 const store = { get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}} };
@@ -360,28 +411,71 @@ async function doOcr(file, into){
 $('#btnPhoto').onclick=()=>$('#photo').click();
 $('#photo').onchange=e=>{ if(e.target.files[0]) doOcr(e.target.files[0],$('#essay')); e.target.value=''; };
 
-/* highlight */
+/* highlight & rich hover popover */
+const spanTip=$('#spanTip');
+function showTip(e, html){
+  spanTip.innerHTML=html; spanTip.classList.add('show'); moveTip(e);
+}
+function moveTip(e){
+  const pad=14, w=spanTip.offsetWidth||260, h=spanTip.offsetHeight||90;
+  let x=e.clientX+pad, y=e.clientY+pad;
+  if(x+w>window.innerWidth-10) x=Math.max(10,e.clientX-w-pad);
+  if(y+h>window.innerHeight-10) y=Math.max(10,e.clientY-h-pad);
+  spanTip.style.left=x+'px'; spanTip.style.top=y+'px';
+}
+function hideTip(){ spanTip.classList.remove('show'); }
+function bindHoverTips(root){
+  root.querySelectorAll('[data-tip-role]').forEach(el=>{
+    const role=el.dataset.tipRole, eff=el.dataset.tipEff||'', idx=el.dataset.tipIdx||'';
+    const scoreBadge=(eff && eff!=='None')?`<span class="st-score ${eff}">${EFF_SCORE[eff]||eff}</span>`:`<span class="st-score">Role Span</span>`;
+    const html=`<div class="st-hd"><span class="st-role"><i class="st-dot" style="background:${col(role)}"></i>${esc(LAB[role][0])}</span>${scoreBadge}</div>`+
+      `<div class="st-meta">Sentence #${idx}</div><div class="st-desc">${esc(ROLE_DESC[role]||'')}</div>`;
+    el.onmouseenter=e=>showTip(e,html); el.onmousemove=moveTip; el.onmouseleave=hideTip;
+  });
+  root.querySelectorAll('[data-tip-err]').forEach(el=>{
+    const tp=el.dataset.tipType||'issue', msg=el.dataset.tipErr||'', sug=el.dataset.tipSug||'';
+    const html=`<div class="st-hd"><span class="st-role">${esc(tp.toUpperCase())}</span>${sug?`<span class="st-score Adequate">→ ${esc(sug)}</span>`:''}</div>`+
+      `<div class="st-desc">${esc(msg)}</div>`;
+    el.onmouseenter=e=>showTip(e,html); el.onmousemove=moveTip; el.onmouseleave=hideTip;
+  });
+}
+
 function highlight(text, r, mode){
   let segs=[];
   if(mode==='arg'){
-    let p=0; r.sentences.forEach(s=>{
+    let p=0; r.sentences.forEach((s,idx)=>{
       if(s.start>p) segs.push(esc(text.slice(p,s.start)));
-      const effTip=(s.effectiveness && s.effectiveness!=='None')?` · ${s.effectiveness}`:'';
-      segs.push(`<span class="seg" title="${LAB[s.label][0]}${effTip}" style="background:color-mix(in srgb,${col(s.label)} 13%,white);border-color:${col(s.label)}">${esc(text.slice(s.start,s.end))}</span>`);
+      const eff=s.effectiveness||'None';
+      segs.push(`<span class="seg" data-tip-role="${esc(s.label)}" data-tip-eff="${esc(eff)}" data-tip-idx="${idx+1}" style="background:color-mix(in srgb,${col(s.label)} 15%,white);border-color:${col(s.label)}">${esc(text.slice(s.start,s.end))}</span>`);
       p=s.end; });
     segs.push(esc(text.slice(p)));
   } else {
     let p=0; r.issues.forEach(i=>{
       if(i.start<p) return;
       segs.push(esc(text.slice(p,i.start)));
-      segs.push(`<span class="err ${i.type}" title="${esc(i.message+(i.suggestion?'  →  '+i.suggestion:''))}">${esc(text.slice(i.start,i.end))}</span>`);
+      segs.push(`<span class="err ${i.type}" data-tip-type="${esc(i.type)}" data-tip-err="${esc(i.message)}" data-tip-sug="${esc(i.suggestion||'')}">${esc(text.slice(i.start,i.end))}</span>`);
       p=i.end; });
     segs.push(esc(text.slice(p)));
   }
   return segs.join('');
 }
 
-function renderResult(el, r, text, animate=true){
+let lastPracticeResult=null, lastPracticeText='';
+function setEditorMode(mode){
+  $$('#editorModes .chip').forEach(x=>x.classList.toggle('on',x.dataset.em===mode));
+  const ta=$('#essay'), ann=$('#essayAnnotated'), hint=$('#annotHint');
+  if(mode==='edit' || !lastPracticeResult){
+    ta.classList.remove('hidden'); ann.classList.add('hidden'); hint.classList.add('hidden');
+  } else {
+    ann.innerHTML=highlight(lastPracticeText,lastPracticeResult,mode);
+    bindHoverTips(ann);
+    ta.classList.add('hidden'); ann.classList.remove('hidden'); hint.classList.remove('hidden');
+  }
+}
+$$('#editorModes .chip').forEach(b=>b.onclick=()=>setEditorMode(b.dataset.em));
+$('#essayAnnotated').ondblclick=()=>setEditorMode('edit');
+
+function renderResult(el, r, text, animate=true, inlineEditor=false){
   if(r.error){
     const cfgBtn=r.needsConfig?`<div style="margin-top:10px"><button class="btn small" type="button" onclick="openSettings()">⚙ Open LLM Settings</button></div>`:'';
     el.innerHTML=`<div class="card"><div class="flag">${esc(r.error)}${cfgBtn}</div></div>`;
@@ -391,8 +485,7 @@ function renderResult(el, r, text, animate=true){
   const effShort={Effective:'Eff',Adequate:'Adq',Ineffective:'Ineff'};
   const map=r.sentences.map((s,i)=>{
     const e=s.effectiveness && s.effectiveness!=='None' ? `<span class="eff ${s.effectiveness}">${effShort[s.effectiveness]||s.effectiveness}</span>` : '';
-    const tip=s.effectiveness && s.effectiveness!=='None' ? `[${LAB[s.label][0]} · ${s.effectiveness}] ${s.text}` : s.text;
-    return `<span class="node" title="${esc(tip)}" style="background:${col(s.label)}">${i+1} · ${LAB[s.label][0]}${e}</span>`;
+    return `<span class="node" data-tip-role="${esc(s.label)}" data-tip-eff="${esc(s.effectiveness||'None')}" data-tip-idx="${i+1}" style="background:${col(s.label)};cursor:pointer">${i+1} · ${LAB[s.label][0]}${e}</span>`;
   }).join('');
   const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${LAB[k][0]} × ${v}</span>`).join(' ');
   const effCounts=r.effectiveness_counts?Object.entries(r.effectiveness_counts).map(([k,v])=>`<span class="lg" style="background:${k==='Effective'?'#059669':k==='Ineffective'?'#dc2626':'#64748b'}">${k} × ${v}</span>`).join(' '):'';
@@ -437,16 +530,19 @@ function renderResult(el, r, text, animate=true){
     <div class="card ${fr.level==='notice'?'fair-notice':''}"><h3>Fairness note</h3>
       ${fr.signals.length?`<p style="margin-top:0"><b>Possible English-learner writing patterns:</b> ${esc(fr.signals.join('; '))}.</p>`:''}
       <p style="margin:0">${esc(fr.text)}</p></div>
-    <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Your essay, annotated</h3>
+    ${inlineEditor?'':`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="margin:0">Your essay, annotated</h3>
       <div class="row"><button class="chip on" data-m="arg">Argument</button><button class="chip" data-m="lang">Language (${r.issues.length})</button></div></div>
       <div class="essay-view"></div>
-      <p class="muted" style="margin-bottom:0">Hover over a highlight for details.</p></div>
+      <p class="muted" style="margin-bottom:0">Hover over a highlight for details.</p></div>`}
     <div class="card"><h3>How to improve</h3><ul class="tips">${r.feedback.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
       <div class="note">ArguScore is a study aid, not a replacement for a teacher.</div></div>
   </div>`;
-  const view=el.querySelector('.essay-view'); view.innerHTML=highlight(text,r,'arg');
-  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b)); view.innerHTML=highlight(text,r,b.dataset.m); });
-  if(animate) setTimeout(()=>{ el.querySelector('#step2').classList.remove('hidden'); el.querySelector('#stp2').classList.add('on'); },1100);
+  bindHoverTips(el);
+  if(!inlineEditor){
+    const view=el.querySelector('.essay-view'); view.innerHTML=highlight(text,r,'arg'); bindHoverTips(view);
+    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on',x===b)); view.innerHTML=highlight(text,r,b.dataset.m); bindHoverTips(view); });
+  }
+  if(animate) setTimeout(()=>{ el.querySelector('#step2').classList.remove('hidden'); el.querySelector('#stp2').classList.add('on'); },600);
 }
 
 async function score(text, tgt){
@@ -469,7 +565,14 @@ function saveHistory(r, kind, promptText){
 $('#btnSubmit').onclick=async()=>{
   const text=$('#essay').value, b=$('#btnSubmit'); b.disabled=true; $('#subMsg').textContent='Analyzing with LLM...';
   const r=await score(text,target); b.disabled=false; $('#subMsg').textContent='';
-  renderResult($('#result'),r,text); if(!r.error){ saveHistory(r,'essay',text.trim()); clearInterval(tInt);tInt=null;$('#btnTimer').textContent='▶ Start'; $('#result').scrollIntoView({behavior:'smooth'}); }
+  renderResult($('#result'),r,text,true,true);
+  if(!r.error){
+    lastPracticeResult=r; lastPracticeText=text;
+    $('#editorModes').classList.remove('hidden');
+    $('#btnEmLang').textContent=`Language (${r.issues.length})`;
+    setEditorMode('arg');
+    saveHistory(r,'essay',text.trim()); clearInterval(tInt);tInt=null;$('#btnTimer').textContent='▶ Start';
+  }
 };
 
 /* ---------- mock exam ---------- */
