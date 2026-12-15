@@ -1,4 +1,4 @@
-"""LLM scoring engine abstractions and factory."""
+"""LLM scoring engine abstractions, error types, and factory (no mock scoring)."""
 
 from __future__ import annotations
 
@@ -13,9 +13,17 @@ from llm_aes.core.protocol import ParseStatus
 RubricSource = Literal["llm", "rule_based"]
 
 
+class EngineNotConfiguredError(RuntimeError):
+    """Raised when no real LLM/vLLM server or local LoRA adapter is configured."""
+
+
+class LLMInferenceError(RuntimeError):
+    """Raised when the configured LLM or argument miner fails to produce a valid result."""
+
+
 @dataclass(frozen=True, slots=True)
 class PredictionResult:
-    """Structured output returned by any LLM scoring engine."""
+    """Structured output returned by any real scoring engine."""
 
     labels: list[str] | None
     score: int | None
@@ -27,13 +35,15 @@ class PredictionResult:
     llm_because: str | None = None
     llm_feedback: list[str] | None = None
     rubric_source: RubricSource = "rule_based"
+    step1_source: str = ""
+    step1_latency_ms: int = 0
+    step2_latency_ms: int = 0
 
 
 class LLMScoringEngine(ABC):
-    """Base interface for all LLM-based essay scoring & argument mining engines."""
+    """Base interface for all LLM and Hybrid (Encoder + LLM) essay scoring engines."""
 
     name: str
-    is_mock: bool = False
 
     @abstractmethod
     def predict(self, sentences: Sequence[str]) -> PredictionResult:
@@ -44,26 +54,38 @@ _cached_engine: LLMScoringEngine | None = None
 
 
 def create_engine(settings: Settings | None = None) -> LLMScoringEngine:
-    """Instantiate an LLM scoring engine according to runtime settings."""
+    """Instantiate a real scoring engine or raise EngineNotConfiguredError."""
     from llm_aes.engines.local_llm import LocalLoRAEngine
-    from llm_aes.engines.mock_engine import MockEngine
     from llm_aes.engines.openai_compat import OpenAICompatEngine
 
     cfg = settings or get_settings()
 
-    if cfg.force_mock or cfg.engine == "mock":
-        return MockEngine()
     if cfg.engine == "openai":
+        if not cfg.has_openai_config():
+            raise EngineNotConfiguredError(
+                "No vLLM / OpenAI-compatible server URL or API key configured. "
+                "Open '⚙ LLM Settings' to connect your vLLM server."
+            )
         return OpenAICompatEngine(cfg)
+
     if cfg.engine == "local_lora":
+        if not cfg.has_local_adapter():
+            raise EngineNotConfiguredError(
+                "Local LoRA adapter not found. Place adapter_model.safetensors in ./adapter "
+                "or switch to vLLM / OpenAI-compatible Server in '⚙ LLM Settings'."
+            )
         return LocalLoRAEngine(cfg)
 
-    # Auto-selection priority: OpenAI-compatible API -> local LoRA adapter -> MockEngine
+    # Auto-selection priority: OpenAI-compatible API -> local LoRA adapter -> explicit 503 error
     if cfg.has_openai_config():
         return OpenAICompatEngine(cfg)
     if cfg.has_local_adapter():
         return LocalLoRAEngine(cfg)
-    return MockEngine()
+
+    raise EngineNotConfiguredError(
+        "LLM server is not configured. Open '⚙ LLM Settings' and enter your vLLM Base URL "
+        "(e.g., from Colab GPU tunnel or GPU server)."
+    )
 
 
 def get_engine(settings: Settings | None = None) -> LLMScoringEngine:
@@ -72,6 +94,14 @@ def get_engine(settings: Settings | None = None) -> LLMScoringEngine:
     if _cached_engine is None:
         _cached_engine = create_engine(settings)
     return _cached_engine
+
+
+def try_get_engine(settings: Settings | None = None) -> LLMScoringEngine | None:
+    """Return the active engine if configured, or None without raising."""
+    try:
+        return get_engine(settings)
+    except EngineNotConfiguredError:
+        return None
 
 
 def reset_engine() -> None:

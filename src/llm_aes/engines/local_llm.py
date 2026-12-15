@@ -3,23 +3,19 @@
 from __future__ import annotations
 
 import threading
+import time
 from collections.abc import Sequence
 from typing import Any
 
 from llm_aes.core.config import Settings
 from llm_aes.core.protocol import SYSTEM, build_user_text, parse_output
-from llm_aes.engines.base import LLMScoringEngine, PredictionResult
+from llm_aes.engines.base import LLMInferenceError, LLMScoringEngine, PredictionResult
 
 _LOCK = threading.Lock()
 
 
 class LocalLoRAEngine(LLMScoringEngine):
-    """Local LLM engine loading a HuggingFace causal LM with a PEFT LoRA adapter.
-
-    Extracts real score probabilities P(score=1..6) from next-token logits after `{"score": `.
-    """
-
-    is_mock = False
+    """Local LLM engine loading a HuggingFace causal LM with a PEFT LoRA adapter."""
 
     def __init__(self, settings: Settings) -> None:
         import torch
@@ -61,6 +57,7 @@ class LocalLoRAEngine(LLMScoringEngine):
             return self._predict_unlocked(sentences)
 
     def _predict_unlocked(self, sentences: Sequence[str]) -> PredictionResult:
+        t0 = time.perf_counter()
         torch = self._torch
         msgs = [
             {"role": "system", "content": SYSTEM},
@@ -89,13 +86,21 @@ class LocalLoRAEngine(LLMScoringEngine):
                 pad_token_id=self._tok.eos_token_id,
             )
 
+        elapsed_ms = round((time.perf_counter() - t0) * 1000)
         decoded = self._tok.decode(out[0, ids2.shape[1] :], skip_special_tokens=True)
         text = prefix + str(best) + decoded
         labels, score, status = parse_output(text, len(sentences))
+        if score is None or labels is None:
+            raise LLMInferenceError(f"Local LoRA output could not be parsed (status={status}).")
+
         return PredictionResult(
             labels=labels,
             score=score,
             status=status,
             probs=probs,
             simulated_confidence=False,
+            rubric_source="rule_based",
+            step1_source="Local LoRA T1b",
+            step1_latency_ms=0,
+            step2_latency_ms=elapsed_ms,
         )

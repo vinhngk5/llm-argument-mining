@@ -1,9 +1,9 @@
-"""OpenAI-compatible / vLLM Chat Completions LLM scoring engine.
+"""OpenAI-compatible / vLLM Chat Completions scoring engine (Hybrid & Pure-LLM modes).
 
-Supports:
-- `structured_2step` (default): Guided JSON decoding for Step 1 (Role + Effectiveness) and
-  Step 2 (Rubric-Anchored Holistic Score + 4 Rubric Traits + Essay-Specific Feedback).
-- `single_step`: Compact single-turn JSON protocol (`score_first` / `full` / `score_only`).
+Supports three transparent, comparable pipelines (zero mock fallbacks):
+- `hybrid`: Step 1 via HFTokenArgumentMiner (+ optional BIO post-processing) -> Step 2 via LLM Rubric Scorer.
+- `pure_llm_2step`: Step 1 via LLM Guided JSON -> Step 2 via LLM Rubric Scorer.
+- `pure_llm_1step`: Compact single-turn JSON protocol (`score_first` / `full` / `score_only`).
 """
 
 from __future__ import annotations
@@ -32,7 +32,13 @@ from llm_aes.core.schemas import (
     RubricEvaluationOutput,
     json_schema_response_format,
 )
-from llm_aes.engines.base import LLMScoringEngine, PredictionResult
+from llm_aes.engines.base import (
+    EngineNotConfiguredError,
+    LLMInferenceError,
+    LLMScoringEngine,
+    PredictionResult,
+)
+from llm_aes.miners.hf_token_miner import HFTokenArgumentMiner
 
 
 def _peaked_probs(score: int | None) -> list[float]:
@@ -72,11 +78,13 @@ def check_openai_endpoint(
 
 
 class OpenAICompatEngine(LLMScoringEngine):
-    """LLM engine calling an OpenAI-compatible / vLLM `/chat/completions` endpoint."""
+    """Real LLM / Hybrid scoring engine backed by an OpenAI-compatible or vLLM server."""
 
-    is_mock = False
-
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        miner: HFTokenArgumentMiner | None = None,
+    ) -> None:
         self._base_url = (settings.llm_base_url or "https://api.openai.com/v1").rstrip("/")
         self._api_key = settings.llm_api_key
         self._model = settings.llm_model
@@ -85,18 +93,35 @@ class OpenAICompatEngine(LLMScoringEngine):
         self._timeout = settings.llm_timeout_seconds
         self._temperature = settings.llm_temperature
         self._data_dir = settings.data_dir
+        self._hf_miner_model_id = settings.hf_miner_model_id
+        self._enable_postprocess = settings.enable_postprocess
+        self._miner: HFTokenArgumentMiner | None = miner
         self._rubric_cache: dict[str, Any] | None = None
-        mode_tag = (
-            "2-step structured"
-            if self._pipeline_mode == "structured_2step"
-            else f"single-step:{self._mode}"
-        )
-        self.name = f"vllm/llm:{self._model} ({mode_tag})"
+
+        if self._pipeline_mode == "hybrid":
+            pp_tag = "+PostProc" if self._enable_postprocess else "Raw"
+            miner_tag = self._hf_miner_model_id or "unset-miner"
+            self.name = f"Hybrid ({miner_tag} [{pp_tag}] -> {self._model})"
+        elif self._pipeline_mode == "pure_llm_2step":
+            self.name = f"Pure-LLM 2-Step ({self._model})"
+        else:
+            self.name = f"Pure-LLM 1-Step ({self._model}, {self._mode})"
 
     def _get_rubric(self) -> dict[str, Any]:
         if self._rubric_cache is None:
             self._rubric_cache = load_rubric(self._data_dir)
         return self._rubric_cache
+
+    def _get_miner(self) -> HFTokenArgumentMiner:
+        if self._miner is not None:
+            return self._miner
+        if not self._hf_miner_model_id:
+            raise EngineNotConfiguredError(
+                "Hybrid mode requires HF_MINER_MODEL_ID (a pretrained HuggingFace BIO-15 "
+                "Token Classification model). Set it in '⚙ LLM Settings' or switch to Pure-LLM 2-Step."
+            )
+        self._miner = HFTokenArgumentMiner(self._hf_miner_model_id)
+        return self._miner
 
     def _call_chat_completions(
         self,
@@ -122,66 +147,30 @@ class OpenAICompatEngine(LLMScoringEngine):
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                 raw = resp.read().decode("utf-8")
         except urllib.error.HTTPError as err:
-            # Some OpenAI-compatible servers reject `response_format: json_schema` with 400/422;
-            # gracefully retry once without `response_format`.
             if response_format is not None and err.code in (400, 422):
                 return self._call_chat_completions(messages, response_format=None)
-            raise
+            raise LLMInferenceError(
+                f"LLM server returned HTTP {err.code} at {url}."
+            ) from err
+        except Exception as exc:
+            raise LLMInferenceError(
+                f"Could not reach LLM server at {url}: {exc}"
+            ) from exc
 
         data: dict[str, Any] = json.loads(raw)
         choices = data.get("choices", [])
         if not choices:
-            return ""
+            raise LLMInferenceError("LLM server returned an empty choices list.")
         content = choices[0].get("message", {}).get("content", "")
         return str(content)
 
-    def _predict_single_step(self, sentences: Sequence[str]) -> PredictionResult:
-        messages = [
-            {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": build_user_text(sentences, mode=self._mode)},
-        ]
-        try:
-            content = self._call_chat_completions(messages)
-        except Exception:
-            return PredictionResult(
-                labels=None,
-                score=None,
-                status="no_json",
-                probs=[1.0 / 6.0] * 6,
-                simulated_confidence=True,
-                rubric_source="rule_based",
-            )
-
-        labels, score, status = parse_by_mode(content, len(sentences), mode=self._mode)
-        return PredictionResult(
-            labels=labels,
-            score=score,
-            status=status,
-            probs=_peaked_probs(score),
-            simulated_confidence=True,
-            rubric_source="rule_based",
-        )
-
-    def _predict_structured_2step(self, sentences: Sequence[str]) -> PredictionResult:
-        step1_messages = build_step1_messages(sentences)
-        step1_fmt = json_schema_response_format("argument_map", ArgumentMapOutput)
-        try:
-            step1_raw = self._call_chat_completions(step1_messages, response_format=step1_fmt)
-        except Exception:
-            return PredictionResult(
-                labels=None,
-                score=None,
-                status="no_json",
-                probs=[1.0 / 6.0] * 6,
-                simulated_confidence=True,
-                rubric_source="rule_based",
-            )
-
-        labels, effectiveness, step1_status = parse_step1_output(step1_raw, len(sentences))
-        if labels is None or effectiveness is None:
-            # Step 1 failed to produce usable labels -> gracefully fall back to compact single-step
-            return self._predict_single_step(sentences)
-
+    def _run_step2_llm(
+        self,
+        sentences: Sequence[str],
+        labels: Sequence[str],
+        effectiveness: Sequence[str],
+    ) -> tuple[RubricEvaluationOutput, int]:
+        t0 = time.perf_counter()
         step2_messages = build_step2_messages(
             sentences,
             labels,
@@ -189,22 +178,55 @@ class OpenAICompatEngine(LLMScoringEngine):
             rubric_data=self._get_rubric(),
         )
         step2_fmt = json_schema_response_format("rubric_evaluation", RubricEvaluationOutput)
-        try:
-            step2_raw = self._call_chat_completions(step2_messages, response_format=step2_fmt)
-        except Exception:
-            return PredictionResult(
-                labels=None,
-                score=None,
-                status="no_json",
-                probs=[1.0 / 6.0] * 6,
-                simulated_confidence=True,
-                rubric_source="rule_based",
+        step2_raw = self._call_chat_completions(step2_messages, response_format=step2_fmt)
+        step2_ms = round((time.perf_counter() - t0) * 1000)
+
+        parsed = parse_step2_output(step2_raw)
+        if parsed is None:
+            raise LLMInferenceError("Step 2 LLM output did not match the RubricEvaluation JSON schema.")
+        return parsed, step2_ms
+
+    def _predict_single_step(self, sentences: Sequence[str]) -> PredictionResult:
+        t0 = time.perf_counter()
+        messages = [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": build_user_text(sentences, mode=self._mode)},
+        ]
+        content = self._call_chat_completions(messages)
+        elapsed_ms = round((time.perf_counter() - t0) * 1000)
+
+        labels, score, status = parse_by_mode(content, len(sentences), mode=self._mode)
+        if score is None:
+            raise LLMInferenceError(f"Pure-LLM 1-Step output could not be parsed (status={status}).")
+        if labels is None:
+            labels = ["None"] * len(sentences)
+
+        return PredictionResult(
+            labels=labels,
+            score=score,
+            status=status,
+            probs=_peaked_probs(score),
+            simulated_confidence=True,
+            rubric_source="rule_based",
+            step1_source="LLM 1-Step",
+            step1_latency_ms=0,
+            step2_latency_ms=elapsed_ms,
+        )
+
+    def _predict_pure_llm_2step(self, sentences: Sequence[str]) -> PredictionResult:
+        t0 = time.perf_counter()
+        step1_messages = build_step1_messages(sentences)
+        step1_fmt = json_schema_response_format("argument_map", ArgumentMapOutput)
+        step1_raw = self._call_chat_completions(step1_messages, response_format=step1_fmt)
+        step1_ms = round((time.perf_counter() - t0) * 1000)
+
+        labels, effectiveness, step1_status = parse_step1_output(step1_raw, len(sentences))
+        if labels is None or effectiveness is None:
+            raise LLMInferenceError(
+                f"Step 1 LLM Argument Miner returned invalid JSON (status={step1_status})."
             )
 
-        step2 = parse_step2_output(step2_raw)
-        if step2 is None:
-            return self._predict_single_step(sentences)
-
+        step2, step2_ms = self._run_step2_llm(sentences, labels, effectiveness)
         return PredictionResult(
             labels=labels,
             score=step2.score,
@@ -216,9 +238,55 @@ class OpenAICompatEngine(LLMScoringEngine):
             llm_because=step2.because,
             llm_feedback=list(step2.feedback),
             rubric_source="llm",
+            step1_source="LLM Step 1",
+            step1_latency_ms=step1_ms,
+            step2_latency_ms=step2_ms,
+        )
+
+    def _predict_hybrid(self, sentences: Sequence[str]) -> PredictionResult:
+        miner = self._get_miner()
+        joined = " ".join(sentences)
+        offsets: list[tuple[int, int]] = []
+        pos = 0
+        for sent in sentences:
+            start = pos
+            end = start + len(sent)
+            offsets.append((start, end))
+            pos = end + 1
+
+        t0 = time.perf_counter()
+        try:
+            mined = miner.mine(
+                text=joined,
+                sentences=sentences,
+                sentence_offsets=offsets,
+                enable_postprocess=self._enable_postprocess,
+            )
+        except Exception as exc:
+            raise LLMInferenceError(f"HF Argument Miner ({miner.model_id}) failed: {exc}") from exc
+        step1_ms = round((time.perf_counter() - t0) * 1000)
+
+        step2, step2_ms = self._run_step2_llm(sentences, mined.labels, mined.effectiveness)
+        step1_source = "HF Encoder + Post-proc" if mined.postprocessed else "HF Encoder (Raw)"
+        return PredictionResult(
+            labels=mined.labels,
+            score=step2.score,
+            status="ok",
+            probs=_peaked_probs(step2.score),
+            simulated_confidence=True,
+            effectiveness=mined.effectiveness,
+            llm_rubric=step2.rubric.model_dump(),
+            llm_because=step2.because,
+            llm_feedback=list(step2.feedback),
+            rubric_source="llm",
+            step1_source=step1_source,
+            step1_latency_ms=step1_ms,
+            step2_latency_ms=step2_ms,
         )
 
     def predict(self, sentences: Sequence[str]) -> PredictionResult:
-        if self._pipeline_mode == "structured_2step":
-            return self._predict_structured_2step(sentences)
+        if self._pipeline_mode == "hybrid":
+            return self._predict_hybrid(sentences)
+        if self._pipeline_mode == "pure_llm_2step":
+            return self._predict_pure_llm_2step(sentences)
         return self._predict_single_step(sentences)

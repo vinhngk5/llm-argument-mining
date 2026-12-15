@@ -98,7 +98,14 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
 .src-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;margin-left:8px;vertical-align:middle}
 .src-badge.llm{background:#d1fae5;color:#065f46}
 .src-badge.rule{background:#fef3c7;color:#92400e}
-.src-badge.mock{background:#e2e8f0;color:#475569}
+.src-badge.step1{background:#e0e7ff;color:#3730a3}
+.live-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-left:8px;border:1px solid transparent}
+.live-pill.ok{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.live-pill.warn{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+.live-pill i{width:7px;height:7px;border-radius:50%;display:inline-block;background:currentColor}
+.check-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#334155}
+.check-row input{width:auto;margin:0}
+.hybrid-box{margin-top:10px;padding:10px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0}
 .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .modal-bg.open{display:flex}
 .modal{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(15,23,42,.22)}
@@ -136,7 +143,8 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
     <button class="tab" data-v="exam">Mock Exam<span class="badge">NEW</span></button>
     <button class="tab" data-v="progress">My Progress</button>
     <button class="tab" data-v="discuss">Discussion</button>
-    <button class="btn ghost small" id="btnSettings" style="margin-left:8px" title="Configure vLLM / OpenAI-compatible server">⚙ LLM Settings</button>
+    <span class="live-pill warn" id="enginePill" title="Current LLM / Hybrid engine status"><i></i><span>Checking...</span></span>
+    <button class="btn ghost small" id="btnSettings" style="margin-left:6px" title="Configure Hybrid / vLLM server">⚙ LLM Settings</button>
   </nav>
 </div></header>
 
@@ -277,24 +285,33 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
     <div class="row" style="justify-content:space-between;margin-bottom:8px">
-      <h3 style="margin:0">⚙ LLM Server Settings</h3>
+      <h3 style="margin:0">⚙ LLM &amp; Hybrid Settings</h3>
       <button class="btn ghost small" id="btnCloseSettings">✕</button>
     </div>
-    <div class="muted" id="setActiveInfo" style="margin-bottom:8px">Active engine: loading...</div>
-    <label for="setEngine">Engine</label>
+    <div class="muted" id="setActiveInfo" style="margin-bottom:8px">Active engine: checking...</div>
+    <label for="setEngine">Backend Engine</label>
     <select id="setEngine">
       <option value="openai">vLLM / OpenAI-compatible Server</option>
-      <option value="mock">Demo Heuristic (no GPU)</option>
-      <option value="auto">Auto-detect</option>
+      <option value="local_lora">Local HuggingFace + LoRA Adapter (./adapter)</option>
+      <option value="auto">Auto-detect (vLLM → Local LoRA)</option>
     </select>
     <label for="setPipe">Scoring Pipeline</label>
     <select id="setPipe">
-      <option value="structured_2step">Structured 2-Step (Role + Effectiveness + LLM Rubric + Coaching)</option>
-      <option value="single_step">Single-Step Compact JSON (Fast / T1b LoRA)</option>
+      <option value="hybrid">Hybrid: HF Pretrained Encoder + Post-proc → LLM Rubric Scorer</option>
+      <option value="pure_llm_2step">Pure-LLM 2-Step (Ablation: LLM Miner → LLM Rubric Scorer)</option>
+      <option value="pure_llm_1step">Pure-LLM 1-Step (Baseline: Compact JSON)</option>
     </select>
+    <div class="hybrid-box" id="hybridBox">
+      <label for="setMiner" style="margin-top:0">Step 1 HuggingFace BIO-15 Miner Model ID</label>
+      <input id="setMiner" type="text" placeholder="e.g. nonsodev/essay-coach or HF token-classification repo"/>
+      <label class="check-row">
+        <input id="setPostproc" type="checkbox" checked/>
+        <span>Enable BIO Post-processing (Viterbi + Rare-class Boost + Sentence Alignment)</span>
+      </label>
+    </div>
     <label for="setUrl">vLLM / OpenAI Base URL</label>
     <input id="setUrl" type="text" placeholder="https://xxxx.trycloudflare.com/v1 or http://localhost:8000/v1"/>
-    <label for="setModel">Model ID</label>
+    <label for="setModel">LLM Model ID</label>
     <input id="setModel" type="text" placeholder="Qwen/Qwen2.5-7B-Instruct"/>
     <div class="model-picks" id="modelPicks"></div>
     <label for="setKey">API Key (optional for vLLM / Colab tunnel)</label>
@@ -384,7 +401,11 @@ function highlight(text, r, mode){
 }
 
 function renderResult(el, r, text, animate=true){
-  if(r.error){ el.innerHTML=`<div class="card"><div class="flag">${esc(r.error)}</div></div>`; return; }
+  if(r.error){
+    const cfgBtn=r.needsConfig?`<div style="margin-top:10px"><button class="btn small" type="button" onclick="openSettings()">⚙ Open LLM Settings</button></div>`:'';
+    el.innerHTML=`<div class="card"><div class="flag">${esc(r.error)}${cfgBtn}</div></div>`;
+    return;
+  }
   const rub=[['Content','content'],['Organization','organization'],['Language','language'],['Argument strength','argument']];
   const effShort={Effective:'Eff',Adequate:'Adq',Ineffective:'Ineff'};
   const map=r.sentences.map((s,i)=>{
@@ -394,8 +415,9 @@ function renderResult(el, r, text, animate=true){
   }).join('');
   const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${LAB[k][0]} × ${v}</span>`).join(' ');
   const effCounts=r.effectiveness_counts?Object.entries(r.effectiveness_counts).map(([k,v])=>`<span class="lg" style="background:${k==='Effective'?'#059669':k==='Ineffective'?'#dc2626':'#64748b'}">${k} × ${v}</span>`).join(' '):'';
-  const isMock=String(r.engine||'').includes('heuristic-mock');
-  const srcBadge=r.rubric_source==='llm'?'<span class="src-badge llm">LLM Rubric</span>':(isMock?'<span class="src-badge mock">Demo Heuristic</span>':'<span class="src-badge rule">Rule-based Estimate</span>');
+  const step1Badge=r.step1_source?`<span class="src-badge step1">${esc(r.step1_source)}${r.latency&&r.latency.step1_ms?` · ${r.latency.step1_ms} ms`:''}</span>`:'';
+  const srcBadge=r.rubric_source==='llm'?'<span class="src-badge llm">LLM Rubric</span>':'<span class="src-badge rule">Rule-based Estimate</span>';
+  const latInfo=r.latency?` · Step 1: ${r.latency.step1_ms} ms · Step 2: ${r.latency.step2_ms} ms · Total: ${r.latency.total_ms} ms`:'';
   const whySuffix=r.rubric_source==='llm'?'Rubric bars and coaching tips were generated directly by the LLM from the argument map and rubric.':'Rubric values are estimates derived from the argument structure.';
   const rs=r.reasoning, cf=r.confidence, fr=r.fairness, lv={high:'High',medium:'Medium',low:'Low'}[cf.level];
   const foundHtml=rs.found.map(f=>`<li><span class="ok">✔</span> ${esc(f.text)} <span class="muted">(sentence${f.sentences.length>1?'s':''} ${f.sentences.slice(0,6).join(', ')})</span></li>`).join('');
@@ -404,7 +426,7 @@ function renderResult(el, r, text, animate=true){
   el.innerHTML=`
   ${r.low_confidence?'<div class="flag">⚠ Low confidence: the model output was incomplete or its probability was spread over several scores, so treat this score with extra caution.</div>':''}
   <div class="steps"><span class="stp on">① Argument analysis</span><span class="arrow">→</span><span class="stp ${animate?'':'on'}" id="stp2">② Score &amp; explanation</span></div>
-  <div class="card"><h3>Step 1 · Argument analysis</h3>
+  <div class="card"><h3>Step 1 · Argument analysis ${step1Badge}</h3>
     <p style="margin-top:0">${esc(rs.summary)}</p>
     <div class="map">${map}</div><div style="margin:8px 0 6px">${counts}</div>${effCounts?`<div style="margin:0 0 12px">${effCounts}</div>`:''}
     <div class="two"><div><b>What is present</b><ul class="tips plain">${foundHtml||'<li class="muted">Nothing detected.</li>'}</ul></div>
@@ -415,7 +437,7 @@ function renderResult(el, r, text, animate=true){
         <div class="score-ring" style="--p:${r.score/6*100}"><div><div><b>${r.score}</b><span>out of 6</span></div></div></div>
         <div style="flex:1;min-width:240px">
           ${rub.map(([n,k])=>`<div class="rub"><span>${n}</span><div class="bar"><i style="width:${r.rubric[k]/6*100}%"></i></div><b>${r.rubric[k]}</b></div>`).join('')}
-          <div class="muted">${r.words} words · engine: ${esc(r.engine)}</div>
+          <div class="muted">${r.words} words · engine: ${esc(r.engine)}${latInfo}</div>
         </div>
       </div>
       <div class="why"><b>Why this score?</b> ${esc(rs.because)} ${whySuffix}</div>
@@ -450,9 +472,13 @@ async function score(text, tgt){
   if(location.protocol==='file:') return {error:'This page was opened as a file. Start the server and open http://localhost:8765 instead (see README).'};
   try{
     const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt})});
-    if(!r.ok) return {error:(await r.json()).detail||'Server error'};
+    if(!r.ok){
+      let detail='Server error';
+      try{ detail=(await r.json()).detail||detail; }catch(_){}
+      return {error:detail, needsConfig:r.status===503};
+    }
     return await r.json();
-  }catch(e){ return {error:'Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765'}; }
+  }catch(e){ return {error:'Cannot reach the scoring server. Start it with: PYTHONPATH=src .venv/bin/uvicorn llm_aes.web.app:app --port 8765'}; }
 }
 function saveHistory(r, kind, promptText){
   if(r.error) return; const h=store.get('hist',[]);
@@ -554,7 +580,30 @@ $('#dSend').onclick=async()=>{
 /* ---------- init ---------- */
 $('#essay').value=store.get('draft',''); randomPrompt(); updateStats();
 
-/* ---------- LLM Settings modal ---------- */
+/* ---------- LLM Settings modal & Live Status Pill ---------- */
+async function refreshEnginePill(){
+  const pill=$('#enginePill');
+  try{
+    const info=await (await fetch('/api/info')).json();
+    if(info.configured){
+      pill.className='live-pill ok';
+      pill.querySelector('span').textContent=`Ready · ${info.pipeline_mode}`;
+      pill.title=info.engine;
+    } else {
+      pill.className='live-pill warn';
+      pill.querySelector('span').textContent='LLM Not Configured';
+      pill.title='Open LLM Settings to connect vLLM or Local LoRA';
+    }
+  }catch(e){
+    pill.className='live-pill warn';
+    pill.querySelector('span').textContent='Server Offline';
+  }
+}
+function syncHybridBox(){
+  $('#hybridBox').style.display=$('#setPipe').value==='hybrid'?'block':'none';
+}
+$('#setPipe').onchange=syncHybridBox;
+
 async function openSettings(){
   $('#settingsModal').classList.add('open');
   $('#setStatus').textContent=''; $('#modelPicks').innerHTML='';
@@ -562,7 +611,10 @@ async function openSettings(){
     const s=await (await fetch('/api/settings')).json();
     $('#setActiveInfo').textContent=`Active: ${s.active_engine_name}`;
     $('#setEngine').value=s.engine||'auto';
-    $('#setPipe').value=s.pipeline_mode||'structured_2step';
+    $('#setPipe').value=s.pipeline_mode||'pure_llm_2step';
+    $('#setMiner').value=s.hf_miner_model_id||'';
+    $('#setPostproc').checked=s.enable_postprocess!==false;
+    syncHybridBox();
     $('#setUrl').value=s.llm_base_url||'';
     $('#setModel').value=s.llm_model||'Qwen/Qwen2.5-7B-Instruct';
     $('#setKey').value='';
@@ -593,13 +645,16 @@ $('#btnSaveSettings').onclick=async()=>{
   $('#setStatus').textContent='Saving...';
   try{
     const payload={engine:$('#setEngine').value,pipeline_mode:$('#setPipe').value,
+      hf_miner_model_id:$('#setMiner').value,enable_postprocess:$('#setPostproc').checked,
       llm_base_url:$('#setUrl').value,llm_model:$('#setModel').value};
     if($('#setKey').value.trim()) payload.llm_api_key=$('#setKey').value.trim();
     const r=await (await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})).json();
     $('#setActiveInfo').textContent=`Active: ${r.active_engine_name}`;
-    $('#setStatus').textContent='✔ Settings saved and applied.';
+    $('#setStatus').textContent=r.real_model?'✔ Settings saved and applied.':'⚠ Saved, but LLM server URL/adapter is still missing.';
+    refreshEnginePill();
   }catch(e){ $('#setStatus').textContent='✖ Could not save settings.'; }
 };
+refreshEnginePill();
 </script>
 </body>
 </html>

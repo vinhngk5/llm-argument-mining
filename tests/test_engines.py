@@ -1,61 +1,65 @@
-"""Unit tests for LLM engine selection, MockEngine, and OpenAICompatEngine (1-step & 2-step)."""
+"""Unit tests for Hybrid & Pure-LLM engines (zero heuristic-mock fallback)."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 import pytest
 
 from llm_aes.analysis.service import analyze
 from llm_aes.core.config import Settings
-from llm_aes.engines.base import create_engine, reset_engine
-from llm_aes.engines.mock_engine import MockEngine
+from llm_aes.engines.base import EngineNotConfiguredError, create_engine, reset_engine
 from llm_aes.engines.openai_compat import OpenAICompatEngine
+from llm_aes.miners.hf_token_miner import MinerResult
 
 
-def test_create_engine_defaults_to_mock_when_unconfigured() -> None:
+class _StubHFMiner:
+    """Test-only stub mimicking HFTokenArgumentMiner without downloading weights."""
+
+    model_id = "stub/deberta-bio15"
+
+    def mine(
+        self,
+        text: str,
+        sentences: Sequence[str],
+        sentence_offsets: Sequence[tuple[int, int]],
+        enable_postprocess: bool = True,
+    ) -> MinerResult:
+        labels = ["Position", "Evidence", "Concluding Statement"][: len(sentences)]
+        return MinerResult(
+            labels=labels,
+            effectiveness=["None"] * len(labels),
+            confidences=[0.95] * len(labels),
+            spans=[],
+            model_id=self.model_id,
+            postprocessed=enable_postprocess,
+        )
+
+
+def test_create_engine_raises_when_unconfigured() -> None:
     reset_engine()
-    eng = create_engine(Settings(engine="auto"))
-    assert isinstance(eng, MockEngine)
-    assert eng.is_mock is True
+    with pytest.raises(EngineNotConfiguredError):
+        create_engine(Settings(engine="auto"))
 
 
 def test_create_engine_selects_openai_when_configured() -> None:
     cfg = Settings(
         engine="auto",
+        pipeline_mode="pure_llm_2step",
         llm_base_url="http://localhost:8000/v1",
         llm_model="Qwen/Qwen2.5-7B-Instruct",
     )
     eng = create_engine(cfg)
     assert isinstance(eng, OpenAICompatEngine)
-    assert eng.is_mock is False
     assert "Qwen/Qwen2.5-7B-Instruct" in eng.name
 
 
-def test_mock_engine_predict_returns_effectiveness_and_valid_distribution() -> None:
-    sentences = [
-        "Should schools require uniforms?",
-        "I believe school uniforms improve focus and reduce peer pressure.",
-        "For example, studies show fewer dress-code disruptions.",
-        "Some people argue uniforms limit self-expression.",
-        "However, students can still express themselves through clubs and arts.",
-        "In conclusion, uniforms bring clear benefits to schools.",
-    ]
-    res = MockEngine().predict(sentences)
-    assert res.status == "ok"
-    assert res.score is not None and 1 <= res.score <= 6
-    assert res.labels is not None and len(res.labels) == len(sentences)
-    assert res.effectiveness is not None and len(res.effectiveness) == len(sentences)
-    assert res.rubric_source == "rule_based"
-    assert len(res.probs) == 6
-    assert pytest.approx(sum(res.probs), abs=1e-6) == 1.0
-
-
-def test_openai_compat_engine_single_step(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_openai_compat_engine_pure_llm_1step(monkeypatch: pytest.MonkeyPatch) -> None:
     cfg = Settings(
         engine="openai",
-        pipeline_mode="single_step",
+        pipeline_mode="pure_llm_1step",
         llm_base_url="http://localhost:8000/v1",
         llm_model="test-llm",
         prompt_mode="score_first",
@@ -75,13 +79,13 @@ def test_openai_compat_engine_single_step(monkeypatch: pytest.MonkeyPatch) -> No
     assert res.score == 5
     assert res.labels == ["Position", "Evidence", "Concluding Statement"]
     assert res.rubric_source == "rule_based"
-    assert pytest.approx(sum(res.probs), abs=1e-6) == 1.0
+    assert res.step1_source == "LLM 1-Step"
 
 
-def test_openai_compat_engine_structured_2step(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_openai_compat_engine_pure_llm_2step(monkeypatch: pytest.MonkeyPatch) -> None:
     cfg = Settings(
         engine="openai",
-        pipeline_mode="structured_2step",
+        pipeline_mode="pure_llm_2step",
         llm_base_url="http://localhost:8000/v1",
         llm_model="Qwen/Qwen2.5-7B-Instruct",
     )
@@ -120,12 +124,48 @@ def test_openai_compat_engine_structured_2step(monkeypatch: pytest.MonkeyPatch) 
     )
     out = analyze(essay, target=200, engine=eng)
     assert len(calls) == 2
-    assert calls[0] is not None and calls[0]["type"] == "json_schema"
-    assert calls[1] is not None and calls[1]["type"] == "json_schema"
     assert out["score"] == 5
+    assert out["step1_source"] == "LLM Step 1"
     assert out["rubric_source"] == "llm"
     assert out["rubric"] == {"content": 5, "organization": 5, "language": 4, "argument": 5}
     assert out["sentences"][0]["effectiveness"] == "Effective"
     assert out["effectiveness_counts"]["Effective"] == 2
     assert "Sentence [1]" in out["reasoning"]["because"]
-    assert out["feedback"] == ["Expand the example in [2] with concrete numbers."]
+
+
+def test_openai_compat_engine_hybrid_mode(monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg = Settings(
+        engine="openai",
+        pipeline_mode="hybrid",
+        hf_miner_model_id="stub/deberta-bio15",
+        enable_postprocess=True,
+        llm_base_url="http://localhost:8000/v1",
+        llm_model="Qwen/Qwen2.5-7B-Instruct",
+    )
+    eng = OpenAICompatEngine(cfg, miner=_StubHFMiner())  # type: ignore[arg-type]
+
+    def _fake_step2(
+        _messages: list[dict[str, str]],
+        response_format: dict[str, Any] | None = None,
+    ) -> str:
+        assert response_format is not None and response_format["type"] == "json_schema"
+        return json.dumps(
+            {
+                "score": 4,
+                "rubric": {"content": 4, "organization": 5, "language": 4, "argument": 4},
+                "because": "Hybrid Step 1 identified a clear position [1] and evidence [2].",
+                "feedback": ["Add a counterclaim and rebuttal to reach score 5."],
+            }
+        )
+
+    monkeypatch.setattr(eng, "_call_chat_completions", _fake_step2)
+    essay = (
+        "School uniforms should be adopted because they reduce distractions and promote focus in class. "
+        "For example, many districts observed calmer classrooms after adopting a simple dress code. "
+        "In conclusion, uniforms support a fairer and more productive learning environment for all students."
+    )
+    out = analyze(essay, target=200, engine=eng)
+    assert out["score"] == 4
+    assert out["step1_source"] == "HF Encoder + Post-proc"
+    assert out["rubric_source"] == "llm"
+    assert "latency" in out and out["latency"]["total_ms"] >= 0

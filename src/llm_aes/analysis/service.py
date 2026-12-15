@@ -1,15 +1,20 @@
-"""End-to-end essay analysis service backing the ArguScore web UI."""
+"""End-to-end essay analysis service backing the ArguScore web UI (no mock scoring)."""
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from typing import Any
 
 from llm_aes.analysis.text_checks import LanguageIssue, language_issues, split_sentences
 from llm_aes.core.protocol import LABELS
 from llm_aes.core.schemas import EFFECTIVENESS_LEVELS
-from llm_aes.engines.base import LLMScoringEngine, RubricSource, get_engine
-from llm_aes.engines.mock_engine import MockEngine
+from llm_aes.engines.base import (
+    LLMInferenceError,
+    LLMScoringEngine,
+    RubricSource,
+    get_engine,
+)
 
 
 def _clamp_score(value: float) -> int:
@@ -22,7 +27,7 @@ def rubric(
     score: int,
     issues: Sequence[LanguageIssue],
 ) -> dict[str, int]:
-    """Derive 4 interpretive rubric bars anchored to the holistic score (rule-based fallback)."""
+    """Derive 4 interpretive rubric bars anchored to the holistic score (used only for 1-step engines)."""
     n = max(1, len(sentences))
     words = sum(len(s.split()) for s in sentences)
     kinds = set(labels)
@@ -63,7 +68,7 @@ def feedback(
     words: int,
     target: int,
 ) -> list[str]:
-    """Generate rule-based writing tips when LLM-generated coaching tips are unavailable."""
+    """Generate structural writing tips when a 1-step model does not emit custom feedback."""
     tips: list[str] = []
     kinds = set(labels)
     if "Position" not in kinds:
@@ -165,7 +170,8 @@ def analyze(
     target: int = 0,
     engine: LLMScoringEngine | None = None,
 ) -> dict[str, Any]:
-    """Run full Argue-then-Score analysis and return the JSON payload expected by the UI."""
+    """Run full Hybrid or Pure-LLM Argue-then-Score analysis (raises on missing/failed engine)."""
+    t_total = time.perf_counter()
     sentences = split_sentences(text)
     words = len(text.split())
     if len(sentences) < 2 or words < 20:
@@ -173,44 +179,24 @@ def analyze(
 
     eng = engine or get_engine()
     pred = eng.predict(sentences)
+    if pred.labels is None or pred.score is None:
+        raise LLMInferenceError(
+            f"Engine '{eng.name}' did not return a valid score and label sequence (status={pred.status})."
+        )
+
     labels = pred.labels
     score = pred.score
     probs = pred.probs
     effectiveness = pred.effectiveness
-    llm_rubric = pred.llm_rubric
-    llm_because = pred.llm_because
-    llm_feedback = pred.llm_feedback
-    rubric_source: RubricSource = pred.rubric_source
-    simulated = pred.simulated_confidence or eng.is_mock
-    low_conf = False
-    engine_name = eng.name
-
-    if labels is None or score is None:
-        fallback = MockEngine().predict(sentences)
-        labels = fallback.labels or ["None"] * len(sentences)
-        score = fallback.score or 3
-        probs = fallback.probs
-        effectiveness = fallback.effectiveness
-        llm_rubric = None
-        llm_because = None
-        llm_feedback = None
-        rubric_source = "rule_based"
-        low_conf = True
-        simulated = True
-        engine_name = f"{eng.name} (fallback: heuristic-mock)"
-    elif pred.status != "ok":
-        low_conf = True
-
     if effectiveness is None or len(effectiveness) != len(labels):
         effectiveness = ["None" for _ in labels]
 
+    rubric_source: RubricSource = pred.rubric_source
+    low_conf = pred.status != "ok"
+
     issues = language_issues(text)
-    rub = llm_rubric if llm_rubric is not None else rubric(sentences, labels, score, issues)
-    tips = (
-        llm_feedback
-        if llm_feedback
-        else feedback(labels, rub, issues, words, target)
-    )
+    rub = pred.llm_rubric if pred.llm_rubric is not None else rubric(sentences, labels, score, issues)
+    tips = pred.llm_feedback if pred.llm_feedback else feedback(labels, rub, issues, words, target)
 
     spans: list[tuple[int, int]] = []
     pos = 0
@@ -231,9 +217,16 @@ def analyze(
     if conf["level"] == "low":
         low_conf = True
 
+    total_latency_ms = round((time.perf_counter() - t_total) * 1000)
     return {
-        "engine": engine_name,
+        "engine": eng.name,
+        "step1_source": pred.step1_source,
         "rubric_source": rubric_source,
+        "latency": {
+            "step1_ms": pred.step1_latency_ms,
+            "step2_ms": pred.step2_latency_ms,
+            "total_ms": total_latency_ms,
+        },
         "score": int(score),
         "low_confidence": low_conf,
         "words": words,
@@ -258,7 +251,7 @@ def analyze(
         "rubric": rub,
         "issues": issues,
         "feedback": tips,
-        "reasoning": reasoning(labels, score, because_override=llm_because),
-        "confidence": {**conf, "simulated": simulated},
+        "reasoning": reasoning(labels, score, because_override=pred.llm_because),
+        "confidence": {**conf, "simulated": pred.simulated_confidence},
         "fairness": fairness(issues, words),
     }

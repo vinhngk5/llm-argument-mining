@@ -1,4 +1,4 @@
-"""ArguScore FastAPI web application backed by pluggable LLM scoring engines."""
+"""ArguScore FastAPI web application backed by real Hybrid & Pure-LLM engines (no mock scoring)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,12 @@ from llm_aes.core.config import (
     update_runtime_settings,
 )
 from llm_aes.core.resources import load_rubric, load_source_texts
-from llm_aes.engines.base import get_engine, reset_engine
+from llm_aes.engines.base import (
+    EngineNotConfiguredError,
+    LLMInferenceError,
+    reset_engine,
+    try_get_engine,
+)
 from llm_aes.engines.openai_compat import check_openai_endpoint
 
 WEB_ROOT = Path(__file__).resolve().parent
@@ -83,11 +88,13 @@ class PostIn(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    """Request payload for updating runtime LLM settings from the Web UI."""
+    """Request payload for updating runtime LLM / Hybrid settings from the Web UI."""
 
     engine: EngineKind | None = None
     pipeline_mode: PipelineMode | None = None
     prompt_mode: PromptModeSetting | None = None
+    hf_miner_model_id: str | None = None
+    enable_postprocess: bool | None = None
     llm_base_url: str | None = None
     llm_model: str | None = None
     llm_api_key: str | None = None
@@ -103,11 +110,11 @@ class TestConnectionIn(BaseModel):
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    get_engine()
+    try_get_engine()
     yield
 
 
-app = FastAPI(title="ArguScore (LLM AES)", lifespan=_lifespan)
+app = FastAPI(title="ArguScore (Hybrid & LLM AES)", lifespan=_lifespan)
 
 
 @app.get("/")
@@ -118,31 +125,34 @@ def index() -> FileResponse:
 
 @app.get("/api/info")
 def info() -> dict[str, Any]:
-    """Report the active LLM engine and pipeline mode."""
-    eng = get_engine()
+    """Report active engine status without ever falling back to heuristic mock."""
     cfg = get_settings()
+    eng = try_get_engine(cfg)
     return {
-        "engine": eng.name,
-        "real_model": not eng.is_mock,
+        "configured": eng is not None,
+        "engine": eng.name if eng is not None else "Not configured",
+        "real_model": eng is not None,
         "pipeline_mode": cfg.pipeline_mode,
+        "hf_miner_model_id": cfg.hf_miner_model_id,
+        "enable_postprocess": cfg.enable_postprocess,
     }
 
 
 @app.get("/api/settings")
 def read_settings() -> dict[str, Any]:
-    """Return current LLM configuration with API key masked."""
+    """Return current LLM & Hybrid configuration with API key masked."""
     cfg = get_settings()
-    eng = get_engine()
+    eng = try_get_engine(cfg)
     return {
         **cfg.to_public_dict(),
-        "active_engine_name": eng.name,
-        "real_model": not eng.is_mock,
+        "active_engine_name": eng.name if eng is not None else "Not configured",
+        "real_model": eng is not None,
     }
 
 
 @app.post("/api/settings")
 def save_settings(body: SettingsIn) -> dict[str, Any]:
-    """Update runtime LLM settings and reload the active engine."""
+    """Update runtime LLM / Hybrid settings and reload the active engine."""
     updates: dict[str, Any] = {}
     if body.engine is not None:
         updates["engine"] = body.engine
@@ -150,6 +160,10 @@ def save_settings(body: SettingsIn) -> dict[str, Any]:
         updates["pipeline_mode"] = body.pipeline_mode
     if body.prompt_mode is not None:
         updates["prompt_mode"] = body.prompt_mode
+    if body.hf_miner_model_id is not None:
+        updates["hf_miner_model_id"] = body.hf_miner_model_id.strip()
+    if body.enable_postprocess is not None:
+        updates["enable_postprocess"] = body.enable_postprocess
     if body.llm_base_url is not None:
         updates["llm_base_url"] = body.llm_base_url.strip()
     if body.llm_model is not None and body.llm_model.strip():
@@ -161,12 +175,12 @@ def save_settings(body: SettingsIn) -> dict[str, Any]:
 
     cfg = update_runtime_settings(updates)
     reset_engine()
-    eng = get_engine(cfg)
+    eng = try_get_engine(cfg)
     return {
         "ok": True,
         **cfg.to_public_dict(),
-        "active_engine_name": eng.name,
-        "real_model": not eng.is_mock,
+        "active_engine_name": eng.name if eng is not None else "Not configured",
+        "real_model": eng is not None,
     }
 
 
@@ -179,7 +193,7 @@ def test_settings_connection(body: TestConnectionIn) -> dict[str, Any]:
 
 @app.get("/api/resources")
 def resources() -> dict[str, Any]:
-    """Expose loaded ASAP 2.0 rubric and source-text prompt names for LLM development."""
+    """Expose loaded ASAP 2.0 rubric and source-text prompt names."""
     rubric_data = load_rubric()
     sources = load_source_texts()
     return {
@@ -212,10 +226,15 @@ def exam() -> dict[str, Any]:
 
 @app.post("/api/score")
 def score(body: ScoreIn) -> dict[str, Any]:
-    """Analyze argument structure and score the submitted essay."""
+    """Analyze argument structure and score the submitted essay using a real engine (HTTP 503 if unconfigured)."""
     if len(body.text) > 20_000:
         raise HTTPException(status_code=413, detail="Essay too long (max 20,000 characters).")
-    return analyze(body.text, body.target)
+    try:
+        return analyze(body.text, body.target)
+    except EngineNotConfiguredError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except LLMInferenceError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
 _ocr_reader: Any = None
@@ -303,7 +322,7 @@ def add_post(body: PostIn) -> dict[str, bool]:
 
 
 def main() -> None:
-    """CLI entrypoint for starting the ArguScore LLM web server."""
+    """CLI entrypoint for starting the ArguScore web server."""
     import uvicorn
 
     host = os.environ.get("HOST", "127.0.0.1")
