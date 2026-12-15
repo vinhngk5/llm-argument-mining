@@ -5,9 +5,12 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from llm_aes.core.config import Settings, get_settings
 from llm_aes.core.protocol import ParseStatus
+
+RubricSource = Literal["llm", "rule_based"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,6 +22,11 @@ class PredictionResult:
     status: ParseStatus
     probs: list[float]
     simulated_confidence: bool = False
+    effectiveness: list[str] | None = None
+    llm_rubric: dict[str, int] | None = None
+    llm_because: str | None = None
+    llm_feedback: list[str] | None = None
+    rubric_source: RubricSource = "rule_based"
 
 
 class LLMScoringEngine(ABC):
@@ -29,7 +37,7 @@ class LLMScoringEngine(ABC):
 
     @abstractmethod
     def predict(self, sentences: Sequence[str]) -> PredictionResult:
-        """Predict sentence-level argument roles and a 1–6 holistic score."""
+        """Predict sentence-level argument roles, effectiveness, rubric, and 1-6 holistic score."""
 
 
 _cached_engine: LLMScoringEngine | None = None
@@ -67,6 +75,6 @@ def get_engine(settings: Settings | None = None) -> LLMScoringEngine:
 
 
 def reset_engine() -> None:
-    """Clear the cached engine (useful in tests or when switching configs)."""
+    """Clear the cached engine (useful in tests or when switching runtime settings)."""
     global _cached_engine
     _cached_engine = None

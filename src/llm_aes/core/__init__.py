@@ -1,6 +1,14 @@
-"""Core configuration, prompt/output protocol, and dataset resources."""
+"""Core configuration, prompt/output protocol, structured schemas, and dataset resources."""
 
-from llm_aes.core.config import Settings, get_settings
+from llm_aes.core.config import (
+    EngineKind,
+    PipelineMode,
+    Settings,
+    clear_runtime_settings,
+    get_settings,
+    mask_api_key,
+    update_runtime_settings,
+)
 from llm_aes.core.protocol import (
     CODE,
     CODES,
@@ -10,30 +18,61 @@ from llm_aes.core.protocol import (
     SYSTEM,
     ParseStatus,
     PromptMode,
+    build_step1_messages,
+    build_step2_messages,
     build_target,
     build_user_text,
     parse_by_mode,
     parse_output,
     parse_score_only,
+    parse_step1_output,
+    parse_step2_output,
 )
 from llm_aes.core.resources import load_rubric, load_source_texts
+from llm_aes.core.schemas import (
+    EFFECTIVENESS_LEVELS,
+    ArgumentMapOutput,
+    EffectivenessLabel,
+    RoleLabel,
+    RubricEvaluationOutput,
+    RubricScores,
+    SentenceAnnotation,
+    json_schema_response_format,
+)
 
 __all__ = [
     "CODE",
     "CODES",
     "DECODE",
+    "EFFECTIVENESS_LEVELS",
     "LABELS",
     "MODES",
     "SYSTEM",
+    "ArgumentMapOutput",
+    "EffectivenessLabel",
+    "EngineKind",
     "ParseStatus",
+    "PipelineMode",
     "PromptMode",
+    "RoleLabel",
+    "RubricEvaluationOutput",
+    "RubricScores",
+    "SentenceAnnotation",
     "Settings",
+    "build_step1_messages",
+    "build_step2_messages",
     "build_target",
     "build_user_text",
+    "clear_runtime_settings",
     "get_settings",
+    "json_schema_response_format",
     "load_rubric",
     "load_source_texts",
+    "mask_api_key",
     "parse_by_mode",
     "parse_output",
     "parse_score_only",
+    "parse_step1_output",
+    "parse_step2_output",
+    "update_runtime_settings",
 ]

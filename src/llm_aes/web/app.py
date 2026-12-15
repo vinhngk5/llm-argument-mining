@@ -17,8 +17,16 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from llm_aes.analysis.service import analyze
+from llm_aes.core.config import (
+    EngineKind,
+    PipelineMode,
+    PromptModeSetting,
+    get_settings,
+    update_runtime_settings,
+)
 from llm_aes.core.resources import load_rubric, load_source_texts
-from llm_aes.engines.base import get_engine
+from llm_aes.engines.base import get_engine, reset_engine
+from llm_aes.engines.openai_compat import check_openai_endpoint
 
 WEB_ROOT = Path(__file__).resolve().parent
 STATIC_INDEX = WEB_ROOT / "static" / "index.html"
@@ -74,6 +82,25 @@ class PostIn(BaseModel):
     message: str
 
 
+class SettingsIn(BaseModel):
+    """Request payload for updating runtime LLM settings from the Web UI."""
+
+    engine: EngineKind | None = None
+    pipeline_mode: PipelineMode | None = None
+    prompt_mode: PromptModeSetting | None = None
+    llm_base_url: str | None = None
+    llm_model: str | None = None
+    llm_api_key: str | None = None
+    llm_timeout_seconds: float | None = None
+
+
+class TestConnectionIn(BaseModel):
+    """Request payload for testing connectivity to an OpenAI-compatible / vLLM server."""
+
+    llm_base_url: str
+    llm_api_key: str = ""
+
+
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     get_engine()
@@ -91,9 +118,63 @@ def index() -> FileResponse:
 
 @app.get("/api/info")
 def info() -> dict[str, Any]:
-    """Report the active LLM engine."""
+    """Report the active LLM engine and pipeline mode."""
     eng = get_engine()
-    return {"engine": eng.name, "real_model": not eng.is_mock}
+    cfg = get_settings()
+    return {
+        "engine": eng.name,
+        "real_model": not eng.is_mock,
+        "pipeline_mode": cfg.pipeline_mode,
+    }
+
+
+@app.get("/api/settings")
+def read_settings() -> dict[str, Any]:
+    """Return current LLM configuration with API key masked."""
+    cfg = get_settings()
+    eng = get_engine()
+    return {
+        **cfg.to_public_dict(),
+        "active_engine_name": eng.name,
+        "real_model": not eng.is_mock,
+    }
+
+
+@app.post("/api/settings")
+def save_settings(body: SettingsIn) -> dict[str, Any]:
+    """Update runtime LLM settings and reload the active engine."""
+    updates: dict[str, Any] = {}
+    if body.engine is not None:
+        updates["engine"] = body.engine
+    if body.pipeline_mode is not None:
+        updates["pipeline_mode"] = body.pipeline_mode
+    if body.prompt_mode is not None:
+        updates["prompt_mode"] = body.prompt_mode
+    if body.llm_base_url is not None:
+        updates["llm_base_url"] = body.llm_base_url.strip()
+    if body.llm_model is not None and body.llm_model.strip():
+        updates["llm_model"] = body.llm_model.strip()
+    if body.llm_api_key is not None and body.llm_api_key.strip():
+        updates["llm_api_key"] = body.llm_api_key.strip()
+    if body.llm_timeout_seconds is not None and body.llm_timeout_seconds > 0:
+        updates["llm_timeout_seconds"] = body.llm_timeout_seconds
+
+    cfg = update_runtime_settings(updates)
+    reset_engine()
+    eng = get_engine(cfg)
+    return {
+        "ok": True,
+        **cfg.to_public_dict(),
+        "active_engine_name": eng.name,
+        "real_model": not eng.is_mock,
+    }
+
+
+@app.post("/api/settings/test")
+def test_settings_connection(body: TestConnectionIn) -> dict[str, Any]:
+    """Check connectivity to a vLLM / OpenAI-compatible endpoint and list served models."""
+    api_key = body.llm_api_key.strip() or get_settings().llm_api_key
+    return check_openai_endpoint(body.llm_base_url, api_key=api_key)
 
 
 @app.get("/api/resources")

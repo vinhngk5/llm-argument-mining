@@ -1,6 +1,8 @@
 """Shared Argue-then-Score prompt formatting and structured JSON output parsing.
 
-Ported from `duong/argue-then-score` (`argue_score_lib.py`) with strict type annotations.
+Supports both:
+- Compact single-step JSON protocol (ported from `duong/argue-then-score` / `argue_score_lib.py`).
+- Multi-step Structured LLM Scoring protocol (Step 1: Role + Effectiveness, Step 2: Rubric + Coaching).
 """
 
 from __future__ import annotations
@@ -8,7 +10,13 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Sequence
-from typing import Literal
+from typing import Any, Literal
+
+from llm_aes.core.schemas import (
+    ArgumentMapOutput,
+    EffectivenessLabel,
+    RubricEvaluationOutput,
+)
 
 PromptMode = Literal["full", "score_first", "score_only"]
 ParseStatus = Literal["ok", "partial", "bad_labels", "no_json", "bad_keys", "bad_score"]
@@ -76,14 +84,30 @@ _INSTR: dict[PromptMode, str] = {
     "score_first": INSTRUCTION_SCORE_FIRST,
 }
 
-_JSON_RE = re.compile(r"\{.*?\}", re.S)
+STEP1_SYSTEM = (
+    "You are an expert argument-mining annotator trained on the PERSUADE 2.0 rubric for student "
+    "argumentative essays. Return ONLY valid JSON matching the requested schema."
+)
+
+STEP2_SYSTEM = (
+    "You are an expert ASAP 2.0 essay rater and constructive writing coach. Evaluate essays fairly "
+    "against the 1-6 rubric using the original essay and its sentence-level argument map. Return "
+    "ONLY valid JSON matching the requested schema."
+)
+
+_JSON_RE = re.compile(r"\{.*\}", re.S)
+_JSON_NON_GREEDY_RE = re.compile(r"\{.*?\}", re.S)
 _ITEM_RE = re.compile(r"^(\d+):([A-Z]{2})$")
 
 
+def format_numbered_essay(sentences: Sequence[str]) -> str:
+    """Format sentences with 1-based bracketed indices."""
+    return "\n".join(f"[{i + 1}] {sentence}" for i, sentence in enumerate(sentences))
+
+
 def build_user_text(sentences: Sequence[str], mode: PromptMode = "full") -> str:
-    """Format numbered sentences into the LLM user prompt for the chosen mode."""
-    numbered = "\n".join(f"[{i + 1}] {sentence}" for i, sentence in enumerate(sentences))
-    return _INSTR[mode] + numbered
+    """Format numbered sentences into the compact single-step LLM user prompt."""
+    return _INSTR[mode] + format_numbered_essay(sentences)
 
 
 def build_target(
@@ -104,9 +128,135 @@ def build_target(
     return json.dumps({"labels": lab, "score": int(score)}, ensure_ascii=False)
 
 
+def build_step1_messages(sentences: Sequence[str]) -> list[dict[str, str]]:
+    """Build chat messages for Step 1: sentence-level argument role + effectiveness mining."""
+    n = len(sentences)
+    user_prompt = (
+        f"Analyze all {n} numbered sentences below.\n"
+        "For EVERY sentence id from 1 to "
+        f"{n}, assign:\n"
+        "1) `role` (one of: Lead, Position, Claim, Counterclaim, Rebuttal, Evidence, "
+        "Concluding Statement, None):\n"
+        "   - Lead: opening hook or background context before the main stance.\n"
+        "   - Position: the writer's main thesis / overall stance on the topic.\n"
+        "   - Claim: a supporting reason or sub-argument advancing the position.\n"
+        "   - Counterclaim: an opposing viewpoint or objection acknowledged by the writer.\n"
+        "   - Rebuttal: a direct refutation explaining why a counterclaim is weak or outweighed.\n"
+        "   - Evidence: specific examples, facts, data, anecdotes, or explanations backing a claim/rebuttal.\n"
+        "   - Concluding Statement: closing summary or restatement of the position.\n"
+        "   - None: filler or off-topic sentence with no argumentative function.\n"
+        "2) `effectiveness` (one of: Effective, Adequate, Ineffective, None):\n"
+        "   - Effective: clear, specific, well-developed, and logically compelling.\n"
+        "   - Adequate: understandable and relevant, but somewhat general or only partially developed.\n"
+        "   - Ineffective: vague, circular, unsupported, contradictory, or hard to follow.\n"
+        "   - None: use ONLY when role is None.\n\n"
+        'Return JSON: {"sentences": [{"id": 1, "role": "...", "effectiveness": "..."}, ...]}\n\n'
+        "Essay:\n"
+        f"{format_numbered_essay(sentences)}"
+    )
+    return [
+        {"role": "system", "content": STEP1_SYSTEM},
+        {"role": "user", "content": user_prompt},
+    ]
+
+
+def _format_rubric_summary(rubric_data: dict[str, Any] | None) -> str:
+    if not rubric_data or "levels" not in rubric_data:
+        return (
+            "Score 6: Clear, consistent mastery with insightful argument, strong evidence, smooth organization, and skillful language.\n"
+            "Score 5: Reasonably consistent mastery with strong argument, appropriate evidence, clear organization, and occasional minor errors.\n"
+            "Score 4: Adequate mastery with competent argument, adequate evidence, generally clear organization, and some language errors.\n"
+            "Score 3: Developing mastery with inconsistent reasoning/evidence, limited organization, or noticeable language weaknesses.\n"
+            "Score 2: Little mastery with vague position, insufficient evidence, poor organization, or frequent serious errors.\n"
+            "Score 1: Very little or no mastery; no viable position, disorganized, and pervasive language errors."
+        )
+    levels = rubric_data["levels"]
+    lines: list[str] = []
+    for k in ("6", "5", "4", "3", "2", "1"):
+        desc = str(levels.get(k, "")).strip()
+        if desc:
+            lines.append(f"- {desc[:280]}{'...' if len(desc) > 280 else ''}")
+    return "\n".join(lines)
+
+
+def build_step2_messages(
+    sentences: Sequence[str],
+    labels: Sequence[str],
+    effectiveness: Sequence[str],
+    rubric_data: dict[str, Any] | None = None,
+) -> list[dict[str, str]]:
+    """Build chat messages for Step 2: rubric-anchored scoring and essay-specific feedback."""
+    annotated_lines = [
+        f"[{i + 1}] ({role} | {eff}) {sent}"
+        for i, (sent, role, eff) in enumerate(zip(sentences, labels, effectiveness, strict=True))
+    ]
+    rubric_summary = _format_rubric_summary(rubric_data)
+    user_prompt = (
+        "Evaluate the essay below using its sentence-level argument map and the 1-6 holistic rubric.\n\n"
+        "Rubric Summary (scale 1 to 6):\n"
+        f"{rubric_summary}\n\n"
+        "Annotated Essay:\n"
+        f"{chr(10).join(annotated_lines)}\n\n"
+        "Provide JSON with:\n"
+        "1) `score`: integer 1-6 holistic score.\n"
+        "2) `rubric`: integer 1-6 for each of `content`, `organization`, `language`, `argument`.\n"
+        "3) `because`: 1-2 concise sentences explaining WHY this essay earned this score, citing specific sentence numbers (e.g., [2], [4]).\n"
+        "4) `feedback`: 2-4 concrete, actionable tips tailored to this essay's actual arguments, citing sentence numbers where improvements would help most.\n"
+        'Return JSON: {"score": 4, "rubric": {"content": 4, "organization": 4, "language": 4, "argument": 4}, "because": "...", "feedback": ["..."]}'
+    )
+    return [
+        {"role": "system", "content": STEP2_SYSTEM},
+        {"role": "user", "content": user_prompt},
+    ]
+
+
+def parse_step1_output(
+    text: str | None,
+    n_sent: int,
+) -> tuple[list[str] | None, list[EffectivenessLabel] | None, ParseStatus]:
+    """Parse Step 1 structured JSON into aligned (labels, effectiveness, status)."""
+    match = _JSON_RE.search(text or "")
+    if not match:
+        return None, None, "no_json"
+    try:
+        parsed = ArgumentMapOutput.model_validate_json(match.group(0))
+    except Exception:
+        return None, None, "bad_keys"
+
+    by_id: dict[int, tuple[str, EffectivenessLabel]] = {}
+    extra = 0
+    for item in parsed.sentences:
+        if 1 <= item.id <= n_sent and item.id not in by_id:
+            eff: EffectivenessLabel = "None" if item.role == "None" else item.effectiveness
+            by_id[item.id] = (item.role, eff)
+        else:
+            extra += 1
+
+    if not by_id:
+        return None, None, "bad_labels"
+
+    labels = [by_id[i + 1][0] if (i + 1) in by_id else "None" for i in range(n_sent)]
+    effs: list[EffectivenessLabel] = [
+        by_id[i + 1][1] if (i + 1) in by_id else "None" for i in range(n_sent)
+    ]
+    status: ParseStatus = "ok" if len(by_id) == n_sent and extra == 0 else "partial"
+    return labels, effs, status
+
+
+def parse_step2_output(text: str | None) -> RubricEvaluationOutput | None:
+    """Parse Step 2 structured JSON into a validated RubricEvaluationOutput."""
+    match = _JSON_RE.search(text or "")
+    if not match:
+        return None
+    try:
+        return RubricEvaluationOutput.model_validate_json(match.group(0))
+    except Exception:
+        return None
+
+
 def parse_score_only(text: str | None) -> tuple[int | None, ParseStatus]:
     """Parse JSON containing only a holistic score 1..6."""
-    match = _JSON_RE.search(text or "")
+    match = _JSON_NON_GREEDY_RE.search(text or "")
     if not match:
         return None, "no_json"
     try:
@@ -143,8 +293,8 @@ def parse_output(
     text: str | None,
     n_sent: int,
 ) -> tuple[list[str] | None, int | None, ParseStatus]:
-    """Parse combined score + sentence-level argument labels JSON output."""
-    match = _JSON_RE.search(text or "")
+    """Parse compact single-step score + sentence-level argument labels JSON output."""
+    match = _JSON_NON_GREEDY_RE.search(text or "")
     if not match:
         return None, None, "no_json"
     try:
@@ -173,7 +323,7 @@ def parse_by_mode(
     n_sent: int,
     mode: PromptMode = "full",
 ) -> tuple[list[str] | None, int | None, ParseStatus]:
-    """Parse LLM output according to the active prompt mode."""
+    """Parse single-step LLM output according to the active prompt mode."""
     if mode == "score_only":
         score, status = parse_score_only(text)
         return None, score, status

@@ -35,6 +35,22 @@ _REBUT_CUES = ("however", "but ", "although", "nevertheless", "on the other hand
 _CONC_CUES = ("in conclusion", "to conclude", "in summary", "overall", "all in all", "finally")
 
 
+def _heuristic_effectiveness(sentence: str, label: str) -> str:
+    if label == "None":
+        return "None"
+    n_words = len(sentence.split())
+    ls = sentence.lower()
+    if n_words < 7:
+        return "Ineffective"
+    if label in ("Evidence", "Rebuttal") and (
+        n_words >= 14 or any(cue in ls for cue in ("percent", "%", "research", "studies", "for example"))
+    ):
+        return "Effective"
+    if label in ("Position", "Claim", "Concluding Statement") and n_words >= 15:
+        return "Effective"
+    return "Adequate"
+
+
 class MockEngine(LLMScoringEngine):
     """Heuristic demo engine (not a real LLM) used for UI testing and fallback."""
 
@@ -68,6 +84,11 @@ class MockEngine(LLMScoringEngine):
                 lab = "Evidence" if labels and labels[-1] in ("Claim", "Evidence") else "Claim"
             labels.append(lab)
 
+        effectiveness = [
+            _heuristic_effectiveness(sentence, label)
+            for sentence, label in zip(sentences, labels, strict=True)
+        ]
+
         words = sum(len(s.split()) for s in sentences)
         kinds = set(labels)
         score = 1 + min(2, words // 150) + min(1, len(kinds & {"Claim", "Evidence"}) // 2)
@@ -83,4 +104,6 @@ class MockEngine(LLMScoringEngine):
             status="ok",
             probs=probs,
             simulated_confidence=True,
+            effectiveness=effectiveness,
+            rubric_source="rule_based",
         )

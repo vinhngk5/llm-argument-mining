@@ -240,3 +240,4 @@ __marimo__/
 src/llm_aes/web/discussion.json
 adapter/
 *.safetensors
+.llm_aes_settings.json

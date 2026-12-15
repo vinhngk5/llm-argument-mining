@@ -92,6 +92,20 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
 .conf{display:inline-block;font-weight:800;padding:4px 12px;border-radius:99px;color:#fff}
 .conf.high{background:var(--ok)} .conf.medium{background:var(--warn)} .conf.low{background:var(--bad)}
 .fair-notice{border:2px solid #fbbf24;background:#fffaf0}
+.eff{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(255,255,255,.24);color:#fff}
+.eff.Ineffective{background:rgba(220,38,38,.85)}
+.eff.Effective{background:rgba(16,185,129,.88)}
+.src-badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;margin-left:8px;vertical-align:middle}
+.src-badge.llm{background:#d1fae5;color:#065f46}
+.src-badge.rule{background:#fef3c7;color:#92400e}
+.src-badge.mock{background:#e2e8f0;color:#475569}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(15,23,42,.22)}
+.modal label{display:block;font-size:12px;font-weight:700;color:#334155;margin:10px 0 4px}
+.modal input,.modal select{width:100%;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:13px}
+.status-line{font-size:12px;margin-top:8px;min-height:18px}
+.model-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -122,6 +136,7 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
     <button class="tab" data-v="exam">Mock Exam<span class="badge">NEW</span></button>
     <button class="tab" data-v="progress">My Progress</button>
     <button class="tab" data-v="discuss">Discussion</button>
+    <button class="btn ghost small" id="btnSettings" style="margin-left:8px" title="Configure vLLM / OpenAI-compatible server">⚙ LLM Settings</button>
   </nav>
 </div></header>
 
@@ -258,6 +273,40 @@ ul.plain{list-style:none;padding-left:0} .ok{color:var(--ok);font-weight:800} .n
 </main>
 <footer>ArguScore is a study aid, not a replacement for a teacher. Scores are model estimates and may be less reliable for English-language learners.</footer>
 
+<!-- ========================= LLM SETTINGS MODAL ========================= -->
+<div class="modal-bg" id="settingsModal">
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h3 style="margin:0">⚙ LLM Server Settings</h3>
+      <button class="btn ghost small" id="btnCloseSettings">✕</button>
+    </div>
+    <div class="muted" id="setActiveInfo" style="margin-bottom:8px">Active engine: loading...</div>
+    <label for="setEngine">Engine</label>
+    <select id="setEngine">
+      <option value="openai">vLLM / OpenAI-compatible Server</option>
+      <option value="mock">Demo Heuristic (no GPU)</option>
+      <option value="auto">Auto-detect</option>
+    </select>
+    <label for="setPipe">Scoring Pipeline</label>
+    <select id="setPipe">
+      <option value="structured_2step">Structured 2-Step (Role + Effectiveness + LLM Rubric + Coaching)</option>
+      <option value="single_step">Single-Step Compact JSON (Fast / T1b LoRA)</option>
+    </select>
+    <label for="setUrl">vLLM / OpenAI Base URL</label>
+    <input id="setUrl" type="text" placeholder="https://xxxx.trycloudflare.com/v1 or http://localhost:8000/v1"/>
+    <label for="setModel">Model ID</label>
+    <input id="setModel" type="text" placeholder="Qwen/Qwen2.5-7B-Instruct"/>
+    <div class="model-picks" id="modelPicks"></div>
+    <label for="setKey">API Key (optional for vLLM / Colab tunnel)</label>
+    <input id="setKey" type="password" placeholder="Leave blank to keep existing key"/>
+    <div class="status-line muted" id="setStatus"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn ghost" id="btnTestConn">Test Connection</button>
+      <button class="btn" id="btnSaveSettings">Save &amp; Apply</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -319,7 +368,8 @@ function highlight(text, r, mode){
   if(mode==='arg'){
     let p=0; r.sentences.forEach(s=>{
       if(s.start>p) segs.push(esc(text.slice(p,s.start)));
-      segs.push(`<span class="seg" title="${LAB[s.label][0]}" style="background:color-mix(in srgb,${col(s.label)} 13%,white);border-color:${col(s.label)}">${esc(text.slice(s.start,s.end))}</span>`);
+      const effTip=(s.effectiveness && s.effectiveness!=='None')?` · ${s.effectiveness}`:'';
+      segs.push(`<span class="seg" title="${LAB[s.label][0]}${effTip}" style="background:color-mix(in srgb,${col(s.label)} 13%,white);border-color:${col(s.label)}">${esc(text.slice(s.start,s.end))}</span>`);
       p=s.end; });
     segs.push(esc(text.slice(p)));
   } else {
@@ -336,8 +386,17 @@ function highlight(text, r, mode){
 function renderResult(el, r, text, animate=true){
   if(r.error){ el.innerHTML=`<div class="card"><div class="flag">${esc(r.error)}</div></div>`; return; }
   const rub=[['Content','content'],['Organization','organization'],['Language','language'],['Argument strength','argument']];
-  const map=r.sentences.map((s,i)=>`<span class="node" title="${esc(s.text)}" style="background:${col(s.label)}">${i+1} · ${LAB[s.label][0]}</span>`).join('');
+  const effShort={Effective:'Eff',Adequate:'Adq',Ineffective:'Ineff'};
+  const map=r.sentences.map((s,i)=>{
+    const e=s.effectiveness && s.effectiveness!=='None' ? `<span class="eff ${s.effectiveness}">${effShort[s.effectiveness]||s.effectiveness}</span>` : '';
+    const tip=s.effectiveness && s.effectiveness!=='None' ? `[${LAB[s.label][0]} · ${s.effectiveness}] ${s.text}` : s.text;
+    return `<span class="node" title="${esc(tip)}" style="background:${col(s.label)}">${i+1} · ${LAB[s.label][0]}${e}</span>`;
+  }).join('');
   const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${LAB[k][0]} × ${v}</span>`).join(' ');
+  const effCounts=r.effectiveness_counts?Object.entries(r.effectiveness_counts).map(([k,v])=>`<span class="lg" style="background:${k==='Effective'?'#059669':k==='Ineffective'?'#dc2626':'#64748b'}">${k} × ${v}</span>`).join(' '):'';
+  const isMock=String(r.engine||'').includes('heuristic-mock');
+  const srcBadge=r.rubric_source==='llm'?'<span class="src-badge llm">LLM Rubric</span>':(isMock?'<span class="src-badge mock">Demo Heuristic</span>':'<span class="src-badge rule">Rule-based Estimate</span>');
+  const whySuffix=r.rubric_source==='llm'?'Rubric bars and coaching tips were generated directly by the LLM from the argument map and rubric.':'Rubric values are estimates derived from the argument structure.';
   const rs=r.reasoning, cf=r.confidence, fr=r.fairness, lv={high:'High',medium:'Medium',low:'Low'}[cf.level];
   const foundHtml=rs.found.map(f=>`<li><span class="ok">✔</span> ${esc(f.text)} <span class="muted">(sentence${f.sentences.length>1?'s':''} ${f.sentences.slice(0,6).join(', ')})</span></li>`).join('');
   const missHtml=rs.missing.map(m=>`<li><span class="no">✖</span> ${esc(m.text)}</li>`).join('');
@@ -347,11 +406,11 @@ function renderResult(el, r, text, animate=true){
   <div class="steps"><span class="stp on">① Argument analysis</span><span class="arrow">→</span><span class="stp ${animate?'':'on'}" id="stp2">② Score &amp; explanation</span></div>
   <div class="card"><h3>Step 1 · Argument analysis</h3>
     <p style="margin-top:0">${esc(rs.summary)}</p>
-    <div class="map">${map}</div><div style="margin:8px 0 12px">${counts}</div>
+    <div class="map">${map}</div><div style="margin:8px 0 6px">${counts}</div>${effCounts?`<div style="margin:0 0 12px">${effCounts}</div>`:''}
     <div class="two"><div><b>What is present</b><ul class="tips plain">${foundHtml||'<li class="muted">Nothing detected.</li>'}</ul></div>
     <div><b>What is missing</b><ul class="tips plain">${missHtml||'<li class="muted">All key components found.</li>'}</ul></div></div></div>
   <div id="step2" class="${animate?'hidden fade':''}">
-    <div class="card"><h3>Step 2 · Score</h3>
+    <div class="card"><h3>Step 2 · Score ${srcBadge}</h3>
       <div class="row" style="gap:26px;align-items:flex-start">
         <div class="score-ring" style="--p:${r.score/6*100}"><div><div><b>${r.score}</b><span>out of 6</span></div></div></div>
         <div style="flex:1;min-width:240px">
@@ -359,7 +418,7 @@ function renderResult(el, r, text, animate=true){
           <div class="muted">${r.words} words · engine: ${esc(r.engine)}</div>
         </div>
       </div>
-      <div class="why"><b>Why this score?</b> ${esc(rs.because)} Rubric values are estimates derived from the same structure.</div>
+      <div class="why"><b>Why this score?</b> ${esc(rs.because)} ${whySuffix}</div>
     </div>
     <div class="card"><h3>How sure is the model?</h3>
       <div class="row" style="gap:24px;align-items:flex-end;flex-wrap:wrap">
@@ -494,6 +553,53 @@ $('#dSend').onclick=async()=>{
 
 /* ---------- init ---------- */
 $('#essay').value=store.get('draft',''); randomPrompt(); updateStats();
+
+/* ---------- LLM Settings modal ---------- */
+async function openSettings(){
+  $('#settingsModal').classList.add('open');
+  $('#setStatus').textContent=''; $('#modelPicks').innerHTML='';
+  try{
+    const s=await (await fetch('/api/settings')).json();
+    $('#setActiveInfo').textContent=`Active: ${s.active_engine_name}`;
+    $('#setEngine').value=s.engine||'auto';
+    $('#setPipe').value=s.pipeline_mode||'structured_2step';
+    $('#setUrl').value=s.llm_base_url||'';
+    $('#setModel').value=s.llm_model||'Qwen/Qwen2.5-7B-Instruct';
+    $('#setKey').value='';
+    $('#setKey').placeholder=s.has_api_key?`Saved (${s.llm_api_key_masked}) — leave blank to keep`:'Optional for vLLM / Colab tunnel';
+  }catch(e){ $('#setStatus').textContent='Could not load settings from server.'; }
+}
+$('#btnSettings').onclick=openSettings;
+$('#btnCloseSettings').onclick=()=>$('#settingsModal').classList.remove('open');
+$('#settingsModal').onclick=e=>{ if(e.target===$('#settingsModal')) $('#settingsModal').classList.remove('open'); };
+$('#btnTestConn').onclick=async()=>{
+  $('#setStatus').textContent='Testing connection...'; $('#modelPicks').innerHTML='';
+  try{
+    const r=await (await fetch('/api/settings/test',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({llm_base_url:$('#setUrl').value,llm_api_key:$('#setKey').value})})).json();
+    if(r.ok){
+      $('#setStatus').textContent=`✔ Connected in ${r.latency_ms} ms (${r.models.length} model${r.models.length===1?'':'s'} found).`;
+      if(r.models.length){
+        if(!$('#setModel').value) $('#setModel').value=r.models[0];
+        $('#modelPicks').innerHTML=r.models.slice(0,6).map(m=>`<button class="chip" type="button">${esc(m)}</button>`).join('');
+        $('#modelPicks').querySelectorAll('button').forEach(b=>b.onclick=()=>{ $('#setModel').value=b.textContent; });
+      }
+    } else {
+      $('#setStatus').textContent=`✖ Connection failed: ${r.error}`;
+    }
+  }catch(e){ $('#setStatus').textContent='✖ Request failed.'; }
+};
+$('#btnSaveSettings').onclick=async()=>{
+  $('#setStatus').textContent='Saving...';
+  try{
+    const payload={engine:$('#setEngine').value,pipeline_mode:$('#setPipe').value,
+      llm_base_url:$('#setUrl').value,llm_model:$('#setModel').value};
+    if($('#setKey').value.trim()) payload.llm_api_key=$('#setKey').value.trim();
+    const r=await (await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})).json();
+    $('#setActiveInfo').textContent=`Active: ${r.active_engine_name}`;
+    $('#setStatus').textContent='✔ Settings saved and applied.';
+  }catch(e){ $('#setStatus').textContent='✖ Could not save settings.'; }
+};
 </script>
 </body>
 </html>

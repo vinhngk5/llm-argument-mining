@@ -7,7 +7,8 @@ from typing import Any
 
 from llm_aes.analysis.text_checks import LanguageIssue, language_issues, split_sentences
 from llm_aes.core.protocol import LABELS
-from llm_aes.engines.base import LLMScoringEngine, get_engine
+from llm_aes.core.schemas import EFFECTIVENESS_LEVELS
+from llm_aes.engines.base import LLMScoringEngine, RubricSource, get_engine
 from llm_aes.engines.mock_engine import MockEngine
 
 
@@ -21,7 +22,7 @@ def rubric(
     score: int,
     issues: Sequence[LanguageIssue],
 ) -> dict[str, int]:
-    """Derive 4 interpretive rubric bars anchored to the LLM holistic score."""
+    """Derive 4 interpretive rubric bars anchored to the holistic score (rule-based fallback)."""
     n = max(1, len(sentences))
     words = sum(len(s.split()) for s in sentences)
     kinds = set(labels)
@@ -62,7 +63,7 @@ def feedback(
     words: int,
     target: int,
 ) -> list[str]:
-    """Generate actionable writing tips from argument coverage and surface checks."""
+    """Generate rule-based writing tips when LLM-generated coaching tips are unavailable."""
     tips: list[str] = []
     kinds = set(labels)
     if "Position" not in kinds:
@@ -99,7 +100,11 @@ def confidence(probs: Sequence[float], score: int) -> dict[str, Any]:
     }
 
 
-def reasoning(labels: Sequence[str], score: int) -> dict[str, Any]:
+def reasoning(
+    labels: Sequence[str],
+    score: int,
+    because_override: str | None = None,
+) -> dict[str, Any]:
     """Build step-1 structural explanation tied to 1-based sentence numbers."""
     found: list[dict[str, Any]] = []
     missing: list[dict[str, str]] = []
@@ -126,11 +131,16 @@ def reasoning(labels: Sequence[str], score: int) -> dict[str, Any]:
         f"{len(found)} of 6 key argument components are present ({present_names}); "
         f"{round(ratio * 100)}% of sentences develop claims or evidence."
     )
+    because_text = (
+        because_override.strip()
+        if because_override and because_override.strip()
+        else f"Because of this structure, the model rates the essay {score} out of 6."
+    )
     return {
         "found": found,
         "missing": missing,
         "summary": summary,
-        "because": f"Because of this structure, the model rates the essay {score} out of 6.",
+        "because": because_text,
     }
 
 
@@ -166,21 +176,41 @@ def analyze(
     labels = pred.labels
     score = pred.score
     probs = pred.probs
+    effectiveness = pred.effectiveness
+    llm_rubric = pred.llm_rubric
+    llm_because = pred.llm_because
+    llm_feedback = pred.llm_feedback
+    rubric_source: RubricSource = pred.rubric_source
     simulated = pred.simulated_confidence or eng.is_mock
     low_conf = False
+    engine_name = eng.name
 
     if labels is None or score is None:
         fallback = MockEngine().predict(sentences)
         labels = fallback.labels or ["None"] * len(sentences)
         score = fallback.score or 3
         probs = fallback.probs
+        effectiveness = fallback.effectiveness
+        llm_rubric = None
+        llm_because = None
+        llm_feedback = None
+        rubric_source = "rule_based"
         low_conf = True
         simulated = True
+        engine_name = f"{eng.name} (fallback: heuristic-mock)"
     elif pred.status != "ok":
         low_conf = True
 
+    if effectiveness is None or len(effectiveness) != len(labels):
+        effectiveness = ["None" for _ in labels]
+
     issues = language_issues(text)
-    rub = rubric(sentences, labels, score, issues)
+    rub = llm_rubric if llm_rubric is not None else rubric(sentences, labels, score, issues)
+    tips = (
+        llm_feedback
+        if llm_feedback
+        else feedback(labels, rub, issues, words, target)
+    )
 
     spans: list[tuple[int, int]] = []
     pos = 0
@@ -192,24 +222,43 @@ def analyze(
         pos = end
 
     counts = {label: labels.count(label) for label in LABELS if labels.count(label)}
+    eff_counts = {
+        level: effectiveness.count(level)
+        for level in EFFECTIVENESS_LEVELS
+        if level != "None" and effectiveness.count(level)
+    }
     conf = confidence(probs, score)
     if conf["level"] == "low":
         low_conf = True
 
     return {
-        "engine": eng.name,
+        "engine": engine_name,
+        "rubric_source": rubric_source,
         "score": int(score),
         "low_confidence": low_conf,
         "words": words,
         "sentences": [
-            {"text": sentence, "label": label, "start": start, "end": end}
-            for sentence, label, (start, end) in zip(sentences, labels, spans, strict=True)
+            {
+                "text": sentence,
+                "label": label,
+                "effectiveness": eff,
+                "start": start,
+                "end": end,
+            }
+            for sentence, label, eff, (start, end) in zip(
+                sentences,
+                labels,
+                effectiveness,
+                spans,
+                strict=True,
+            )
         ],
         "counts": counts,
+        "effectiveness_counts": eff_counts,
         "rubric": rub,
         "issues": issues,
-        "feedback": feedback(labels, rub, issues, words, target),
-        "reasoning": reasoning(labels, score),
+        "feedback": tips,
+        "reasoning": reasoning(labels, score, because_override=llm_because),
         "confidence": {**conf, "simulated": simulated},
         "fairness": fairness(issues, words),
     }
