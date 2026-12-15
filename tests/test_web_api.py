@@ -1,162 +1,87 @@
-"""Integration tests for FastAPI Demo Web endpoints (mock miner backend)."""
+"""API integration tests for the ArguScore FastAPI web application."""
 
 from __future__ import annotations
 
-import os
+import importlib
 from pathlib import Path
 
-os.environ.setdefault("AES_DISABLE_MODULE_APP", "1")
-
+import pytest
 from fastapi.testclient import TestClient
 
-from aes_am.features.discourse_agg import ROLE_SLUG_MAP
-from aes_am.inference import MinerPrediction, MinerSpan
-from aes_am.web.app import create_app
+from llm_aes.engines.base import reset_engine
+
+web_app_module = importlib.import_module("llm_aes.web.app")
+
+SAMPLE_ESSAY = (
+    "Should schools require students to wear uniforms? "
+    "I believe school uniforms should be required because they promote equality and focus. "
+    "For example, research in several school districts shows that uniforms reduce daily distractions. "
+    "Some people argue that uniforms restrict student creativity. "
+    "However, students have many other ways to express their individuality through art, sports, and writing. "
+    "In conclusion, adopting a uniform policy creates a healthier learning environment."
+)
 
 
-class _MockWebMiner:
-    device_label = "cpu-mock"
-    available_folds = ["fold1_best"]
-
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    def predict(self, essay_text: str, essay_id: str | None = None) -> MinerPrediction:
-        return self.predict_mode(essay_text, miner_mode="fast_1fold", essay_id=essay_id)
-
-    def predict_mode(
-        self,
-        essay_text: str,
-        miner_mode: str = "fast_1fold",
-        essay_id: str | None = None,
-    ) -> MinerPrediction:
-        del essay_id
-        self.calls.append(miner_mode)
-        agg: dict[str, float] = {
-            "role_frac_O": 0.12,
-            "role_total_spans": 4.0,
-            "role_has_counterclaim_rebuttal": 1.0,
-            "role_entropy": 0.80,
-            "role_transition_count": 3.0,
-            "role_transition_rate": 0.02,
-            "eff_overall_p_ineff": 0.08,
-            "eff_overall_p_adeq": 0.44,
-            "eff_overall_p_eff": 0.48,
-            "eff_overall_net_score": 0.40,
-            "eff_effective_token_count": 120.0,
-            "eff_ineffective_token_count": 18.0,
-            "eff_effective_token_ratio": 0.42,
-            "eff_ineffective_token_ratio": 0.06,
-            "eff_entropy": 0.82,
-        }
-        for slug in ROLE_SLUG_MAP.values():
-            agg[f"role_span_count_{slug}"] = 1.0
-            agg[f"role_frac_{slug}"] = 0.12
-            agg[f"role_mean_len_{slug}"] = 22.0
-            agg[f"role_max_len_{slug}"] = 30.0
-            agg[f"eff_mean_p_eff_{slug}"] = 0.48
-            agg[f"eff_max_p_eff_{slug}"] = 0.78
-            agg[f"eff_mean_p_ineff_{slug}"] = 0.08
-            agg[f"eff_max_p_ineff_{slug}"] = 0.18
-            agg[f"eff_net_score_{slug}"] = 0.40
-        n = len(essay_text)
-        spans = []
-        if n > 20:
-            mid = n // 2
-            spans = [
-                MinerSpan(0, mid, essay_text[:mid], "Position", "Effective", 0.06, 0.24, 0.70),
-                MinerSpan(mid, n, essay_text[mid:], "Evidence", "Adequate", 0.10, 0.62, 0.28),
-            ]
-        return MinerPrediction(
-            essay_agg=agg,
-            sentence_probs=[
-                {"sent_idx": 0.0, "p_role_evidence": 0.72, "p_eff_effective": 0.56, "p_eff_ineffective": 0.08},
-                {"sent_idx": 1.0, "p_role_evidence": 0.64, "p_eff_effective": 0.48, "p_eff_ineffective": 0.10},
-            ],
-            spans=spans,
-        )
+@pytest.fixture()
+def client(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> TestClient:
+    monkeypatch.setenv("ARGUE_MOCK", "1")
+    monkeypatch.setattr(web_app_module, "POSTS_FILE", tmp_path / "discussion.json")
+    reset_engine()
+    return TestClient(web_app_module.app)
 
 
-def test_web_api_endpoints_and_all_three_modes() -> None:
-    assert Path("artifacts/bundle/bundle_manifest.json").exists()
-    miner = _MockWebMiner()
-    app = create_app(miner_backend=miner)
+def test_index_serves_arguescore_html(client: TestClient) -> None:
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "ArguScore" in resp.text
 
-    with TestClient(app) as client:
-        home = client.get("/")
-        assert home.status_code == 200
-        assert "Neuro-Symbolic AES" in home.text
 
-        health = client.get("/api/health")
-        assert health.status_code == 200
-        hdata = health.json()
-        assert hdata["status"] == "ok"
-        assert hdata["benchmarks"]["private_test"]["n"] == 5164
+def test_info_and_resources_endpoints(client: TestClient) -> None:
+    info = client.get("/api/info").json()
+    assert info["engine"] == "heuristic-mock"
+    assert info["real_model"] is False
 
-        prompts = client.get("/api/prompts")
-        assert prompts.status_code == 200
-        assert len(prompts.json()["prompts"]) == 7
+    res = client.get("/api/resources").json()
+    assert res["has_rubric"] is True
+    assert res["source_prompt_count"] > 0
 
-        samples = client.get("/api/samples")
-        assert samples.status_code == 200
-        sdata = samples.json()
-        assert len(sdata["asap_samples_by_prompt"]) == 7
 
-        sample_essay = sdata["asap_samples_by_prompt"]["Driverless cars"][1]["essay_text"]
+def test_prompt_and_exam_endpoints(client: TestClient) -> None:
+    prompt_res = client.get("/api/prompt", params={"type": "argumentative"}).json()
+    assert prompt_res["type"] == "argumentative"
+    assert prompt_res["prompt"]
+    assert prompt_res["target"] == 300
 
-        # 1. In-domain (fast_1fold)
-        r_in = client.post(
-            "/api/score",
-            json={
-                "essay_text": sample_essay,
-                "mode": "in_domain",
-                "miner_mode": "fast_1fold",
-                "prompt_name": "Driverless cars",
-            },
-        )
-        assert r_in.status_code == 200
-        d_in = r_in.json()
-        assert d_in["mode"] == "in_domain"
-        assert 1 <= d_in["holistic_score"] <= 6
-        assert len(d_in["thresholds"]) == 5
-        assert len(d_in["rubric_summary"]["facets"]) == 5
+    exam_res = client.get("/api/exam").json()
+    assert exam_res["minutes"] == 60
+    assert len(exam_res["tasks"]) == 3
 
-        # 2. Zero-shot custom prompt (ensemble_5fold)
-        zs_ex = sdata["custom_examples"]["zero_shot_new_prompt"]
-        r_zs = client.post(
-            "/api/score",
-            json={
-                "essay_text": zs_ex["essay_text"],
-                "source_text": zs_ex["source_text"],
-                "prompt_name": zs_ex["prompt_name"],
-                "assignment": zs_ex["assignment"],
-                "mode": "zero_shot_new_prompt",
-                "miner_mode": "ensemble_5fold",
-            },
-        )
-        assert r_zs.status_code == 200
-        assert r_zs.json()["active_scorer"].startswith("NS-PromptAgnostic")
 
-        # 3. Independent no-source
-        ind_ex = sdata["custom_examples"]["independent_no_source"]
-        r_ind = client.post(
-            "/api/score",
-            json={
-                "essay_text": ind_ex["essay_text"],
-                "prompt_name": ind_ex["prompt_name"],
-                "mode": "independent_no_source",
-            },
-        )
-        assert r_ind.status_code == 200
-        assert r_ind.json()["active_scorer"].startswith("NS-NoSource-Agnostic")
+def test_score_endpoint_returns_expected_ui_contract(client: TestClient) -> None:
+    resp = client.post("/api/score", json={"text": SAMPLE_ESSAY, "target": 300})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert 1 <= data["score"] <= 6
+    assert data["engine"] == "heuristic-mock"
+    assert len(data["sentences"]) >= 5
+    assert set(data["rubric"].keys()) == {"content", "organization", "language", "argument"}
+    assert len(data["confidence"]["probs"]) == 6
+    assert "reasoning" in data and "fairness" in data and "feedback" in data
 
-        # 4. Validation guards
-        assert client.post("/api/score", json={"essay_text": "   "}).status_code == 422
-        assert (
-            client.post(
-                "/api/score",
-                json={"essay_text": "Short test essay.", "mode": "zero_shot_new_prompt", "source_text": ""},
-            ).status_code
-            == 422
-        )
-        assert miner.calls == ["fast_1fold", "ensemble_5fold", "fast_1fold"]
+
+def test_score_rejects_very_short_essay(client: TestClient) -> None:
+    data = client.post("/api/score", json={"text": "Too short.", "target": 200}).json()
+    assert "error" in data
+
+
+def test_discussion_roundtrip(client: TestClient) -> None:
+    post_resp = client.post(
+        "/api/discussion",
+        json={"author": "Tester", "message": "Great essay structure tips!"},
+    )
+    assert post_resp.status_code == 200
+    assert post_resp.json() == {"ok": True}
+
+    items = client.get("/api/discussion").json()
+    assert any(item["author"] == "Tester" for item in items)

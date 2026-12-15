@@ -235,3 +235,8 @@ __marimo__/
 # Local Impeccable developer state
 .impeccable/config.local.json
 .impeccable/live/
+
+# ArguScore runtime state & local LLM adapters
+src/llm_aes/web/discussion.json
+adapter/
+*.safetensors

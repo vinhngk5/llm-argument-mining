@@ -1,0 +1,101 @@
+"""Local HuggingFace CausalLM + LoRA engine (ArguScore Qwen2.5-3B T1b)."""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Sequence
+from typing import Any
+
+from llm_aes.core.config import Settings
+from llm_aes.core.protocol import SYSTEM, build_user_text, parse_output
+from llm_aes.engines.base import LLMScoringEngine, PredictionResult
+
+_LOCK = threading.Lock()
+
+
+class LocalLoRAEngine(LLMScoringEngine):
+    """Local LLM engine loading a HuggingFace causal LM with a PEFT LoRA adapter.
+
+    Extracts real score probabilities P(score=1..6) from next-token logits after `{"score": `.
+    """
+
+    is_mock = False
+
+    def __init__(self, settings: Settings) -> None:
+        import torch
+        from peft import PeftModel
+        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+        self._torch: Any = torch
+        self._mode = settings.prompt_mode
+        base_model = settings.argue_base_model
+        adapter_dir = settings.argue_adapter_dir
+        self.name = f"{base_model} + LoRA ({self._mode})"
+
+        self._tok: Any = AutoTokenizer.from_pretrained(base_model)
+        if torch.cuda.is_available():
+            bnb = BitsAndBytesConfig(  # type: ignore[no-untyped-call]
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_use_double_quant=True,
+                bnb_4bit_compute_dtype=torch.float16,
+            )
+            base: Any = AutoModelForCausalLM.from_pretrained(
+                base_model,
+                quantization_config=bnb,
+                device_map="auto",
+                torch_dtype=torch.float16,
+            )
+            self.name += " [GPU, 4-bit]"
+        else:
+            base = AutoModelForCausalLM.from_pretrained(base_model, torch_dtype=torch.bfloat16)
+            self.name += " [CPU, bf16]"
+
+        self._model: Any = PeftModel.from_pretrained(base, adapter_dir).eval()
+        self._digit_ids: list[int] = [
+            int(self._tok.encode(str(digit), add_special_tokens=False)[0]) for digit in range(1, 7)
+        ]
+
+    def predict(self, sentences: Sequence[str]) -> PredictionResult:
+        with _LOCK:
+            return self._predict_unlocked(sentences)
+
+    def _predict_unlocked(self, sentences: Sequence[str]) -> PredictionResult:
+        torch = self._torch
+        msgs = [
+            {"role": "system", "content": SYSTEM},
+            {"role": "user", "content": build_user_text(sentences, mode="score_first")},
+        ]
+        prompt = self._tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
+        prefix = '{"score": '
+        ids = self._tok(
+            prompt + prefix,
+            return_tensors="pt",
+            add_special_tokens=False,
+        ).input_ids.to(self._model.device)
+
+        with torch.no_grad():
+            logits = self._model(ids).logits[0, -1]
+            probs: list[float] = (
+                torch.softmax(logits[self._digit_ids].float(), -1).cpu().tolist()
+            )
+            best = int(max(range(6), key=lambda idx: probs[idx])) + 1
+            next_token = torch.tensor([[self._digit_ids[best - 1]]], device=ids.device)
+            ids2 = torch.cat([ids, next_token], 1)
+            out = self._model.generate(
+                ids2,
+                max_new_tokens=min(7 * len(sentences) + 40, 800),
+                do_sample=False,
+                pad_token_id=self._tok.eos_token_id,
+            )
+
+        decoded = self._tok.decode(out[0, ids2.shape[1] :], skip_special_tokens=True)
+        text = prefix + str(best) + decoded
+        labels, score, status = parse_output(text, len(sentences))
+        return PredictionResult(
+            labels=labels,
+            score=score,
+            status=status,
+            probs=probs,
+            simulated_confidence=False,
+        )

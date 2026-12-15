@@ -3,49 +3,45 @@ requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "aes-argument-demo"
-version = "2.0.0"
-description = "Standalone Web Demo for Neuro-Symbolic Source-based AES & Argument Mining"
+name = "llm-aes"
+version = "0.1.0"
+description = "LLM-first Automated Essay Scoring & Argument Mining with ArguScore Web UI"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0",
-    "joblib>=1.4.0",
-    "lightgbm>=4.6.0",
-    "numpy>=2.2.0",
-    "pandas>=2.2.3",
-    "protobuf>=5.29.0",
+    "pydantic>=2.10.0",
     "python-multipart>=0.0.20",
-    "scikit-learn>=1.6.0",
-    "scipy>=1.15.0",
-    "sentencepiece>=0.2.0",
-    "torch>=2.5.0",
-    "transformers>=4.49.0",
     "uvicorn[standard]>=0.34.0",
 ]
 
+[project.optional-dependencies]
+local-llm = [
+    "accelerate>=0.34.0",
+    "bitsandbytes>=0.44.0",
+    "peft>=0.13.0",
+    "torch>=2.5.0",
+    "transformers>=4.49.0",
+]
+ocr = [
+    "easyocr>=1.7.0",
+    "numpy>=1.26.0",
+    "pillow>=10.0.0",
+]
+
 [project.scripts]
-aes-demo = "aes_am.web.app:main"
+llm-aes-web = "llm_aes.web.app:main"
 
 [dependency-groups]
 dev = [
     "httpx>=0.28.0",
     "mypy>=1.15.0",
-    "pandas-stubs>=2.2.3",
     "pytest>=8.3.0",
     "ruff>=0.9.0",
 ]
 
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
-
-[tool.uv.sources]
-torch = { index = "pytorch-cpu" }
-
 [tool.hatch.build.targets.wheel]
-packages = ["src/aes_am"]
+packages = ["src/llm_aes"]
 
 [tool.ruff]
 line-length = 100
@@ -67,19 +63,16 @@ warn_redundant_casts = true
 
 [[tool.mypy.overrides]]
 module = [
-    "joblib.*",
-    "lightgbm.*",
-    "scipy.*",
-    "sklearn.*",
+    "easyocr.*",
+    "numpy.*",
+    "peft.*",
+    "PIL.*",
+    "pytesseract.*",
     "torch.*",
     "transformers.*",
     "uvicorn.*",
 ]
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-module = ["aes_am.inference.pipeline"]
-disallow_subclassing_any = false
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

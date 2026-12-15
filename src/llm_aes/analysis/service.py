@@ -1,0 +1,215 @@
+"""End-to-end essay analysis service backing the ArguScore web UI."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from llm_aes.analysis.text_checks import LanguageIssue, language_issues, split_sentences
+from llm_aes.core.protocol import LABELS
+from llm_aes.engines.base import LLMScoringEngine, get_engine
+from llm_aes.engines.mock_engine import MockEngine
+
+
+def _clamp_score(value: float) -> int:
+    return max(1, min(6, round(value)))
+
+
+def rubric(
+    sentences: Sequence[str],
+    labels: Sequence[str],
+    score: int,
+    issues: Sequence[LanguageIssue],
+) -> dict[str, int]:
+    """Derive 4 interpretive rubric bars anchored to the LLM holistic score."""
+    n = max(1, len(sentences))
+    words = sum(len(s.split()) for s in sentences)
+    kinds = set(labels)
+    cnt = {label: labels.count(label) for label in LABELS}
+
+    content = 1.5 + min(2.5, words / 120) + min(1.5, cnt["Evidence"] / 3) + 0.5 * ("Position" in kinds)
+    organisation = (
+        1.0
+        + 1.2 * ("Lead" in kinds or "Position" in kinds)
+        + 1.2 * ("Concluding Statement" in kinds)
+        + 1.6 * min(1.0, len(kinds - {"None"}) / 5)
+        + 1.0 * (n >= 5)
+    )
+    language = 6.0 - min(4.5, len(issues) / max(1.0, words / 40) * 1.5)
+    argument = (
+        1.0
+        + 1.3 * ("Claim" in kinds)
+        + 1.5 * min(1.0, cnt["Evidence"] / 2)
+        + 1.2 * ("Counterclaim" in kinds)
+        + 1.0 * ("Rebuttal" in kinds)
+    )
+
+    parts = [content, organisation, language, argument]
+    shift = score - sum(parts) / 4.0
+    anchored = [_clamp_score(part + shift * 0.6) for part in parts]
+    return {
+        "content": anchored[0],
+        "organization": anchored[1],
+        "language": anchored[2],
+        "argument": anchored[3],
+    }
+
+
+def feedback(
+    labels: Sequence[str],
+    rub: dict[str, int],
+    issues: Sequence[LanguageIssue],
+    words: int,
+    target: int,
+) -> list[str]:
+    """Generate actionable writing tips from argument coverage and surface checks."""
+    tips: list[str] = []
+    kinds = set(labels)
+    if "Position" not in kinds:
+        tips.append("State your position clearly in the introduction (one sentence that answers the prompt).")
+    if labels.count("Evidence") < 2:
+        tips.append("Add more evidence: examples, facts, or studies that support each claim.")
+    if "Counterclaim" not in kinds:
+        tips.append("Address an opposing view (counterclaim) to make the argument more convincing.")
+    elif "Rebuttal" not in kinds:
+        tips.append("You mention an opposing view; add a rebuttal that explains why your position still holds.")
+    if "Concluding Statement" not in kinds:
+        tips.append("Finish with a concluding statement that restates your position.")
+    if target and words < target * 0.8:
+        tips.append(f"Your essay is {words} words; aim for about {target}.")
+    if len(issues) > 3:
+        tips.append(f"Proofread: {len(issues)} language issues are highlighted in the editor.")
+    if rub["language"] <= 2:
+        tips.append("Language accuracy is the weakest area - check spelling, capitalisation and sentence length.")
+    return tips or ["Strong structure. Keep refining word choice and transitions."]
+
+
+def confidence(probs: Sequence[float], score: int) -> dict[str, Any]:
+    """Compute confidence summary from P(score=1..6)."""
+    p_top = probs[score - 1]
+    near = sum(probs[k - 1] for k in (score - 1, score, score + 1) if 1 <= k <= 6)
+    mean = sum((idx + 1) * p for idx, p in enumerate(probs))
+    level = "high" if p_top >= 0.6 else "medium" if p_top >= 0.4 or near >= 0.85 else "low"
+    return {
+        "probs": [round(p, 4) for p in probs],
+        "p_top": round(p_top, 3),
+        "near": round(near, 3),
+        "expected": round(mean, 2),
+        "level": level,
+    }
+
+
+def reasoning(labels: Sequence[str], score: int) -> dict[str, Any]:
+    """Build step-1 structural explanation tied to 1-based sentence numbers."""
+    found: list[dict[str, Any]] = []
+    missing: list[dict[str, str]] = []
+    spec = (
+        ("Position", "a clear position", "No clear position (thesis) was detected."),
+        ("Claim", "claims that develop the position", "No supporting claims were detected."),
+        ("Evidence", "evidence for the claims", "Little or no evidence was detected."),
+        ("Counterclaim", "an opposing view (counterclaim)", "No opposing view was addressed."),
+        ("Rebuttal", "a rebuttal of the opposing view", "The opposing view is not rebutted."),
+        ("Concluding Statement", "a concluding statement", "No concluding statement was detected."),
+    )
+    for lab, good, bad in spec:
+        ids = [i + 1 for i, current in enumerate(labels) if current == lab]
+        if lab == "Evidence" and len(ids) < 2:
+            ids = []
+        if ids:
+            found.append({"label": lab, "text": f"The essay contains {good}.", "sentences": ids})
+        else:
+            missing.append({"label": lab, "text": bad})
+
+    ratio = (labels.count("Evidence") + labels.count("Claim")) / max(1, len(labels))
+    present_names = ", ".join(str(item["label"]) for item in found) or "none"
+    summary = (
+        f"{len(found)} of 6 key argument components are present ({present_names}); "
+        f"{round(ratio * 100)}% of sentences develop claims or evidence."
+    )
+    return {
+        "found": found,
+        "missing": missing,
+        "summary": summary,
+        "because": f"Because of this structure, the model rates the essay {score} out of 6.",
+    }
+
+
+def fairness(issues: Sequence[LanguageIssue], words: int) -> dict[str, Any]:
+    """Return fairness notice highlighting potential ELL underestimation."""
+    density = len(issues) / max(1, words) * 100
+    signals: list[str] = []
+    if density >= 3:
+        signals.append(f"{len(issues)} spelling/grammar patterns found ({density:.1f} per 100 words)")
+    level = "notice" if signals else "info"
+    text = (
+        "In our validation study, LLM scorers rated essays by English-language learners about 0.11 "
+        "standard deviations lower on average than comparable essays by other students (Qwen T1b). "
+        "If English is your second language, treat this score as a possible underestimate and ask "
+        "a teacher to review it."
+    )
+    return {"level": level, "signals": signals, "text": text}
+
+
+def analyze(
+    text: str,
+    target: int = 0,
+    engine: LLMScoringEngine | None = None,
+) -> dict[str, Any]:
+    """Run full Argue-then-Score analysis and return the JSON payload expected by the UI."""
+    sentences = split_sentences(text)
+    words = len(text.split())
+    if len(sentences) < 2 or words < 20:
+        return {"error": "Please write at least 20 words (2 sentences) before submitting."}
+
+    eng = engine or get_engine()
+    pred = eng.predict(sentences)
+    labels = pred.labels
+    score = pred.score
+    probs = pred.probs
+    simulated = pred.simulated_confidence or eng.is_mock
+    low_conf = False
+
+    if labels is None or score is None:
+        fallback = MockEngine().predict(sentences)
+        labels = fallback.labels or ["None"] * len(sentences)
+        score = fallback.score or 3
+        probs = fallback.probs
+        low_conf = True
+        simulated = True
+    elif pred.status != "ok":
+        low_conf = True
+
+    issues = language_issues(text)
+    rub = rubric(sentences, labels, score, issues)
+
+    spans: list[tuple[int, int]] = []
+    pos = 0
+    for sentence in sentences:
+        idx = text.find(sentence[: min(len(sentence), 25)], pos)
+        start = pos if idx < 0 else idx
+        end = start + len(sentence)
+        spans.append((start, end))
+        pos = end
+
+    counts = {label: labels.count(label) for label in LABELS if labels.count(label)}
+    conf = confidence(probs, score)
+    if conf["level"] == "low":
+        low_conf = True
+
+    return {
+        "engine": eng.name,
+        "score": int(score),
+        "low_confidence": low_conf,
+        "words": words,
+        "sentences": [
+            {"text": sentence, "label": label, "start": start, "end": end}
+            for sentence, label, (start, end) in zip(sentences, labels, spans, strict=True)
+        ],
+        "counts": counts,
+        "rubric": rub,
+        "issues": issues,
+        "feedback": feedback(labels, rub, issues, words, target),
+        "reasoning": reasoning(labels, score),
+        "confidence": {**conf, "simulated": simulated},
+        "fairness": fairness(issues, words),
+    }

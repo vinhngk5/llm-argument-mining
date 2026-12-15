@@ -1,16 +1,23 @@
-# AGENTS.md — Hướng dẫn Phát triển Ứng dụng Demo AES & Argument Mining
+# AGENTS.md — Hướng dẫn Phát triển Nhánh LLM AES (`feat/llm-aes`)
 
 Ngôn ngữ giao tiếp mặc định: **Tiếng Việt** (giữ nguyên thuật ngữ chuyên ngành, định danh mã nguồn và văn bản bài luận/rubric tiếng Anh).
 
-## 1. Phạm vi Nhánh `demo-app`
-Đây là **nhánh Sản phẩm Demo Web sạch (`demo-app`)** cho hệ thống chấm điểm bài luận dựa trên văn bản nguồn kết hợp phân tích lập luận (`DeBERTa-v3-base` Dual-Head `BIO-15 × Effectiveness-3` + `Source-Fidelity` + `LightGBM/Ordinal/Ridge` + `TreeSHAP`). Toàn bộ mã nghiên cứu, báo cáo thí nghiệm và script huấn luyện được lưu nguyên vẹn ở nhánh `fresh-start` trong cùng kho Git.
+## 1. Phạm vi Nhánh `feat/llm-aes`
+Đây là **nhánh phát triển sạch tập trung hoàn toàn vào các phương pháp sử dụng LLM** cho bài toán chấm điểm bài luận kết hợp phân tích cấu trúc lập luận (Automated Essay Scoring & Argument Mining), sử dụng giao diện web **ArguScore** (port từ nhánh `duong/argue-then-score:argue-then-score/web/`).
 
-## 2. Nguyên tắc Bất biến (Giữ gọn cốt lõi)
-1. **Trung thực khoa học**: Không bịa đặt số liệu benchmark hay nhận xét; giữ nguyên phân biệt giữa điểm tổng thể `1`–`6` (chuẩn có nhãn thật trong ASAP 2.0) và 5 khía cạnh Rubric / TreeSHAP (chỉ báo diễn giải trung gian).
-2. **Bảo toàn văn bản bài viết**: Không tự ý sửa lỗi chính tả/ngữ pháp bài luận học sinh; không đưa thuộc tính nhân khẩu học vào đầu vào mô hình.
-3. **Không làm vỡ hợp đồng suy luận**: Các artifact trong `artifacts/bundle/` và `artifacts/miner/` đã đóng băng từ kết quả kiểm chứng `Official Private Test` (`0.8286` QWK `NS-PromptAgnostic`, `0.8263` QWK `NS-Blend`) — không thay đổi trọng số mô hình khi nâng cấp giao diện/API.
-4. **Kiểm chứng sau chỉnh sửa**: Chạy `.venv/bin/ruff check src tests`, `.venv/bin/mypy src` và `.venv/bin/pytest -v` sau khi sửa code Python.
+- Toàn bộ các phương pháp truyền thống/encoder cũ (`DeBERTa` SpanMiner, `LightGBM`, `Ordinal`, `Ridge`, `TreeSHAP`, `src/aes_am/`, `artifacts/`) đã được loại bỏ khỏi nhánh này và vẫn được lưu giữ trên các nhánh lịch sử (`demo-app`, `fresh-start`, `main`).
+- Tài nguyên dữ liệu chuẩn ASAP 2.0 vẫn được giữ lại tại `data/processed/rubric.json` và `data/processed/source_texts.json` để phục vụ prompt engineering / source-based LLM scoring.
 
-## 3. Tài liệu & Công cụ Sẵn có
-- [PRODUCT.md](PRODUCT.md): Bản mô tả người dùng, mục tiêu sản phẩm, bối cảnh vận hành và bằng chứng kiểm chứng dùng chung với skill thiết kế **Impeccable** (`.agents/skills/impeccable/`).
-- [README.md](README.md): Cấu trúc thư mục, lệnh cài đặt và khởi chạy ứng dụng Demo Web.
+## 2. Kiến trúc Mô-đun
+- `src/llm_aes/core/`: Cấu hình môi trường (`config.py`), giao thức prompt/parser (`protocol.py`), và bộ tải rubric/văn bản nguồn (`resources.py`).
+- `src/llm_aes/engines/`: Interface `LLMScoringEngine` (`base.py`) cùng các engine:
+  - `mock_engine.py`: Heuristic mock nhanh cho phát triển UI không cần GPU/API key.
+  - `openai_compat.py`: Kết nối mọi endpoint OpenAI-compatible (`/v1/chat/completions`: vLLM, Ollama, OpenAI, Gemini...).
+  - `local_llm.py`: Chạy local HuggingFace CausalLM + LoRA adapter (ArguScore Qwen2.5-3B T1b).
+- `src/llm_aes/analysis/`: Pipeline phân tích bài viết (`service.py`, `text_checks.py`) tương thích 100% hợp đồng JSON của giao diện ArguScore.
+- `src/llm_aes/web/`: FastAPI backend (`app.py`) và giao diện ArguScore (`static/index.html`).
+
+## 3. Nguyên tắc Phát triển
+1. **Trung thực khoa học**: Phân biệt rõ điểm tổng thể `1`–`6` do LLM dự đoán với các thanh rubric suy diễn theo luật và chế độ `heuristic-mock` (chỉ để thử UI).
+2. **Bảo toàn văn bản bài viết**: Không tự ý chỉnh sửa lỗi chính tả/ngữ pháp bài luận học sinh trước khi đưa vào LLM; không đưa thuộc tính nhân khẩu học vào đầu vào mô hình.
+3. **Kiểm chứng sau chỉnh sửa**: Chạy `.venv/bin/ruff check src tests`, `.venv/bin/mypy src` và `.venv/bin/pytest -v` sau khi sửa code Python.
