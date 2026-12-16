@@ -10,7 +10,9 @@ Optional comparison: analyze(..., compare=True) also runs the untuned base Qwen2
 Adapter: env ARGUE_ADAPTER=<adapter dir>, else ./adapter or ./adapter_T1b_s43 next to this file.
 Optional ARGUE_BASE (default Qwen/Qwen2.5-3B-Instruct).
 """
+import json
 import os
+import queue
 import re
 import sys
 import threading
@@ -30,12 +32,98 @@ BASE_MODEL = os.environ.get("ARGUE_BASE", "Qwen/Qwen2.5-3B-Instruct")
 ADAPTER = os.environ.get("ARGUE_ADAPTER") or next(
     (str(d) for d in (ROOT / "adapter", ROOT / "adapter_T1b_s43") if (d / "adapter_config.json").is_file()), "")
 
-_SENT_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(])")
+# ---------------------------------------------------------------- sentence splitting
+# A sentence ends at . ! ? (plus closing quotes/brackets) followed by whitespace, whatever the case of the next
+# letter, so essays typed all in lowercase are split too. A blank line (new paragraph) also ends a sentence.
+# Exceptions: titles (Mr. Dr.), single initials (J. K.), an ellipsis followed by a lowercase word, and short
+# abbreviations (e.g. U.S. etc.), which end a sentence only when the next word starts with a capital letter.
+_CAND_RE = re.compile(r"[.!?]+[\"'”’)\]]*(\s+)|\n[ \t]*\n\s*")
+_TITLES = {"mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "mt"}
+_ABBR = {"e.g", "i.e", "etc", "vs", "u.s", "u.k", "a.m", "p.m", "approx", "fig", "inc", "ltd"}
+
+
+def _ends_sentence(text, m):
+    nxt = text[m.end():m.end() + 1]
+    if not nxt:
+        return False
+    run = m.group(0)
+    if run[0] != ".":
+        return True                               # ! or ?
+    if run.startswith("..") and nxt.islower():
+        return False                              # "I thought... maybe"
+    tok = re.search(r"(\S+)$", text[:m.start()])
+    tok = tok.group(1).lstrip("\"'(“‘[") if tok else ""
+    low = tok.lower()
+    if low in _TITLES or re.fullmatch(r"[A-HJ-Z]", tok):
+        return False
+    if low in _ABBR or re.fullmatch(r"(?:[a-z]\.)+[a-z]", low):
+        return nxt.isupper() or nxt.isdigit() or nxt in "\"'(“‘"
+    return True
+
+
+def sentence_spans(text):
+    """[(sentence, start, end)]: whitespace inside a sentence is collapsed to one space; start/end are character
+    offsets of the sentence in the original text (used to colour it on the page)."""
+    out, start = [], 0
+
+    def add(a, b):
+        while a < b and text[a].isspace():
+            a += 1
+        while b > a and text[b - 1].isspace():
+            b -= 1
+        if a < b:
+            out.append((re.sub(r"\s+", " ", text[a:b]), a, b))
+
+    for m in _CAND_RE.finditer(text):
+        if m.group(1) is not None:                # after . ! ?
+            if not _ends_sentence(text, m):
+                continue
+            add(start, m.start(1))
+        else:                                     # blank line
+            add(start, m.start())
+        start = m.end()
+    add(start, len(text))
+    return out
 
 
 def split_sentences(text):
-    text = re.sub(r"\s+", " ", text.strip())
-    return [s for s in _SENT_RE.split(text) if s]
+    return [s for s, _, _ in sentence_spans(text)]
+
+
+# ---------------------------------------------------------------- input checks (warnings, the essay is still scored)
+_EN_STOP = set("""the a an and or but of to in on at for with is are was were be been it its this that these those
+i you he she we they me him her us them my your his our their not no have has had do does did as by from can will
+would should could there what which who if so because than then also more most very all about when""".split())
+
+
+def text_warnings(text, lang="en"):
+    """Language and length checks. Returns [{code, text}] with code in not_english, too_short, too_long."""
+    vi = lang == "vi"
+    out = []
+    letters = re.findall(r"[^\W\d_]", text)
+    toks = re.findall(r"[^\W\d_]+", text.lower())
+    n_words = len(text.split())
+    if letters:
+        non_ascii = sum(ord(c) > 127 for c in letters) / len(letters)
+        stop = sum(t in _EN_STOP for t in toks) / len(toks)
+        if non_ascii > 0.05 or (len(toks) >= 15 and stop < 0.12):
+            out.append(dict(code="not_english", text=(
+                "Văn bản này có vẻ không phải tiếng Anh. Mô hình được huấn luyện trên bài luận tiếng Anh, "
+                "nên điểm cho văn bản ngôn ngữ khác không đáng tin." if vi else
+                "This text does not look like English. The model was trained on English essays, so a score "
+                "for text in another language is not reliable.")))
+    if n_words < 50:
+        out.append(dict(code="too_short", text=(
+            f"Bài chỉ có {n_words} từ (dưới 50 từ). Bài quá ngắn có ít câu để phân tích lập luận; "
+            "hãy viết thêm nếu có thể." if vi else
+            f"Your essay has only {n_words} words (under 50). A very short essay gives the model few "
+            "sentences to analyse; add more if you can.")))
+    elif n_words > 700:
+        out.append(dict(code="too_long", text=(
+            f"Bài có {n_words} từ (trên 700 từ). Thời gian chấm tăng theo số câu, nên lần chấm này sẽ lâu hơn." if vi
+            else f"Your essay has {n_words} words (over 700). Scoring time grows with the number of sentences, "
+            "so this one will take longer.")))
+    return out
 
 
 # ---------------------------------------------------------------- model (the only engine)
@@ -70,32 +158,98 @@ class ModelEngine:
 
     base_name = "qwen2.5-3b-instruct (base, no LoRA)"
 
-    def predict(self, sentences, base=False):
+    def predict(self, sentences, base=False, emit=None):
         """base=False: T1b. base=True: the same 4-bit Qwen2.5-3B weights with the LoRA adapter switched off
-        (PeftModel.disable_adapter), same prompt and decoding. No extra GPU memory is needed for the comparison."""
+        (PeftModel.disable_adapter), same prompt and decoding. No extra GPU memory is needed for the comparison.
+        emit (optional, T1b only): callback that receives progress events while the model works:
+        {"stage": "probs", ...} after the first forward pass, then {"stage": "label", ...} per sentence as the
+        labels are generated. Decoding is the same greedy decoding with or without emit."""
         with _LOCK:  # one request at a time on the model (web server handles requests in threads)
             if base:
                 with self.model.disable_adapter():
                     return self._predict(sentences)
-            return self._predict(sentences)
+            return self._predict(sentences, emit)
 
-    def _predict(self, sentences):
+    def _score_pass(self, sentences):
+        """One forward pass over prompt + '{"score": '. Returns (input ids, [P(score=1..6)])."""
         torch = self.torch
         msgs = [{"role": "system", "content": lib.SYSTEM},
                 {"role": "user", "content": lib.build_user_text(sentences, mode="score_first")}]
         prompt = self.tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
-        prefix = '{"score": '
-        ids = self.tok(prompt + prefix, return_tensors="pt", add_special_tokens=False).input_ids.to(self.model.device)
+        ids = self.tok(prompt + '{"score": ', return_tensors="pt", add_special_tokens=False).input_ids.to(self.model.device)
         with torch.no_grad():
             logits = self.model(ids).logits[0, -1]
             probs = torch.softmax(logits[self.digit_ids].float(), -1).cpu().tolist()   # P(score = 1..6)
+        return ids, probs
+
+    def score_probs(self, sentences):
+        """P(score=1..6) only, without generating the labels. Used by tools/calibrate_val.py."""
+        with _LOCK:
+            return self._score_pass(sentences)[1]
+
+    def _predict(self, sentences, emit=None):
+        torch = self.torch
+        prefix = '{"score": '
+        gen_kw = dict(max_new_tokens=min(7 * len(sentences) + 40, 800), do_sample=False,
+                      pad_token_id=self.tok.eos_token_id)
+        ids, probs = self._score_pass(sentences)
+        with torch.no_grad():
             best = int(max(range(6), key=lambda k: probs[k])) + 1
             ids2 = torch.cat([ids, torch.tensor([[self.digit_ids[best - 1]]], device=ids.device)], 1)
-            out = self.model.generate(ids2, max_new_tokens=min(7 * len(sentences) + 40, 800), do_sample=False,
-                                      pad_token_id=self.tok.eos_token_id)
+            if emit is None:
+                out = self.model.generate(ids2, **gen_kw)
+            else:
+                emit(dict(stage="probs", probs=[round(p, 4) for p in probs], score=best))
+                out = self._generate_live(ids2, gen_kw, len(sentences), emit)
         text = prefix + str(best) + self.tok.decode(out[0, ids2.shape[1]:], skip_special_tokens=True)
         labels, score, status = lib.parse_output(text, len(sentences))
         return labels, score, status, probs
+
+    def _generate_live(self, ids2, gen_kw, n_sent, emit):
+        """model.generate in a worker thread with a TextIteratorStreamer; sentence labels are read from the text
+        as it is produced and sent to emit. Returns the same token ids as a plain generate call."""
+        from transformers import TextIteratorStreamer
+        streamer = TextIteratorStreamer(self.tok, skip_prompt=True, skip_special_tokens=True, timeout=600)
+        res, err = [], []
+
+        def run():
+            try:
+                with self.torch.no_grad():
+                    res.append(self.model.generate(ids2, streamer=streamer, **gen_kw))
+            except Exception as e:  # noqa: BLE001  re-raised below in the request thread
+                err.append(e)
+                streamer.end()
+
+        th = threading.Thread(target=run, daemon=True)
+        th.start()
+        live = LiveLabels(n_sent)
+        for chunk in streamer:
+            for i, lab in live.feed(chunk):
+                emit(dict(stage="label", i=i, label=lab))
+        th.join()
+        if err:
+            raise err[0]
+        return res[0]
+
+
+class LiveLabels:
+    """Reads '<sentence number>:<code>' items from the model output while it streams. Only for the progress
+    view: the final labels always come from lib.parse_output on the whole output."""
+    _ITEM = re.compile(r"(\d+):([A-Z]{2})(?=[\s\",}])")
+
+    def __init__(self, n_sent):
+        self.n, self.buf, self.pos, self.seen = n_sent, "", 0, set()
+
+    def feed(self, chunk):
+        self.buf += chunk
+        new = []
+        for m in self._ITEM.finditer(self.buf, self.pos):
+            i, code = int(m.group(1)), m.group(2)
+            if 1 <= i <= self.n and i not in self.seen and code in lib.DECODE:
+                self.seen.add(i)
+                new.append((i, lib.DECODE[code]))
+            self.pos = m.end()
+        return new
 
 
 _engine = None
@@ -136,36 +290,59 @@ def feedback(labels, words, target, lang="en"):
                     ["Strong structure. Keep refining word choice and transitions."])
 
 
-def analyze(text, target=0, lang="en", compare=False):
-    sentences = split_sentences(text)
+def analyze(text, target=0, lang="en", compare=False, emit=None):
+    """emit (optional): progress callback, see analyze_stream."""
+    spl = sentence_spans(text)
+    sentences = [s for s, _, _ in spl]
     if len(sentences) < 2 or len(text.split()) < 20:
         return dict(error="Hãy viết ít nhất 20 từ (2 câu) trước khi nộp bài." if lang == "vi" else
                     "Please write at least 20 words (2 sentences) before submitting.")
+    words = len(text.split())
+    warnings = text_warnings(text, lang)
+    if emit:
+        emit(dict(stage="split", sentences=sentences, words=words, warnings=warnings))
     eng = get_engine()
-    labels, score, status, probs = eng.predict(sentences)
+    labels, score, status, probs = eng.predict(sentences, emit=emit)
     if labels is None or score is None:      # no backup scorer: report the failure instead of inventing a score
         return dict(error=(f"Mô hình không trả về kết quả hợp lệ (trạng thái: {status}). Hãy nộp lại bài."
                            if lang == "vi" else
                            f"The model did not return a valid result (status: {status}). Please submit again."))
     low_conf = status != "ok"                # 'partial': the model left some sentences without a label
-    words = len(text.split())
-    spans, pos = [], 0                       # character offsets of each sentence in the original text
-    for s in sentences:
-        i = text.find(s[: min(len(s), 25)], pos)
-        i = pos if i < 0 else i
-        spans.append([i, i + len(s)])
-        pos = i + len(s)
     counts = {k: labels.count(k) for k in lib.LABELS if labels.count(k)}
     conf = confidence(probs, score)
     if conf["level"] == "low":
         low_conf = True
     out = dict(engine=eng.name, score=int(score), status=status, low_confidence=low_conf, words=words,
-               sentences=[dict(text=s, label=l, start=a, end=b) for s, l, (a, b) in zip(sentences, labels, spans)],
-               counts=counts, feedback=feedback(labels, words, target, lang),
+               sentences=[dict(text=s, label=l, start=a, end=b) for (s, a, b), l in zip(spl, labels)],
+               counts=counts, feedback=feedback(labels, words, target, lang), warnings=warnings,
                reasoning=reasoning(sentences, labels, score, lang), confidence=conf, fairness=fairness(lang))
     if compare:
+        if emit:
+            emit(dict(stage="base"))
         out["compare"] = compare_base(eng, sentences, labels)
     return out
+
+
+def analyze_stream(text, target=0, lang="en", compare=False):
+    """Same result as analyze(), sent as newline-delimited JSON events while the model works:
+    split (sentences, word count, warnings) -> probs (P(score=1..6) after one forward pass) -> label (one per
+    sentence, as generated) -> base (only with compare) -> done (the full analyze() result, or {error})."""
+    q = queue.Queue()
+
+    def work():
+        try:
+            q.put(dict(stage="done", result=analyze(text, target, lang, compare, emit=q.put)))
+        except Exception as e:  # noqa: BLE001  shown to the user instead of a silent failure
+            q.put(dict(stage="done", result=dict(error=f"Server error: {type(e).__name__}: {e}")))
+        finally:
+            q.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+    while True:
+        ev = q.get()
+        if ev is None:
+            return
+        yield json.dumps(ev, ensure_ascii=False) + "\n"
 
 
 def compare_base(eng, sentences, t1b_labels):
@@ -181,14 +358,36 @@ def compare_base(eng, sentences, t1b_labels):
     return res
 
 
+CALIBRATION_FILE = Path(__file__).resolve().parent / "static" / "calibration.json"
+
+
+def load_calibration():
+    """static/calibration.json is written by tools/calibrate_val.py from T1b's probabilities on Public Validation.
+    Returns None while the file does not exist (the levels then use the default thresholds below)."""
+    try:
+        cal = json.loads(CALIBRATION_FILE.read_text(encoding="utf-8"))
+        t = cal["thresholds"]
+        return cal if 0 < float(t["medium"]) <= float(t["high"]) <= 1 else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+_CAL = load_calibration()
+
+
 def confidence(probs, score):
-    """probs[k-1] = P(score=k). Level from the probability mass within +-1 of the chosen score."""
+    """probs[k-1] = P(score=k). The level is set by P(chosen score). Thresholds: from static/calibration.json when
+    it exists (calibrated=True), otherwise the default heuristic (0.6 / 0.4, or 85% of the mass within +-1)."""
     p_top = probs[score - 1]
     near = sum(probs[k - 1] for k in (score - 1, score, score + 1) if 1 <= k <= 6)
     mean = sum((k + 1) * p for k, p in enumerate(probs))
-    level = "high" if p_top >= 0.6 else "medium" if p_top >= 0.4 or near >= 0.85 else "low"
+    if _CAL:
+        t = _CAL["thresholds"]
+        level = "high" if p_top >= t["high"] else "medium" if p_top >= t["medium"] else "low"
+    else:
+        level = "high" if p_top >= 0.6 else "medium" if p_top >= 0.4 or near >= 0.85 else "low"
     return dict(probs=[round(p, 4) for p in probs], p_top=round(p_top, 3), near=round(near, 3),
-                expected=round(mean, 2), level=level)
+                expected=round(mean, 2), level=level, calibrated=bool(_CAL))
 
 
 def reasoning(sentences, labels, score, lang="en"):
@@ -214,9 +413,7 @@ def reasoning(sentences, labels, score, lang="en"):
                 ("Concluding Statement", "a concluding statement", "No concluding statement was detected.")]
         names = {k: k for k, _, _ in spec}
     for lab, good, bad in spec:
-        ids = idx(lab)
-        if lab == "Evidence" and len(ids) < 2:
-            ids = []
+        ids = idx(lab)                            # one labelled sentence is enough (as on feat/llm-aes, 566cc6c1)
         if ids:
             found.append(dict(label=lab, text=(f"Bài viết có {good}." if vi else f"The essay contains {good}."), sentences=ids))
         else:

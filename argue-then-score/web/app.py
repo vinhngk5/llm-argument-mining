@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 import scorer
@@ -67,6 +67,19 @@ def index():
     return FileResponse(ROOT / "static" / "index.html")
 
 
+@app.get("/api/calibration")
+def calibration():
+    """static/calibration.json from tools/calibrate_val.py (Public Validation); {"available": false} until it is run."""
+    if not scorer.CALIBRATION_FILE.exists():
+        return {"available": False}
+    try:
+        data = json.loads(scorer.CALIBRATION_FILE.read_text(encoding="utf-8"))
+    except ValueError:
+        return {"available": False, "error": "calibration.json is not valid JSON"}
+    # in_use: the thresholds were loaded when the server started (restart after writing a new file)
+    return dict(data, available=True, in_use=bool(scorer._CAL))
+
+
 @app.get("/api/prompt")
 def prompt(type: str = "argumentative", exclude: str = ""):
     pool = [p for p in PROMPTS.get(type, PROMPTS["argumentative"]) if p != exclude] or PROMPTS["argumentative"]
@@ -84,6 +97,16 @@ def score(body: ScoreIn):
     if len(body.text) > 20000:
         raise HTTPException(413, "Essay too long (max 20,000 characters).")
     return scorer.analyze(body.text, body.target, "vi" if body.lang == "vi" else "en", body.compare)
+
+
+@app.post("/api/score_stream")
+def score_stream(body: ScoreIn):
+    """Same scoring as /api/score, sent step by step as newline-delimited JSON (see scorer.analyze_stream)."""
+    if len(body.text) > 20000:
+        raise HTTPException(413, "Essay too long (max 20,000 characters).")
+    return StreamingResponse(scorer.analyze_stream(body.text, body.target, "vi" if body.lang == "vi" else "en",
+                                                   body.compare),
+                             media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
 
 
 _ocr = None
