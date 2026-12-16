@@ -40,7 +40,6 @@ class _FakeRealEngine(LLMScoringEngine):
             score=5,
             status="ok",
             probs=[0.01, 0.02, 0.07, 0.20, 0.60, 0.10],
-            simulated_confidence=False,
             effectiveness=["Adequate"] * len(sentences),
             llm_rubric={"content": 5, "organization": 5, "language": 4, "argument": 5},
             llm_because="Clear position [2], evidence [3], and rebuttal [5].",
@@ -71,6 +70,8 @@ def test_index_serves_arguescore_html_without_mock_option(client: TestClient) ->
     assert "ArguScore" in resp.text
     assert "LLM Settings" in resp.text
     assert "Demo Heuristic" not in resp.text
+    assert "Rule-based Estimate" not in resp.text
+    assert "Simulated distribution" not in resp.text
 
 
 def test_info_reports_unconfigured_and_score_returns_503(client: TestClient) -> None:

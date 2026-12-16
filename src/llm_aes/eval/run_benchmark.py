@@ -10,8 +10,10 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import statistics
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -73,6 +75,7 @@ def run_benchmark(
     settings: Settings,
     out_dir: Path,
     limit: int = 0,
+    workers: int = 1,
 ) -> dict[str, Any]:
     """Run a resumable evaluation pass and write predictions, JSON summary, and Markdown report."""
     rows = _load_jsonl(eval_file)
@@ -87,49 +90,84 @@ def run_benchmark(
             done_by_id[str(existing["essay_id"])] = existing
 
     engine = OpenAICompatEngine(settings)
+    pending = [row for row in rows if str(row["essay_id"]) not in done_by_id]
+    write_lock = threading.Lock()
+    processed_count = len(rows) - len(pending)
+
+    def _eval_one(row: dict[str, Any]) -> dict[str, Any]:
+        eid = str(row["essay_id"])
+        sentences = row.get("sentences") or split_sentences(str(row["full_text"]))
+        t0 = time.perf_counter()
+        try:
+            res = engine.predict(sentences)
+            total_ms = round((time.perf_counter() - t0) * 1000)
+            label_counts: dict[str, int] = {}
+            for lab in res.labels or []:
+                label_counts[lab] = label_counts.get(lab, 0) + 1
+            return {
+                "essay_id": eid,
+                "prompt_name": row.get("prompt_name", ""),
+                "gold_score": row.get("score"),
+                "gold_labels": row.get("labels"),
+                "is_ell": bool(row.get("is_ell", False)),
+                "ok": res.score is not None and res.labels is not None,
+                "status": res.status,
+                "pred_score": res.score,
+                "pred_labels": res.labels,
+                "label_counts": label_counts,
+                "rubric_source": res.rubric_source,
+                "because": res.llm_because or "",
+                "step1_ms": res.step1_latency_ms,
+                "step2_ms": res.step2_latency_ms,
+                "total_ms": total_ms,
+            }
+        except Exception as exc:
+            return {
+                "essay_id": eid,
+                "prompt_name": row.get("prompt_name", ""),
+                "gold_score": row.get("score"),
+                "gold_labels": row.get("labels"),
+                "is_ell": bool(row.get("is_ell", False)),
+                "ok": False,
+                "status": "error",
+                "error": str(exc),
+                "total_ms": round((time.perf_counter() - t0) * 1000),
+            }
+
+    def _maybe_warn_collapse() -> None:
+        scores = [
+            int(r["pred_score"])
+            for r in done_by_id.values()
+            if r.get("ok") and r.get("pred_score") is not None
+        ]
+        if len(scores) >= 20 and len(set(scores)) == 1:
+            print(
+                f"[{system_id}] WARNING: Score collapse detected — all {len(scores)} valid "
+                f"predictions equal {scores[0]} (QWK=0.0). Check prompt/model calibration!"
+            )
+
     with pred_path.open("a", encoding="utf-8") as fh:
-        for idx, row in enumerate(rows, start=1):
-            eid = str(row["essay_id"])
-            if eid in done_by_id:
-                continue
-            sentences = row.get("sentences") or split_sentences(str(row["full_text"]))
-            t0 = time.perf_counter()
-            try:
-                res = engine.predict(sentences)
-                total_ms = round((time.perf_counter() - t0) * 1000)
-                rec: dict[str, Any] = {
-                    "essay_id": eid,
-                    "prompt_name": row.get("prompt_name", ""),
-                    "gold_score": row.get("score"),
-                    "gold_labels": row.get("labels"),
-                    "is_ell": bool(row.get("is_ell", False)),
-                    "ok": res.score is not None and res.labels is not None,
-                    "status": res.status,
-                    "pred_score": res.score,
-                    "pred_labels": res.labels,
-                    "rubric_source": res.rubric_source,
-                    "because": res.llm_because or "",
-                    "step1_ms": res.step1_latency_ms,
-                    "step2_ms": res.step2_latency_ms,
-                    "total_ms": total_ms,
-                }
-            except Exception as exc:
-                rec = {
-                    "essay_id": eid,
-                    "prompt_name": row.get("prompt_name", ""),
-                    "gold_score": row.get("score"),
-                    "gold_labels": row.get("labels"),
-                    "is_ell": bool(row.get("is_ell", False)),
-                    "ok": False,
-                    "status": "error",
-                    "error": str(exc),
-                    "total_ms": round((time.perf_counter() - t0) * 1000),
-                }
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            fh.flush()
-            done_by_id[eid] = rec
-            if idx % 20 == 0 or idx == len(rows):
-                print(f"[{system_id}] {idx}/{len(rows)} processed...")
+        if workers <= 1:
+            for row in pending:
+                rec = _eval_one(row)
+                fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                fh.flush()
+                done_by_id[str(rec["essay_id"])] = rec
+                processed_count += 1
+                if processed_count % 20 == 0 or processed_count == len(rows):
+                    print(f"[{system_id}] {processed_count}/{len(rows)} processed...")
+                    _maybe_warn_collapse()
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
+                for rec in pool.map(_eval_one, pending):
+                    with write_lock:
+                        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                        fh.flush()
+                        done_by_id[str(rec["essay_id"])] = rec
+                        processed_count += 1
+                        if processed_count % 20 == 0 or processed_count == len(rows):
+                            print(f"[{system_id}] {processed_count}/{len(rows)} processed...")
+                            _maybe_warn_collapse()
 
     ordered = [done_by_id[str(row["essay_id"])] for row in rows if str(row["essay_id"]) in done_by_id]
     valid = [r for r in ordered if r.get("ok")]
@@ -189,6 +227,7 @@ def main() -> None:
     parser.add_argument("--hf-miner", type=str, default="")
     parser.add_argument("--no-postprocess", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--out-dir", type=Path, default=PROJECT_ROOT / "outputs" / "reports")
     args = parser.parse_args()
 
@@ -202,7 +241,14 @@ def main() -> None:
         llm_model=args.model,
         llm_api_key=args.api_key,
     )
-    summary = run_benchmark(args.eval_file, args.system, cfg, args.out_dir, limit=args.limit)
+    summary = run_benchmark(
+        args.eval_file,
+        args.system,
+        cfg,
+        args.out_dir,
+        limit=args.limit,
+        workers=args.workers,
+    )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
 

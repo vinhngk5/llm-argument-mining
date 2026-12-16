@@ -9,7 +9,6 @@ Supports three transparent, comparable pipelines (zero mock fallbacks):
 from __future__ import annotations
 
 import json
-import math
 import time
 import urllib.error
 import urllib.request
@@ -39,14 +38,6 @@ from llm_aes.engines.base import (
     PredictionResult,
 )
 from llm_aes.miners.hf_token_miner import HFTokenArgumentMiner
-
-
-def _peaked_probs(score: int | None) -> list[float]:
-    if score is None or not (1 <= score <= 6):
-        return [1.0 / 6.0] * 6
-    weights = [math.exp(-((k - score) ** 2) / 0.8) for k in range(1, 7)]
-    total = sum(weights)
-    return [w / total for w in weights]
 
 
 def check_openai_endpoint(
@@ -127,6 +118,7 @@ class OpenAICompatEngine(LLMScoringEngine):
         self,
         messages: list[dict[str, str]],
         response_format: dict[str, Any] | None = None,
+        max_tokens: int | None = None,
     ) -> str:
         url = f"{self._base_url}/chat/completions"
         payload: dict[str, Any] = {
@@ -134,6 +126,8 @@ class OpenAICompatEngine(LLMScoringEngine):
             "messages": messages,
             "temperature": self._temperature,
         }
+        if max_tokens is not None and max_tokens > 0:
+            payload["max_tokens"] = int(max_tokens)
         if response_format is not None:
             payload["response_format"] = response_format
 
@@ -148,7 +142,9 @@ class OpenAICompatEngine(LLMScoringEngine):
                 raw = resp.read().decode("utf-8")
         except urllib.error.HTTPError as err:
             if response_format is not None and err.code in (400, 422):
-                return self._call_chat_completions(messages, response_format=None)
+                return self._call_chat_completions(
+                    messages, response_format=None, max_tokens=max_tokens
+                )
             try:
                 detail = err.read().decode("utf-8", errors="replace").strip()[:300]
             except Exception:
@@ -193,7 +189,11 @@ class OpenAICompatEngine(LLMScoringEngine):
             rubric_data=self._get_rubric(),
         )
         step2_fmt = json_schema_response_format("rubric_evaluation", RubricEvaluationOutput)
-        step2_raw = self._call_chat_completions(step2_messages, response_format=step2_fmt)
+        step2_raw = self._call_chat_completions(
+            step2_messages,
+            response_format=step2_fmt,
+            max_tokens=1024,
+        )
         step2_ms = round((time.perf_counter() - t0) * 1000)
 
         parsed = parse_step2_output(step2_raw)
@@ -207,7 +207,8 @@ class OpenAICompatEngine(LLMScoringEngine):
             {"role": "system", "content": SYSTEM},
             {"role": "user", "content": build_user_text(sentences, mode=self._mode)},
         ]
-        content = self._call_chat_completions(messages)
+        max_toks = min(2048, max(512, len(sentences) * 16 + 128))
+        content = self._call_chat_completions(messages, max_tokens=max_toks)
         elapsed_ms = round((time.perf_counter() - t0) * 1000)
 
         labels, score, status = parse_by_mode(content, len(sentences), mode=self._mode)
@@ -220,9 +221,8 @@ class OpenAICompatEngine(LLMScoringEngine):
             labels=labels,
             score=score,
             status=status,
-            probs=_peaked_probs(score),
-            simulated_confidence=True,
-            rubric_source="rule_based",
+            probs=None,
+            rubric_source="llm",
             step1_source="LLM 1-Step",
             step1_latency_ms=0,
             step2_latency_ms=elapsed_ms,
@@ -232,7 +232,12 @@ class OpenAICompatEngine(LLMScoringEngine):
         t0 = time.perf_counter()
         step1_messages = build_step1_messages(sentences)
         step1_fmt = json_schema_response_format("argument_map", ArgumentMapOutput)
-        step1_raw = self._call_chat_completions(step1_messages, response_format=step1_fmt)
+        step1_max_toks = min(4096, max(1024, len(sentences) * 45))
+        step1_raw = self._call_chat_completions(
+            step1_messages,
+            response_format=step1_fmt,
+            max_tokens=step1_max_toks,
+        )
         step1_ms = round((time.perf_counter() - t0) * 1000)
 
         labels, effectiveness, step1_status = parse_step1_output(step1_raw, len(sentences))
@@ -246,8 +251,7 @@ class OpenAICompatEngine(LLMScoringEngine):
             labels=labels,
             score=step2.score,
             status=step1_status,
-            probs=_peaked_probs(step2.score),
-            simulated_confidence=True,
+            probs=None,
             effectiveness=list(effectiveness),
             llm_rubric=step2.rubric.model_dump(),
             llm_because=step2.because,
@@ -287,8 +291,7 @@ class OpenAICompatEngine(LLMScoringEngine):
             labels=mined.labels,
             score=step2.score,
             status="ok",
-            probs=_peaked_probs(step2.score),
-            simulated_confidence=True,
+            probs=None,
             effectiveness=mined.effectiveness,
             llm_rubric=step2.rubric.model_dump(),
             llm_because=step2.because,

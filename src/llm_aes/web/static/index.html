@@ -490,13 +490,23 @@ function renderResult(el, r, text, animate=true, inlineEditor=false){
   const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="background:${col(k)}">${LAB[k][0]} × ${v}</span>`).join(' ');
   const effCounts=r.effectiveness_counts?Object.entries(r.effectiveness_counts).map(([k,v])=>`<span class="lg" style="background:${k==='Effective'?'#059669':k==='Ineffective'?'#dc2626':'#64748b'}">${k} × ${v}</span>`).join(' '):'';
   const step1Badge=r.step1_source?`<span class="src-badge step1">${esc(r.step1_source)}${r.latency&&r.latency.step1_ms?` · ${r.latency.step1_ms} ms`:''}</span>`:'';
-  const srcBadge=r.rubric_source==='llm'?'<span class="src-badge llm">LLM Rubric</span>':'<span class="src-badge rule">Rule-based Estimate</span>';
+  const srcBadge='<span class="src-badge llm">LLM Rubric</span>';
   const latInfo=r.latency?` · Step 1: ${r.latency.step1_ms} ms · Step 2: ${r.latency.step2_ms} ms · Total: ${r.latency.total_ms} ms`:'';
-  const whySuffix=r.rubric_source==='llm'?'Rubric bars and coaching tips were generated directly by the LLM from the argument map and rubric.':'Rubric values are estimates derived from the argument structure.';
-  const rs=r.reasoning, cf=r.confidence, fr=r.fairness, lv={high:'High',medium:'Medium',low:'Low'}[cf.level];
+  const whySuffix='Rubric bars and coaching tips were generated directly by the LLM from the argument map and rubric.';
+  const rs=r.reasoning, cf=r.confidence, fr=r.fairness;
+  const lv=cf?{high:'High',medium:'Medium',low:'Low'}[cf.level]:'';
   const foundHtml=rs.found.map(f=>`<li><span class="ok">✔</span> ${esc(f.text)} <span class="muted">(sentence${f.sentences.length>1?'s':''} ${f.sentences.slice(0,6).join(', ')})</span></li>`).join('');
   const missHtml=rs.missing.map(m=>`<li><span class="no">✖</span> ${esc(m.text)}</li>`).join('');
-  const probs=cf.probs.map((p,i)=>`<div class="pcol"><div class="pbar"><i style="height:${Math.max(2,p*100)}%" class="${i+1===r.score?'top':''}"></i></div><b>${i+1}</b><span>${Math.round(p*100)}%</span></div>`).join('');
+  const confCard=cf?`<div class="card"><h3>How sure is the model?</h3>
+      <div class="row" style="gap:24px;align-items:flex-end;flex-wrap:wrap">
+        <div class="pchart">${cf.probs.map((p,i)=>`<div class="pcol"><div class="pbar"><i style="height:${Math.max(2,p*100)}%" class="${i+1===r.score?'top':''}"></i></div><b>${i+1}</b><span>${Math.round(p*100)}%</span></div>`).join('')}</div>
+        <div style="flex:1;min-width:220px">
+          <div class="conf ${cf.level}">${lv} confidence</div>
+          <div class="muted" style="margin-top:6px">P(score = ${r.score}) = ${Math.round(cf.p_top*100)}%.
+            ${Math.round(cf.near*100)}% of the probability lies within ±1 point. Expected score: ${cf.expected}.</div>
+        </div>
+      </div>
+    </div>`:'';
   el.innerHTML=`
   ${r.low_confidence?'<div class="flag">⚠ Low confidence: the model output was incomplete or its probability was spread over several scores, so treat this score with extra caution.</div>':''}
   <div class="steps"><span class="stp on">① Argument analysis</span><span class="arrow">→</span><span class="stp ${animate?'':'on'}" id="stp2">② Score &amp; explanation</span></div>
@@ -516,17 +526,7 @@ function renderResult(el, r, text, animate=true, inlineEditor=false){
       </div>
       <div class="why"><b>Why this score?</b> ${esc(rs.because)} ${whySuffix}</div>
     </div>
-    <div class="card"><h3>How sure is the model?</h3>
-      <div class="row" style="gap:24px;align-items:flex-end;flex-wrap:wrap">
-        <div class="pchart">${probs}</div>
-        <div style="flex:1;min-width:220px">
-          <div class="conf ${cf.level}">${lv} confidence</div>
-          <div class="muted" style="margin-top:6px">P(score = ${r.score}) = ${Math.round(cf.p_top*100)}%.
-            ${Math.round(cf.near*100)}% of the probability lies within ±1 point. Expected score: ${cf.expected}.</div>
-          ${cf.simulated?'<div class="muted" style="margin-top:6px"><i>Simulated distribution: the demo engine has no real probabilities. Connect the model to see real ones.</i></div>':''}
-        </div>
-      </div>
-    </div>
+    ${confCard}
     <div class="card ${fr.level==='notice'?'fair-notice':''}"><h3>Fairness note</h3>
       ${fr.signals.length?`<p style="margin-top:0"><b>Possible English-learner writing patterns:</b> ${esc(fr.signals.join('; '))}.</p>`:''}
       <p style="margin:0">${esc(fr.text)}</p></div>

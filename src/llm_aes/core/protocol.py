@@ -95,9 +95,35 @@ STEP2_SYSTEM = (
     "ONLY valid JSON matching the requested schema."
 )
 
-_JSON_RE = re.compile(r"\{.*\}", re.S)
-_JSON_NON_GREEDY_RE = re.compile(r"\{.*?\}", re.S)
 _ITEM_RE = re.compile(r"^(\d+):([A-Z]{2})$")
+
+
+def _extract_json_object(text: str | None) -> tuple[dict[str, Any] | None, str | None]:
+    """Extract the first valid JSON object from raw LLM output using JSONDecoder.raw_decode."""
+    if not text:
+        return None, None
+    stripped = text.strip()
+    if stripped.startswith("{"):
+        try:
+            obj = json.loads(stripped)
+            if isinstance(obj, dict):
+                return obj, stripped
+        except Exception:
+            pass
+
+    decoder = json.JSONDecoder()
+    idx = 0
+    while True:
+        start = stripped.find("{", idx)
+        if start < 0:
+            return None, None
+        try:
+            obj, end = decoder.raw_decode(stripped, start)
+            if isinstance(obj, dict):
+                return obj, stripped[start:end]
+            idx = end
+        except json.JSONDecodeError:
+            idx = start + 1
 
 
 def format_numbered_essay(sentences: Sequence[str]) -> str:
@@ -175,7 +201,7 @@ def _format_rubric_summary(rubric_data: dict[str, Any] | None) -> str:
     for k in ("6", "5", "4", "3", "2", "1"):
         desc = str(levels.get(k, "")).strip()
         if desc:
-            lines.append(f"- {desc[:280]}{'...' if len(desc) > 280 else ''}")
+            lines.append(f"- {desc}")
     return "\n".join(lines)
 
 
@@ -186,10 +212,10 @@ def build_step2_messages(
     rubric_data: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     """Build chat messages for Step 2: rubric-anchored scoring and essay-specific feedback."""
-    annotated_lines = [
-        f"[{i + 1}] ({role} | {eff}) {sent}"
-        for i, (sent, role, eff) in enumerate(zip(sentences, labels, effectiveness, strict=True))
-    ]
+    annotated_lines: list[str] = []
+    for i, (sent, role, eff) in enumerate(zip(sentences, labels, effectiveness, strict=True)):
+        tag = f"{role} | {eff}" if eff and eff != "None" else role
+        annotated_lines.append(f"[{i + 1}] ({tag}) {sent}")
     rubric_summary = _format_rubric_summary(rubric_data)
     user_prompt = (
         "Evaluate the essay below using its sentence-level argument map and the 1-6 holistic rubric.\n\n"
@@ -197,12 +223,13 @@ def build_step2_messages(
         f"{rubric_summary}\n\n"
         "Annotated Essay:\n"
         f"{chr(10).join(annotated_lines)}\n\n"
-        "Provide JSON with:\n"
-        "1) `score`: integer 1-6 holistic score.\n"
-        "2) `rubric`: integer 1-6 for each of `content`, `organization`, `language`, `argument`.\n"
-        "3) `because`: 1-2 concise sentences explaining WHY this essay earned this score, citing specific sentence numbers (e.g., [2], [4]).\n"
-        "4) `feedback`: 2-4 concrete, actionable tips tailored to this essay's actual arguments, citing sentence numbers where improvements would help most.\n"
-        'Return JSON: {"score": 4, "rubric": {"content": 4, "organization": 4, "language": 4, "argument": 4}, "because": "...", "feedback": ["..."]}'
+        "Provide a JSON object with these exact keys:\n"
+        "1) `because`: 1-2 concise sentences explaining WHY this essay earned this score, citing specific sentence numbers (e.g., [2], [4]).\n"
+        "2) `score`: integer 1-6 holistic score aligned with the rubric and reasoning above.\n"
+        "3) `rubric`: object with integer scores (1-6) for `content`, `organization`, `language`, and `argument`.\n"
+        "4) `feedback`: list of 2-4 concrete, actionable tips tailored to this essay's arguments, citing specific sentence numbers.\n\n"
+        "Return ONLY valid raw JSON (no markdown fences) matching this schema:\n"
+        '{"because": "...", "score": <int 1-6>, "rubric": {"content": <int>, "organization": <int>, "language": <int>, "argument": <int>}, "feedback": ["..."]}'
     )
     return [
         {"role": "system", "content": STEP2_SYSTEM},
@@ -215,11 +242,11 @@ def parse_step1_output(
     n_sent: int,
 ) -> tuple[list[str] | None, list[EffectivenessLabel] | None, ParseStatus]:
     """Parse Step 1 structured JSON into aligned (labels, effectiveness, status)."""
-    match = _JSON_RE.search(text or "")
-    if not match:
+    obj, _raw = _extract_json_object(text)
+    if obj is None:
         return None, None, "no_json"
     try:
-        parsed = ArgumentMapOutput.model_validate_json(match.group(0))
+        parsed = ArgumentMapOutput.model_validate(obj)
     except Exception:
         return None, None, "bad_keys"
 
@@ -245,25 +272,25 @@ def parse_step1_output(
 
 def parse_step2_output(text: str | None) -> RubricEvaluationOutput | None:
     """Parse Step 2 structured JSON into a validated RubricEvaluationOutput."""
-    match = _JSON_RE.search(text or "")
-    if not match:
+    obj, _raw = _extract_json_object(text)
+    if obj is None:
         return None
     try:
-        return RubricEvaluationOutput.model_validate_json(match.group(0))
+        return RubricEvaluationOutput.model_validate(obj)
     except Exception:
         return None
 
 
 def parse_score_only(text: str | None) -> tuple[int | None, ParseStatus]:
     """Parse JSON containing only a holistic score 1..6."""
-    match = _JSON_NON_GREEDY_RE.search(text or "")
-    if not match:
+    obj, _raw = _extract_json_object(text)
+    if obj is None:
         return None, "no_json"
-    try:
-        obj = json.loads(match.group(0))
-        raw_score = obj["score"]
-    except Exception:
+    if "score" not in obj:
         return None, "bad_keys"
+    raw_score = obj["score"]
+    if isinstance(raw_score, bool):
+        return None, "bad_score"
     try:
         score = int(raw_score)
     except Exception:
@@ -294,15 +321,15 @@ def parse_output(
     n_sent: int,
 ) -> tuple[list[str] | None, int | None, ParseStatus]:
     """Parse compact single-step score + sentence-level argument labels JSON output."""
-    match = _JSON_NON_GREEDY_RE.search(text or "")
-    if not match:
+    obj, _raw = _extract_json_object(text)
+    if obj is None:
         return None, None, "no_json"
-    try:
-        obj = json.loads(match.group(0))
-        lab_str = obj["labels"]
-        raw_score = obj["score"]
-    except Exception:
+    if "labels" not in obj or "score" not in obj:
         return None, None, "bad_keys"
+    lab_str = obj["labels"]
+    raw_score = obj["score"]
+    if isinstance(raw_score, bool):
+        return None, None, "bad_score"
     try:
         score = int(raw_score)
     except Exception:

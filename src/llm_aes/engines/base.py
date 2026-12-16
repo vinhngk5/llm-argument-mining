@@ -10,7 +10,7 @@ from typing import Literal
 from llm_aes.core.config import Settings, get_settings
 from llm_aes.core.protocol import ParseStatus
 
-RubricSource = Literal["llm", "rule_based"]
+RubricSource = Literal["llm"]
 
 
 class EngineNotConfiguredError(RuntimeError):
@@ -28,13 +28,12 @@ class PredictionResult:
     labels: list[str] | None
     score: int | None
     status: ParseStatus
-    probs: list[float]
-    simulated_confidence: bool = False
+    probs: list[float] | None = None
     effectiveness: list[str] | None = None
     llm_rubric: dict[str, int] | None = None
     llm_because: str | None = None
     llm_feedback: list[str] | None = None
-    rubric_source: RubricSource = "rule_based"
+    rubric_source: RubricSource = "llm"
     step1_source: str = ""
     step1_latency_ms: int = 0
     step2_latency_ms: int = 0

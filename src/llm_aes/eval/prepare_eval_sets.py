@@ -20,7 +20,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from llm_aes.analysis.text_checks import split_sentences
+from llm_aes.analysis.text_checks import split_sentences_with_offsets
 from llm_aes.core.config import PROJECT_ROOT
 
 csv.field_size_limit(min(sys.maxsize, 10_000_000))
@@ -51,19 +51,18 @@ def _stratified_sample(
     return picked[:target_n]
 
 
-def build_eval_aes(
-    asap_test_csv: Path,
-    out_path: Path,
-    sample_size: int = 300,
-    full_val: bool = False,
-    seed: int = 42,
-) -> int:
-    """Export stratified ASAP 2.0 Official Public Validation essays (`pubpriv == 'public'`)."""
+def _read_asap_rows(
+    csv_path: Path,
+    pubpriv_filter: str | None = None,
+) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
-    with asap_test_csv.open("r", encoding="utf-8", newline="") as fh:
+    with csv_path.open("r", encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
         for rec in reader:
-            if str(rec.get("pubpriv", "")).strip().lower() != "public":
+            if (
+                pubpriv_filter is not None
+                and str(rec.get("pubpriv", "")).strip().lower() != pubpriv_filter
+            ):
                 continue
             text = str(rec.get("full_text", "")).strip()
             if not text:
@@ -78,13 +77,73 @@ def build_eval_aes(
                     "full_text": text,
                 }
             )
+    return rows
 
-    selected = rows if full_val else _stratified_sample(rows, "prompt_name", sample_size, seed=seed)
+
+def _write_jsonl(rows: list[dict[str, Any]], out_path: Path) -> int:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("w", encoding="utf-8") as fh:
-        for item in selected:
+        for item in rows:
             fh.write(json.dumps(item, ensure_ascii=False) + "\n")
-    return len(selected)
+    return len(rows)
+
+
+def build_asap_train_splits(
+    asap_train_csv: Path,
+    full_out_path: Path,
+    smoke_out_path: Path,
+    val_ratio: float = 0.1,
+    smoke_size: int = 2000,
+    seed: int = 42,
+) -> tuple[int, int, int]:
+    """Export ASAP 2.0 Train with stratified 90/10 train/val split + leakage-free smoke subset."""
+    rows = _read_asap_rows(asap_train_csv, pubpriv_filter=None)
+    rng = random.Random(seed)
+    by_stratum: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        key = f"{row['prompt_name']}|{row['score']}"
+        by_stratum[key].append(row)
+
+    train_rows: list[dict[str, Any]] = []
+    val_rows: list[dict[str, Any]] = []
+    for key in sorted(by_stratum.keys()):
+        bucket = list(by_stratum[key])
+        rng.shuffle(bucket)
+        n_val = max(1, round(len(bucket) * val_ratio)) if len(bucket) >= 2 else 0
+        for item in bucket[:n_val]:
+            val_rows.append({**item, "split": "val"})
+        for item in bucket[n_val:]:
+            train_rows.append({**item, "split": "train"})
+
+    rng.shuffle(train_rows)
+    rng.shuffle(val_rows)
+    all_rows = train_rows + val_rows
+    _write_jsonl(all_rows, full_out_path)
+
+    smoke_rows = _stratified_sample(
+        [{**r, "_strata": f"{r['prompt_name']}|{r['score']}"} for r in train_rows],
+        "_strata",
+        smoke_size,
+        seed=seed,
+    )
+    for item in smoke_rows:
+        item.pop("_strata", None)
+    n_smoke = _write_jsonl(smoke_rows, smoke_out_path)
+    return len(train_rows), len(val_rows), n_smoke
+
+
+def build_eval_aes(
+    asap_test_csv: Path,
+    out_path: Path,
+    sample_size: int = 300,
+    full_val: bool = False,
+    seed: int = 42,
+    pubpriv_filter: str = "public",
+) -> int:
+    """Export stratified or full ASAP 2.0 Official Public/Private Test essays."""
+    rows = _read_asap_rows(asap_test_csv, pubpriv_filter=pubpriv_filter)
+    selected = rows if full_val else _stratified_sample(rows, "prompt_name", sample_size, seed=seed)
+    return _write_jsonl(selected, out_path)
 
 
 def build_eval_struct(
@@ -125,18 +184,12 @@ def build_eval_struct(
     rows: list[dict[str, Any]] = []
     for entry in essays.values():
         text = str(entry["full_text"])
-        sentences = split_sentences(text)
-        if len(sentences) < 2:
+        sent_items = split_sentences_with_offsets(text)
+        if len(sent_items) < 2:
             continue
 
-        sent_offsets: list[tuple[int, int]] = []
-        pos = 0
-        for sent in sentences:
-            idx = text.find(sent[: min(len(sent), 25)], pos)
-            start = pos if idx < 0 else idx
-            end = start + len(sent)
-            sent_offsets.append((start, end))
-            pos = end
+        sentences = [s for s, _st, _en in sent_items]
+        sent_offsets = [(st, en) for _s, st, en in sent_items]
 
         sent_labels: list[str] = []
         for s_start, s_end in sent_offsets:
@@ -170,6 +223,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Prepare stratified eval sets for Capstone Report.")
     parser.add_argument("--aes-size", type=int, default=300, help="Stratified ASAP Val sample size.")
     parser.add_argument("--full-val", action="store_true", help="Export all 2,257 ASAP Public Val essays.")
+    parser.add_argument("--prepare-dacn", action="store_true", help="Export full DACN splits (Train/Val, Smoke 2k, Public 300, Public Full, Private Full).")
+    parser.add_argument("--smoke-size", type=int, default=2000, help="Stratified Smoke-train sample size.")
     parser.add_argument("--struct-size", type=int, default=300, help="Stratified PERSUADE struct sample size.")
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     parser.add_argument(
@@ -180,8 +235,47 @@ def main() -> None:
     )
     args = parser.parse_args()
 
+    asap_train_csv = PROJECT_ROOT / "data" / "ASAP_2.0-main" / "ASAP_2_Final_github_train.csv"
     asap_csv = PROJECT_ROOT / "data" / "ASAP_2.0-main" / "ASAP_2_Final_github_test.csv"
     persuade_csv = PROJECT_ROOT / "data" / "persuade_corpus_2.0-main" / "persuade_corpus_2.0_test.csv"
+
+    if args.prepare_dacn:
+        n_tr, n_va, n_sm = build_asap_train_splits(
+            asap_train_csv,
+            args.out_dir / "train_asap_full.jsonl",
+            args.out_dir / f"train_asap_smoke_{args.smoke_size}.jsonl",
+            smoke_size=args.smoke_size,
+            seed=args.seed,
+        )
+        n_pub_pilot = build_eval_aes(
+            asap_csv,
+            args.out_dir / f"eval_aes_public_{args.aes_size}.jsonl",
+            sample_size=args.aes_size,
+            full_val=False,
+            seed=args.seed,
+            pubpriv_filter="public",
+        )
+        n_pub_full = build_eval_aes(
+            asap_csv,
+            args.out_dir / "eval_aes_public_full.jsonl",
+            full_val=True,
+            seed=args.seed,
+            pubpriv_filter="public",
+        )
+        n_priv_full = build_eval_aes(
+            asap_csv,
+            args.out_dir / "eval_aes_private_full.jsonl",
+            full_val=True,
+            seed=args.seed,
+            pubpriv_filter="private",
+        )
+        print(f"Prepared train/val   : {n_tr} train + {n_va} val -> {args.out_dir / 'train_asap_full.jsonl'}")
+        print(f"Prepared smoke train : {n_sm} essays -> {args.out_dir / f'train_asap_smoke_{args.smoke_size}.jsonl'}")
+        print(f"Prepared public pilot: {n_pub_pilot} essays -> {args.out_dir / f'eval_aes_public_{args.aes_size}.jsonl'}")
+        print(f"Prepared public full : {n_pub_full} essays -> {args.out_dir / 'eval_aes_public_full.jsonl'}")
+        print(f"Prepared private full: {n_priv_full} essays -> {args.out_dir / 'eval_aes_private_full.jsonl'}")
+        return
+
     aes_path = args.out_dir / ("eval_aes_full.jsonl" if args.full_val else f"eval_aes_{args.aes_size}.jsonl")
     struct_path = args.out_dir / f"eval_struct_{args.struct_size}.jsonl"
 

@@ -239,7 +239,7 @@ def filter_and_merge_spans(
     for span in ordered[1:]:
         prev = merged[-1]
         gap = span.start - prev.end
-        if span.label == prev.label and 0 <= gap <= max_gap_chars:
+        if span.label == prev.label and gap <= max_gap_chars:
             combined_conf = (prev.confidence + span.confidence) / 2.0
             merged[-1] = ArgumentSpan(
                 label=prev.label,

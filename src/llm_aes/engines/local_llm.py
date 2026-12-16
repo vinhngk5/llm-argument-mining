@@ -48,9 +48,14 @@ class LocalLoRAEngine(LLMScoringEngine):
             self.name += " [CPU, bf16]"
 
         self._model: Any = PeftModel.from_pretrained(base, adapter_dir).eval()
-        self._digit_ids: list[int] = [
-            int(self._tok.encode(str(digit), add_special_tokens=False)[0]) for digit in range(1, 7)
-        ]
+        self._digit_ids: list[int] = []
+        for digit in range(1, 7):
+            tok_ids = self._tok.encode(str(digit), add_special_tokens=False)
+            if len(tok_ids) != 1:
+                raise ValueError(
+                    f"Expected single token for score digit '{digit}', got {tok_ids}."
+                )
+            self._digit_ids.append(int(tok_ids[0]))
 
     def predict(self, sentences: Sequence[str]) -> PredictionResult:
         with _LOCK:
@@ -59,9 +64,10 @@ class LocalLoRAEngine(LLMScoringEngine):
     def _predict_unlocked(self, sentences: Sequence[str]) -> PredictionResult:
         t0 = time.perf_counter()
         torch = self._torch
+        active_mode = self._mode if self._mode in ("score_first", "score_only") else "score_first"
         msgs = [
             {"role": "system", "content": SYSTEM},
-            {"role": "user", "content": build_user_text(sentences, mode="score_first")},
+            {"role": "user", "content": build_user_text(sentences, mode=active_mode)},
         ]
         prompt = self._tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
         prefix = '{"score": '
@@ -77,6 +83,18 @@ class LocalLoRAEngine(LLMScoringEngine):
                 torch.softmax(logits[self._digit_ids].float(), -1).cpu().tolist()
             )
             best = int(max(range(6), key=lambda idx: probs[idx])) + 1
+            if active_mode == "score_only":
+                elapsed_ms = round((time.perf_counter() - t0) * 1000)
+                return PredictionResult(
+                    labels=["None"] * len(sentences),
+                    score=best,
+                    status="ok",
+                    probs=probs,
+                    rubric_source="llm",
+                    step1_source="Local LoRA (score_only)",
+                    step1_latency_ms=0,
+                    step2_latency_ms=elapsed_ms,
+                )
             next_token = torch.tensor([[self._digit_ids[best - 1]]], device=ids.device)
             ids2 = torch.cat([ids, next_token], 1)
             out = self._model.generate(
@@ -98,8 +116,7 @@ class LocalLoRAEngine(LLMScoringEngine):
             score=score,
             status=status,
             probs=probs,
-            simulated_confidence=False,
-            rubric_source="rule_based",
+            rubric_source="llm",
             step1_source="Local LoRA T1b",
             step1_latency_ms=0,
             step2_latency_ms=elapsed_ms,

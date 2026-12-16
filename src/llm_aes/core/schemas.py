@@ -57,16 +57,16 @@ class RubricScores(BaseModel):
 
 
 class RubricEvaluationOutput(BaseModel):
-    """Step 2 structured output: holistic score, 4 rubric bars, rationale, and concrete tips."""
+    """Step 2 structured output: rationale first (CoT), then holistic score, 4 rubric bars, and tips."""
 
-    score: int = Field(..., ge=1, le=6, description="Holistic ASAP 2.0 score from 1 to 6.")
-    rubric: RubricScores
     because: str = Field(
         ...,
         min_length=10,
         max_length=600,
         description="Concise 1-2 sentence explanation tying the score to specific sentence numbers.",
     )
+    score: int = Field(..., ge=1, le=6, description="Holistic ASAP 2.0 score from 1 to 6.")
+    rubric: RubricScores
     feedback: list[str] = Field(
         ...,
         min_length=1,

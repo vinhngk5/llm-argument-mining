@@ -88,3 +88,40 @@ def test_step2_prompt_and_parser() -> None:
     assert parsed.score == 5
     assert parsed.rubric.argument == 5
     assert len(parsed.feedback) == 1
+
+    # Guard against numeric score anchoring and ensure CoT (`because`) precedes `score` in JSON schema
+    import re
+
+    assert not re.search(r'"score"\s*:\s*[1-6]', msgs[1]["content"])
+    assert "<int 1-6>" in msgs[1]["content"]
+    # Full ASAP 2.0 rubric must not be truncated at 280 chars (language & grammar criteria are preserved)
+    assert "grammar, usage, and mechanics" in msgs[1]["content"]
+    schema_props = list(RubricEvaluationOutput.model_json_schema()["properties"].keys())
+    assert schema_props[0] == "because"
+    assert schema_props[1] == "score"
+
+
+def test_json_extraction_and_sentence_splitter_edge_cases() -> None:
+    from llm_aes.analysis.text_checks import split_sentences_with_offsets
+
+    # JSON surrounded by extra prose containing curly braces must still parse cleanly
+    noisy = (
+        "Here is my evaluation {note: draft}:\n"
+        '{"because": "Sentence [1] states a clear claim backed by [2].", "score": 4, '
+        '"rubric": {"content": 4, "organization": 4, "language": 4, "argument": 4}, '
+        '"feedback": ["Add a counterclaim after [2]."]}\n'
+        "Trailing comment {ignored}."
+    )
+    parsed = parse_step2_output(noisy)
+    assert parsed is not None
+    assert parsed.score == 4
+
+    # Student essay with abbreviation, lowercase sentence start, and paragraph break without period
+    essay = "In the U.S. schools help kids. because they learn daily\n\nSecond paragraph starts here!"
+    items = split_sentences_with_offsets(essay)
+    assert len(items) == 3
+    assert items[0][0] == "In the U.S. schools help kids."
+    assert items[1][0] == "because they learn daily"
+    assert items[2][0] == "Second paragraph starts here!"
+    for text_seg, start, end in items:
+        assert essay[start:end] == text_seg

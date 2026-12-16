@@ -85,18 +85,27 @@ class HFTokenArgumentMiner:
             logits = self._model(**inputs).logits
             probs_batch = torch.softmax(logits.float(), dim=-1).cpu().tolist()
 
-        # Deduplicate overlapping stride windows by keeping highest-confidence vector per offset
-        by_offset: dict[tuple[int, int], list[float]] = {}
+        # Average probability vectors across overlapping stride windows for stable edge predictions
+        by_offset: dict[tuple[int, int], list[list[float]]] = {}
         for window_probs, window_offsets in zip(probs_batch, offset_mapping, strict=True):
             for prob_vec, (start, end) in zip(window_probs, window_offsets, strict=True):
                 if end <= start:
                     continue
                 key = (int(start), int(end))
-                if key not in by_offset or max(prob_vec) > max(by_offset[key]):
-                    by_offset[key] = [float(x) for x in prob_vec]
+                by_offset.setdefault(key, []).append([float(x) for x in prob_vec])
 
         ordered_offsets = sorted(by_offset.keys(), key=lambda pair: (pair[0], pair[1]))
-        ordered_probs = [by_offset[offset] for offset in ordered_offsets]
+        ordered_probs: list[list[float]] = []
+        for offset in ordered_offsets:
+            vecs = by_offset[offset]
+            n_vecs = len(vecs)
+            if n_vecs == 1:
+                ordered_probs.append(vecs[0])
+            else:
+                n_cls = len(vecs[0])
+                ordered_probs.append(
+                    [sum(v[c] for v in vecs) / n_vecs for c in range(n_cls)]
+                )
         return ordered_probs, ordered_offsets
 
     def mine(

@@ -103,6 +103,19 @@ def _parse_pipeline_mode(raw: str) -> PipelineMode:
     return "pure_llm_2step"
 
 
+def _parse_bool(raw: Any, default: bool = True) -> bool:
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, (int, float)):
+        return bool(raw)
+    val = str(raw).strip().lower()
+    if val in ("1", "true", "yes", "on"):
+        return True
+    if val in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
 def _parse_mode(raw: str) -> PromptModeSetting:
     val = raw.strip().lower()
     if val in ("full", "score_first", "score_only"):
@@ -222,7 +235,10 @@ def get_settings(persist_path: Path | None = None) -> Settings:
         ),
         prompt_mode=_parse_mode(str(overrides.get("prompt_mode", base.prompt_mode))),
         hf_miner_model_id=str(overrides.get("hf_miner_model_id", base.hf_miner_model_id)).strip(),
-        enable_postprocess=bool(overrides.get("enable_postprocess", base.enable_postprocess)),
+        enable_postprocess=_parse_bool(
+            overrides.get("enable_postprocess", base.enable_postprocess),
+            default=base.enable_postprocess,
+        ),
         llm_base_url=str(overrides.get("llm_base_url", base.llm_base_url)).strip(),
         llm_model=str(overrides.get("llm_model", base.llm_model)).strip() or base.llm_model,
         llm_api_key=str(overrides.get("llm_api_key", base.llm_api_key)).strip(),
