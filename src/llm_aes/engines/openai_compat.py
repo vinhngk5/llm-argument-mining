@@ -149,8 +149,23 @@ class OpenAICompatEngine(LLMScoringEngine):
         except urllib.error.HTTPError as err:
             if response_format is not None and err.code in (400, 422):
                 return self._call_chat_completions(messages, response_format=None)
+            try:
+                detail = err.read().decode("utf-8", errors="replace").strip()[:300]
+            except Exception:
+                detail = ""
+            hint = ""
+            if err.code == 404:
+                hint = (
+                    f" Model '{self._model}' may not exist on the server — use "
+                    "'Test Connection' in ⚙ LLM Settings and pick a listed model ID "
+                    "(Ollama uses tags like 'qwen2.5:7b-instruct')."
+                )
+            elif err.code in (502, 503, 504):
+                hint = " The tunnel/proxy may be down or timed out — restart the tunnel and update the Base URL."
             raise LLMInferenceError(
                 f"LLM server returned HTTP {err.code} at {url}."
+                + (f" Server said: {detail}." if detail else "")
+                + hint
             ) from err
         except Exception as exc:
             raise LLMInferenceError(
