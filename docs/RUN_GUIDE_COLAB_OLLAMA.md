@@ -42,7 +42,7 @@ colab new -s arguscore-ollama --gpu T4
 ### A2. Chạy notebook (cài Ollama → tải model → mở tunnel)
 
 ```bash
-colab exec -s arguscore-ollama --timeout 1200 -f notebooks/colab_vllm_server.ipynb
+colab exec -s arguscore-ollama --timeout 1200 -f notebooks/colab_ollama_server.ipynb
 ```
 
 - Lần đầu mất khoảng **3–4 phút** (tải model 45s + nạp vào GPU ~2 phút).
@@ -59,7 +59,7 @@ API Key  : (để trống)
 ```
 
 > Lệnh `colab exec` kết thúc nhưng **Ollama và tunnel vẫn chạy nền trên Colab** cho đến khi bạn `colab stop`.
-> Có thể bỏ file `notebooks/colab_vllm_server_output.ipynb` được sinh ra (không cần commit).
+> Có thể bỏ file `notebooks/colab_ollama_server_output.ipynb` được sinh ra (không cần commit).
 
 ### A3. Kiểm tra tunnel từ máy local (tùy chọn)
 
@@ -72,7 +72,7 @@ curl -s https://xxxx-xxxx-xxxx.trycloudflare.com/v1/models
 
 ## Cách B — Dùng giao diện Colab trên trình duyệt
 
-1. Mở https://colab.research.google.com → `File → Upload notebook` → chọn `notebooks/colab_vllm_server.ipynb`.
+1. Mở https://colab.research.google.com → `File → Upload notebook` → chọn `notebooks/colab_ollama_server.ipynb`.
 2. `Runtime → Change runtime type → T4 GPU` → Save.
 3. `Runtime → Run all` (Ctrl+F9). Chờ cell 5 in ra `Base URL` và `Model ID`.
 4. Giữ tab Colab mở trong lúc test (đóng tab lâu, Colab có thể ngắt runtime).
@@ -149,7 +149,7 @@ Nếu dùng Cách B: trên Colab chọn `Runtime → Disconnect and delete runti
 Chạy lại notebook — Ollama đã chạy và model đã tải nên chỉ mất vài giây cho các cell 1–4, cell 5 sẽ tạo tunnel mới:
 
 ```bash
-colab exec -s arguscore-ollama --timeout 1200 -f notebooks/colab_vllm_server.ipynb
+colab exec -s arguscore-ollama --timeout 1200 -f notebooks/colab_ollama_server.ipynb
 ```
 
 ### Đổi model
