@@ -595,6 +595,10 @@ const VI = {
  "Score {0}: {1} essays ({2}%)":"Điểm {0}: {1} bài ({2}%)",
  "See Reliability":"Xem Độ tin cậy mô hình",
  "Sentence starters":"Mẫu câu mở đầu",
+ "Writing tips for this essay":"Viết góp ý cho bài này","The model reads the essay with its labels and score and writes the tips.":"Mô hình đọc bài kèm nhãn từng câu và điểm, rồi viết góp ý.",
+ "{0} tips written":"Đã viết {0} góp ý","Written by the model":"Do mô hình viết",
+ "The model did not return any tips for this essay. Submit again to retry.":"Mô hình không trả về góp ý nào cho bài này. Hãy nộp lại để thử lại.",
+ "Written by {0} from your essay, the label of each sentence and the score.":"Do {0} viết, dựa trên bài của bạn, nhãn của từng câu và điểm.",
  "Sentences: {0} new, {1} removed, {2} unchanged, {3} kept but labelled differently.":"Câu: {0} mới, {1} bị xóa, {2} giữ nguyên, {3} giữ lại nhưng đổi nhãn.",
  "Share":"Tỉ lệ",
  "Share scored exactly right":"Tỉ lệ chấm đúng chính xác",
@@ -884,7 +888,7 @@ function probChart(pr, top, expected){
 }
 
 /* ---------- live progress while the model works (events from /api/score_stream) ---------- */
-function liveView(el, compare){
+function liveView(el, compare, tips=true){
   const t0=Date.now();
   el.innerHTML=`<div class="card"><div class="toolbar"><h3 style="margin:0">${tr('Scoring your essay')}</h3><span class="timer sm" data-el>0s</span></div>
     <div data-warn></div>
@@ -892,7 +896,8 @@ function liveView(el, compare){
       <li data-s="split"><span class="dot on">1</span><div>${tr('Splitting the essay into sentences')}<small data-sub></small></div></li>
       <li data-s="probs"><span class="dot">2</span><div>${tr('Reading the essay and computing the score')}<small data-sub>${tr('One pass of the model over the whole essay gives the probability of each score from 1 to 6.')}</small><div data-probs></div></div></li>
       <li data-s="label"><span class="dot">3</span><div>${tr('Labelling each sentence')}<small data-sub></small><div class="bar" style="margin-top:6px;max-width:360px"><i style="width:0"></i></div></div></li>
-      ${compare?`<li data-s="base"><span class="dot">4</span><div>${tr('Scoring again with the base model')}<small data-sub>${tr('For the comparison table.')}</small></div></li>`:''}
+      ${tips?`<li data-s="feedback"><span class="dot">4</span><div>${tr('Writing tips for this essay')}<small data-sub>${tr('The model reads the essay with its labels and score and writes the tips.')}</small></div></li>`:''}
+      ${compare?`<li data-s="base"><span class="dot">${tips?5:4}</span><div>${tr('Scoring again with the base model')}<small data-sub>${tr('For the comparison table.')}</small></div></li>`:''}
     </ol>
     <div class="map" data-map></div>
     <p class="muted" style="margin-bottom:0">${tr('The model gives the score first and then labels the sentences, so the score appears before the labels. The result page shows the argument first because that is the order a reader follows.')}</p></div>`;
@@ -916,7 +921,10 @@ function liveView(el, compare){
       if(nd){ nd.className='node pop'; nd.style.setProperty('--c',col(ev.label)); nd.textContent=`${ev.i} · ${lab(ev.label)}`; }
       li('label').querySelector('[data-sub]').textContent=tr('{0} / {1} sentences',k,n);
       li('label').querySelector('.bar i').style.width=(n?k/n*100:0)+'%';
-    } else if(ev.stage==='base'){ step('label','base'); }
+    } else if(ev.stage==='feedback'){ step('label','feedback');
+    } else if(ev.stage==='tips'){ step('feedback',null);
+      li('feedback').querySelector('[data-sub]').textContent=tr('{0} tips written',(ev.feedback||[]).length);
+    } else if(ev.stage==='base'){ step(li('feedback')?'feedback':'label','base'); }
   }};
 }
 
@@ -1047,29 +1055,32 @@ function renderResult(el, r, text, animate=true, printKind='practice', inline=fa
     <div class="card long${inline?' print-only':''}"><h3>${tr('Your essay, annotated')}</h3>
       <div class="essay-view"></div>
       <p class="muted" style="margin-bottom:0">${tr('Hover over a sentence to see its label.')}</p></div>
-    <div class="card"><h3>${tr('How to improve')}</h3><ul class="tips">${r.feedback.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="note">${tr('ArguScore is a study aid, not a replacement for a teacher.')}</div></div>
+    ${r.feedback?`<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${tr('How to improve')}</h3><span class="rtag">${tr('Written by the model')}</span></div>
+      ${r.feedback.length?`<ul class="tips">${r.feedback.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`
+        :`<p class="muted">${tr('The model did not return any tips for this essay. Submit again to retry.')}</p>`}
+      <p class="muted" style="margin:0 0 8px">${esc(tr('Written by {0} from your essay, the label of each sentence and the score.',r.feedback_model||''))}</p>
+      <div class="note">${tr('ArguScore is a study aid, not a replacement for a teacher.')}</div></div>`:''}
   </div>`;
   el.querySelector('.essay-view').innerHTML=highlight(text,r);
   if(animate) setTimeout(()=>{ el.querySelector('#step2').classList.remove('hidden'); el.querySelector('#stp2').classList.add('on'); },1100);
 }
 
-async function score(text, tgt, compare=false){
+async function score(text, tgt, compare=false, fb=true){
   if(location.protocol==='file:') return {error:tr('This page was opened as a file. Start the server and open http://localhost:8765 instead (see README).')};
   try{
-    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare})});
+    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare,feedback:fb})});
     if(!r.ok) return {error:tr((await r.json()).detail||'Server error')};
     return await r.json();
   }catch(e){ return {error:tr('Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765')}; }
 }
 /* same result as score(), read from /api/score_stream so the page can show each step; falls back to /api/score
    when the server is an older build without the streaming route */
-async function scoreStream(text, tgt, compare, onEv){
-  if(location.protocol==='file:') return score(text,tgt,compare);
+async function scoreStream(text, tgt, compare, onEv, fb=true){
+  if(location.protocol==='file:') return score(text,tgt,compare,fb);
   let r;
-  try{ r=await fetch('/api/score_stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare})}); }
+  try{ r=await fetch('/api/score_stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare,feedback:fb})}); }
   catch(e){ return {error:tr('Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765')}; }
-  if(r.status===404||r.status===405) return score(text,tgt,compare);
+  if(r.status===404||r.status===405) return score(text,tgt,compare,fb);
   if(!r.ok){ let d=null; try{ d=(await r.json()).detail; }catch(e){} return {error:tr(d||'Server error')}; }
   const rd=r.body.getReader(), dec=new TextDecoder(); let buf='', result=null;
   const line=s=>{ s=s.trim(); if(!s) return; const ev=JSON.parse(s); if(ev.stage==='done') result=ev.result; else if(onEv) try{ onEv(ev); }catch(e){ console.error(e); } };
@@ -1255,7 +1266,7 @@ $('#tRun').onclick=async()=>{
   for(const x of todo){
     if(T.stop) break;
     x.status='scoring'; x.r=null; tPaintTable(); tProgress(k,todo.length,t0);
-    const r=await scoreStream(x.text,300,false,null); x.r=r; x.status=r.error?'error':'done'; k++;
+    const r=await scoreStream(x.text,300,false,null,false); x.r=r; x.status=r.error?'error':'done'; k++;
     tPaintTable(); tSummary(); tProgress(k,todo.length,t0);
   }
   T.running=false; tButtons();
