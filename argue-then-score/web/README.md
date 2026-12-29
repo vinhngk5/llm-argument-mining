@@ -25,6 +25,7 @@ There is no rule-based scorer, no rubric estimate, no spelling checker and no fa
 | Part | What you can do |
 |---|---|
 | **Practice** | Pick a task type (Argumentative, Opinion, Narrative, Independent/TOEFL-style), get a random prompt or paste your own, write with live word / character / sentence counters, a target length and a timer, and submit. |
+| **Off-topic check** | When a prompt is provided, the base Qwen2.5-3B-Instruct (LoRA switched off) checks in one forward pass whether the essay addresses the prompt's subject; off-topic essays immediately receive `0 / 6` with an off-topic notice and no extra sections. |
 | **Step 1: argument analysis** | Sentence-by-sentence argument map (Lead, Position, Claim, Counterclaim, Rebuttal, Evidence, Concluding Statement), what is present and what is missing, with sentence numbers. |
 | **Step 2: score** | Score 1–6 and a one-line link between the detected structure and the score. |
 | **Confidence** | Probability of each score 1–6 read from the model's next-token distribution, plus a High / Medium / Low level. |
@@ -86,7 +87,7 @@ Results on the GPU are deterministic (same essay, same probabilities).
 
 | Endpoint | Description |
 |---|---|
-| `POST /api/score` | Body `{"text": "...", "target": 300, "lang": "en", "compare": false}` → score, status, sentence labels, counts, confidence, reasoning, feedback, fairness note; with `"compare": true` also `compare` (base model score, probabilities, labels, agreement). |
+| `POST /api/score` | Body `{"text": "...", "prompt": "...", "target": 300, "lang": "en", "compare": false, "feedback": true}` -> when off-topic against `prompt`, returns `{"off_topic": true, "score": 0, ...}`; otherwise returns score 1-6, status, sentence labels, counts, confidence, reasoning, model-written feedback, fairness note (and `compare` when `"compare": true`). |
 | `GET /api/prompt?type=argumentative` | Random prompt (`argumentative`, `opinion`, `narrative`, `independent`). |
 | `GET /api/exam` | Three prompts for the mock exam. |
 | `POST /api/ocr` | Multipart image → text. |

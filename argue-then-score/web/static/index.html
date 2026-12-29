@@ -63,6 +63,7 @@ textarea:focus,input:focus{outline:2px solid var(--brand);border-color:transpare
 .seg{padding:2px 3px;border-radius:5px;border-bottom:3px solid}
 ul.tips{margin:0;padding-left:20px} ul.tips li{margin:6px 0}
 .flag{background:#fff7e0;border:1.5px solid #fbbf24;color:#92400e;padding:8px 12px;border-radius:10px;font-size:13px;margin-bottom:12px}
+.flag.bad{background:#fff1f2;border-color:#fda4af;color:#9f1239;font-weight:700}
 .note{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
 .task-tabs{display:flex;gap:8px;margin-bottom:12px}
 .exam-hd{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
@@ -254,11 +255,6 @@ pre.cmd{background:#0f172a;color:#e2e8f0;padding:10px 14px;border-radius:10px;ov
             <span>Characters: <b id="stChars">0</b></span>
             <span>Sentences: <b id="stSents">0</b></span>
           </div>
-          <div class="row" id="targets" style="gap:6px">
-            <span class="muted">Target:</span>
-            <button class="chip xs" data-n="150">150</button><button class="chip xs" data-n="250">250</button>
-            <button class="chip xs on" data-n="300">300</button><button class="chip xs" data-n="450">450</button>
-          </div>
         </div>
         <div class="bar" style="margin-top:8px"><i id="tgBar" style="width:0"></i></div>
         <div class="row" style="justify-content:space-between;margin-top:4px">
@@ -340,6 +336,10 @@ pre.cmd{background:#0f172a;color:#e2e8f0;padding:10px 14px;border-radius:10px;ov
     <h3>Score a whole class</h3>
     <p style="margin-top:0">Upload a CSV file with one essay per row, or several .txt files with one essay each. The CSV needs an essay column (essay, text, full_text or content). An id column (id, name, student, student_id or essay_id) and a human score column (score, human_score or teacher_score, whole numbers 1 to 6) are optional. Comma, semicolon and tab separators all work.</p>
     <p class="muted">Essays are scored one at a time on the server GPU. The results stay in this browser tab and are not saved to your history, so export them as CSV before you close the page.</p>
+    <div style="margin-bottom:12px">
+      <div class="muted" style="font-weight:600;margin-bottom:4px">Class prompt (optional, used to detect off-topic essays and score them 0 / 6)</div>
+      <textarea id="tPrompt" style="min-height:56px" placeholder="Paste the class essay prompt here (leave blank to skip topic check)..."></textarea>
+    </div>
     <div class="row">
       <input type="file" id="tFile" accept=".csv,.tsv,.txt,text/csv,text/plain" multiple class="hidden">
       <button class="btn ghost" id="tPick">📂 Choose CSV or .txt files</button>
@@ -473,6 +473,11 @@ const VI = {
  "This text does not look like English, so the score will not be reliable. Score it anyway?":"Văn bản này có vẻ không phải tiếng Anh nên điểm sẽ không đáng tin. Vẫn chấm?",
  /* live progress */
  "Scoring your essay":"Đang chấm bài","Splitting the essay into sentences":"Tách bài thành từng câu","{0} sentences, {1} words":"{0} câu, {1} từ",
+ "Checking topic relevance":"Kiểm tra độ bám đề","Base model checks whether the essay addresses the prompt.":"Mô hình gốc kiểm tra bài viết có đúng chủ đề của đề bài không.",
+ "Off-topic: your essay does not address the assigned prompt.":"Bài viết lạc đề: nội dung bài viết không đúng với chủ đề của đề bài.",
+ "Score: 0 / 6 (Off-topic)":"Điểm: 0 / 6 (Lạc đề)","Off-topic":"Lạc đề",
+ "Class prompt (optional, used to detect off-topic essays and score them 0 / 6)":"Đề bài của lớp (tùy chọn, dùng để phát hiện bài lạc đề và chấm 0 / 6)",
+ "Paste the class essay prompt here (leave blank to skip topic check)...":"Dán đề bài của lớp tại đây (để trống nếu không kiểm tra lạc đề)...",
  "Reading the essay and computing the score":"Đọc bài và tính điểm","One pass of the model over the whole essay gives the probability of each score from 1 to 6.":"Một lượt mô hình đọc cả bài cho ra xác suất của từng mức điểm từ 1 đến 6.",
  "Most likely score: {0} ({1}%)":"Điểm có khả năng nhất: {0} ({1}%)",
  "Labelling each sentence":"Gán nhãn từng câu","{0} / {1} sentences":"{0} / {1} câu",
@@ -667,8 +672,10 @@ function applyLang(){
   if(!$('#result').innerHTML.trim() || $('#result .empty-result')) $('#result').innerHTML = emptyResult();
   else if(lastPracticeResult){   // the result sits next to the essay, so redraw it in the new language
     renderResult($('#result'),lastPracticeResult,lastPracticeText,false,'practice',true);
-    if(lastRevision) $('#result').insertAdjacentHTML('afterbegin',revisionCard(...lastRevision));
-    if(!$('#essayAnnotated').classList.contains('hidden')) setEditorMode('arg'); }
+    if(!lastPracticeResult.off_topic){
+      if(lastRevision) $('#result').insertAdjacentHTML('afterbegin',revisionCard(...lastRevision));
+      if(!$('#essayAnnotated').classList.contains('hidden')) setEditorMode('arg');
+    } }
   setTimerBtn(); updateStats(); paintHint();
   if(!$('#v-progress').classList.contains('hidden')) renderProgress();
   if(!$('#v-discuss').classList.contains('hidden')) loadPosts();
@@ -694,9 +701,8 @@ async function randomPrompt(){
   const r = await (await fetch(`/api/prompt?type=${type}&exclude=${encodeURIComponent($('#prompt').value)}`)).json();
   $('#prompt').value = r.prompt; setTarget(r.target);
 }
-function setTarget(n){ target=n; $$('#targets .chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===n)); updateStats(); }
+function setTarget(n){ target=n; updateStats(); }   // suggested length of the essay type; only drives the word bar
 $$('#types .chip').forEach(c=>c.onclick=()=>{ type=c.dataset.t; $$('#types .chip').forEach(x=>x.classList.toggle('on',x===c)); randomPrompt(); });
-$$('#targets .chip').forEach(c=>c.onclick=()=>setTarget(+c.dataset.n));
 $('#btnRandom').onclick = randomPrompt;
 /* sentence count: same rules as scorer.sentence_spans on the server (works for all-lowercase text too) */
 const TITLES=new Set('mr mrs ms dr prof sr jr st mt'.split(' ')), ABBR=new Set('e.g i.e etc vs u.s u.k a.m p.m approx fig inc ltd'.split(' '));
@@ -888,16 +894,17 @@ function probChart(pr, top, expected){
 }
 
 /* ---------- live progress while the model works (events from /api/score_stream) ---------- */
-function liveView(el, compare, tips=true){
-  const t0=Date.now();
+function liveView(el, compare, tips=true, hasPrompt=false){
+  const t0=Date.now(); let idx=1;
   el.innerHTML=`<div class="card"><div class="toolbar"><h3 style="margin:0">${tr('Scoring your essay')}</h3><span class="timer sm" data-el>0s</span></div>
     <div data-warn></div>
     <ol class="live-steps">
-      <li data-s="split"><span class="dot on">1</span><div>${tr('Splitting the essay into sentences')}<small data-sub></small></div></li>
-      <li data-s="probs"><span class="dot">2</span><div>${tr('Reading the essay and computing the score')}<small data-sub>${tr('One pass of the model over the whole essay gives the probability of each score from 1 to 6.')}</small><div data-probs></div></div></li>
-      <li data-s="label"><span class="dot">3</span><div>${tr('Labelling each sentence')}<small data-sub></small><div class="bar" style="margin-top:6px;max-width:360px"><i style="width:0"></i></div></div></li>
-      ${tips?`<li data-s="feedback"><span class="dot">4</span><div>${tr('Writing tips for this essay')}<small data-sub>${tr('The model reads the essay with its labels and score and writes the tips.')}</small></div></li>`:''}
-      ${compare?`<li data-s="base"><span class="dot">${tips?5:4}</span><div>${tr('Scoring again with the base model')}<small data-sub>${tr('For the comparison table.')}</small></div></li>`:''}
+      <li data-s="split"><span class="dot on">${idx++}</span><div>${tr('Splitting the essay into sentences')}<small data-sub></small></div></li>
+      ${hasPrompt?`<li data-s="topic"><span class="dot">${idx++}</span><div>${tr('Checking topic relevance')}<small data-sub>${tr('Base model checks whether the essay addresses the prompt.')}</small></div></li>`:''}
+      <li data-s="probs"><span class="dot">${idx++}</span><div>${tr('Reading the essay and computing the score')}<small data-sub>${tr('One pass of the model over the whole essay gives the probability of each score from 1 to 6.')}</small><div data-probs></div></div></li>
+      <li data-s="label"><span class="dot">${idx++}</span><div>${tr('Labelling each sentence')}<small data-sub></small><div class="bar" style="margin-top:6px;max-width:360px"><i style="width:0"></i></div></div></li>
+      ${tips?`<li data-s="feedback"><span class="dot">${idx++}</span><div>${tr('Writing tips for this essay')}<small data-sub>${tr('The model reads the essay with its labels and score and writes the tips.')}</small></div></li>`:''}
+      ${compare?`<li data-s="base"><span class="dot">${idx++}</span><div>${tr('Scoring again with the base model')}<small data-sub>${tr('For the comparison table.')}</small></div></li>`:''}
     </ol>
     <div class="map" data-map></div>
     <p class="muted" style="margin-bottom:0">${tr('The model gives the score first and then labels the sentences, so the score appears before the labels. The result page shows the argument first because that is the order a reader follows.')}</p></div>`;
@@ -907,13 +914,15 @@ function liveView(el, compare, tips=true){
   let n=0, k=0;
   return { stop:()=>clearInterval(iv), on:ev=>{
     if(ev.stage==='split'){
-      n=ev.sentences.length; step('split','probs');
+      n=ev.sentences.length; step('split',li('topic')?'topic':'probs');
       li('split').querySelector('[data-sub]').textContent=tr('{0} sentences, {1} words',n,ev.words);
       li('label').querySelector('[data-sub]').textContent=tr('{0} / {1} sentences',0,n);
       q('[data-warn]').innerHTML=(ev.warnings||[]).map(w=>`<div class="flag">⚠ ${esc(w.text)}</div>`).join('');
       q('[data-map]').innerHTML=ev.sentences.map((s,i)=>`<span class="node wait" data-i="${i+1}" data-tip="${esc(s)}">${i+1} · …</span>`).join('');
+    } else if(ev.stage==='topic'){
+      step('split','topic');
     } else if(ev.stage==='probs'){
-      step('probs','label');
+      step(li('topic')?'topic':'split','probs'); step('probs','label');
       li('probs').querySelector('[data-sub]').textContent=tr('Most likely score: {0} ({1}%)',ev.score,Math.round(ev.probs[ev.score-1]*100));
       li('probs').querySelector('[data-probs]').innerHTML=miniProbs(ev.probs,ev.score);
     } else if(ev.stage==='label'){
@@ -1009,6 +1018,16 @@ function rubricHtml(r){
 /* inline=true (Practice): the colored essay is shown in the editor on the left, so the annotated card is kept for the PDF only */
 function renderResult(el, r, text, animate=true, printKind='practice', inline=false){
   if(r.error){ el.innerHTML=`<div class="card"><div class="flag">${esc(r.error)}</div></div>`; return; }
+  if(r.off_topic){
+    el.innerHTML=`<div class="card fade">
+      <div class="flag bad" style="margin-bottom:16px">⚠ ${esc(tr('Off-topic: your essay does not address the assigned prompt.'))}</div>
+      <div class="row" style="gap:22px;align-items:center">
+        <div class="score-ring" style="--p:0"><div><div><b style="color:var(--bad)">0</b><span>${tr('out of 6')}</span></div></div></div>
+        <b style="font-size:20px;color:var(--bad)">${tr('Score: 0 / 6 (Off-topic)')}</b>
+      </div>
+    </div>`;
+    return;
+  }
   const map=r.sentences.map((s,i)=>`<span class="node" data-tip="${esc(s.text)}" style="--c:${col(s.label)}">${i+1} · ${lab(s.label)}</span>`).join('');
   const counts=Object.entries(r.counts).map(([k,v])=>`<span class="lg" style="--c:${col(k)}">${lab(k)} × ${v}</span>`).join(' ');
   const rs=r.reasoning, cf=r.confidence, fr=r.fairness, lv=tr({high:'High',medium:'Medium',low:'Low'}[cf.level]);
@@ -1065,22 +1084,22 @@ function renderResult(el, r, text, animate=true, printKind='practice', inline=fa
   if(animate) setTimeout(()=>{ el.querySelector('#step2').classList.remove('hidden'); el.querySelector('#stp2').classList.add('on'); },1100);
 }
 
-async function score(text, tgt, compare=false, fb=true){
+async function score(text, tgt, compare=false, fb=true, prompt=''){
   if(location.protocol==='file:') return {error:tr('This page was opened as a file. Start the server and open http://localhost:8765 instead (see README).')};
   try{
-    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare,feedback:fb})});
+    const r=await fetch('/api/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,prompt,target:tgt,lang:LANG,compare,feedback:fb})});
     if(!r.ok) return {error:tr((await r.json()).detail||'Server error')};
     return await r.json();
   }catch(e){ return {error:tr('Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765')}; }
 }
 /* same result as score(), read from /api/score_stream so the page can show each step; falls back to /api/score
    when the server is an older build without the streaming route */
-async function scoreStream(text, tgt, compare, onEv, fb=true){
-  if(location.protocol==='file:') return score(text,tgt,compare,fb);
+async function scoreStream(text, tgt, compare, onEv, fb=true, prompt=''){
+  if(location.protocol==='file:') return score(text,tgt,compare,fb,prompt);
   let r;
-  try{ r=await fetch('/api/score_stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,target:tgt,lang:LANG,compare,feedback:fb})}); }
+  try{ r=await fetch('/api/score_stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,prompt,target:tgt,lang:LANG,compare,feedback:fb})}); }
   catch(e){ return {error:tr('Cannot reach the scoring server. Is it running? Start it with: python -m uvicorn app:app --port 8765')}; }
-  if(r.status===404||r.status===405) return score(text,tgt,compare,fb);
+  if(r.status===404||r.status===405) return score(text,tgt,compare,fb,prompt);
   if(!r.ok){ let d=null; try{ d=(await r.json()).detail; }catch(e){} return {error:tr(d||'Server error')}; }
   const rd=r.body.getReader(), dec=new TextDecoder(); let buf='', result=null;
   const line=s=>{ s=s.trim(); if(!s) return; const ev=JSON.parse(s); if(ev.stage==='done') result=ev.result; else if(onEv) try{ onEv(ev); }catch(e){ console.error(e); } };
@@ -1093,23 +1112,30 @@ async function scoreStream(text, tgt, compare, onEv, fb=true){
 }
 function saveHistory(r, kind, promptText){
   if(r.error) return; const h=store.get('hist',[]);
-  h.push({ts:Date.now(),kind,prompt:promptText.slice(0,120),score:r.score,counts:r.counts,words:r.words,engine:r.engine});
+  h.push({ts:Date.now(),kind,prompt:promptText.slice(0,120),score:r.score,counts:r.counts||{},words:r.words,engine:r.engine,off_topic:!!r.off_topic});
   store.set('hist',h.slice(-100));
 }
 $('#btnSubmit').onclick=async()=>{
-  const text=$('#essay').value, b=$('#btnSubmit'), cmp=$('#cmpBase').checked;
+  const text=$('#essay').value, pr=$('#prompt').value, b=$('#btnSubmit'), cmp=$('#cmpBase').checked;
   if(!okToScore(text)) return;
   b.disabled=true; lastPracticeResult=null; setEditorMode('edit'); $('#editorModes').classList.add('hidden');
   $('#subMsg').textContent=tr(cmp?'Analyzing on the GPU with both models... (about 10-40 seconds)':'Analyzing on the GPU... (about 5-20 seconds)');
-  const lv=liveView($('#result'),cmp); $('#result').scrollIntoView({behavior:'smooth',block:'start'});
-  const r=await scoreStream(text,target,cmp,lv.on); lv.stop(); b.disabled=false; $('#subMsg').textContent='';
+  const lv=liveView($('#result'),cmp,true,!!pr.trim()); $('#result').scrollIntoView({behavior:'smooth',block:'start'});
+  const r=await scoreStream(text,target,cmp,lv.on,true,pr); lv.stop(); b.disabled=false; $('#subMsg').textContent='';
   renderResult($('#result'),r,text,false,'practice',true);
   if(!r.error){
-    lastPracticeResult=r; lastPracticeText=text; $('#editorModes').classList.remove('hidden'); setEditorMode('arg');
-    const pr=$('#prompt').value, cur=snapshot(r,text,pr), prev=store.get('prev',null);
-    lastRevision=(prev&&prev.prompt===pr&&prev.text!==text&&prev.sents)?[prev,cur]:null;
-    if(lastRevision) $('#result').insertAdjacentHTML('afterbegin',revisionCard(...lastRevision));
-    store.set('prev',cur);
+    lastPracticeResult=r; lastPracticeText=text;
+    if(r.off_topic){
+      lastRevision=null;
+      $('#editorModes').classList.add('hidden');
+      setEditorMode('edit');
+    } else {
+      $('#editorModes').classList.remove('hidden'); setEditorMode('arg');
+      const cur=snapshot(r,text,pr), prev=store.get('prev',null);
+      lastRevision=(prev&&prev.prompt===pr&&prev.text!==text&&prev.sents)?[prev,cur]:null;
+      if(lastRevision) $('#result').insertAdjacentHTML('afterbegin',revisionCard(...lastRevision));
+      store.set('prev',cur);
+    }
     saveHistory(r,type,pr); clearInterval(tInt);tInt=null;tState='start';setTimerBtn(); $('#result').scrollIntoView({behavior:'smooth'}); }
 };
 
@@ -1138,7 +1164,7 @@ async function submitExam(){
     const text=$(`[data-essay="${i}"]`).value, sec=document.createElement('div'); out.appendChild(sec);
     if(!text.trim()){ sec.innerHTML=`<div class="card"><h3>${tr('Task {0}',i+1)}</h3><p class="muted">${tr('No answer submitted (0 / 6).')}</p></div>`; continue; }
     b.textContent=tr('Scoring task {0}/{1}...',i+1,exam.tasks.length);
-    const lv=liveView(sec,false); const r=await scoreStream(text,exam.tasks[i].target,false,lv.on); lv.stop();
+    const lv=liveView(sec,false,true,!!exam.tasks[i].prompt); const r=await scoreStream(text,exam.tasks[i].target,false,lv.on,true,exam.tasks[i].prompt); lv.stop();
     renderResult(sec,r,text,false,null);
     sec.insertAdjacentHTML('afterbegin',`<h2 style="margin:18px 0 4px">${esc(tr('Task {0} · {1}',i+1,tr(TYPE_EN[exam.tasks[i].type]||exam.tasks[i].type)))}</h2>
       <p style="margin:0 0 10px"><b>${tr('Prompt:')}</b> ${esc(exam.tasks[i].prompt)}</p>`);
@@ -1151,7 +1177,7 @@ async function submitExam(){
 $('#btnExamStart').onclick=startExam; $('#btnExamSubmit').onclick=submitExam;
 
 /* ---------- teacher mode: score a class file one essay at a time (results stay in this tab, not in history) ---------- */
-const TCOL={id:['id','name','student','student_id','essay_id'],text:['essay','text','full_text','content'],human:['human_score','teacher_score','score']};
+const TCOL={id:['id','name','student','student_id','essay_id'],text:['essay','text','full_text','content'],human:['human_score','teacher_score','score'],prompt:['prompt','question','topic']};
 const T={rows:[],info:[],errs:[],skipped:0,bad:0,running:false,stop:false};
 const LV=x=>tr({high:'High',medium:'Medium',low:'Low'}[x]);
 const mlab=l=>l==='Evidence'?tr('Evidence (fewer than 2)'):lab(l);
@@ -1180,11 +1206,11 @@ async function tLoad(fs){
     const g=parseDelim(s); if(!g.length){ errs.push(f.name); continue; }
     const hd=g[0].map(h=>h.trim().toLowerCase().replace(/[\s-]+/g,'_'));
     const find=k=>{ for(const n of TCOL[k]){ const i=hd.indexOf(n); if(i>=0) return i; } return -1; };
-    const ti=find('text'), ii=find('id'), hi=find('human'); if(ti<0){ errs.push(f.name); continue; }
+    const ti=find('text'), ii=find('id'), hi=find('human'), pi=find('prompt'); if(ti<0){ errs.push(f.name); continue; }
     let k0=rows.length;
     g.slice(1).forEach((r,k)=>{ const t=(r[ti]||'').trim(); if(!t){ skipped++; return; }
       const raw=hi>=0?(r[hi]||'').trim():'', hv=raw===''?NaN:+raw, ok=Number.isInteger(hv)&&hv>=1&&hv<=6; if(raw!==''&&!ok) bad++;
-      rows.push({id:(ii>=0&&(r[ii]||'').trim())||((fs.length>1?f.name+' · ':'')+tr('Row {0}',k+1)),text:t,human:ok?hv:null}); });
+      rows.push({id:(ii>=0&&(r[ii]||'').trim())||((fs.length>1?f.name+' · ':'')+tr('Row {0}',k+1)),text:t,human:ok?hv:null,prompt:pi>=0?(r[pi]||'').trim():''}); });
     info.push([f.name,rows.length-k0,g[0][ti].trim(),ii>=0?g[0][ii].trim():null,hi>=0?g[0][hi].trim():null]);
   }
   if(txt) info.push([null,txt]);
@@ -1206,17 +1232,17 @@ function tPaintTable(){
   const hasH=T.rows.some(x=>x.human!=null), st={waiting:'Waiting',scoring:'Scoring...',done:'Done'};
   $('#tTable').innerHTML=`<div style="overflow-x:auto"><table class="tt"><tr><th class="num">#</th><th>ID</th><th class="num">${tr('Words')}</th><th class="num">${tr('Score')}</th>${hasH?`<th class="num">${tr('Human')}</th>`:''}
     <th>${tr('Confidence')}</th><th class="num">${tr('Expected')}</th><th>${tr('Components')}</th><th>${tr('Missing')}</th><th>${tr('Warnings')}</th><th>${tr('Status')}</th><th></th></tr>
-    ${T.rows.map((x,i)=>{ const r=x.r&&!x.r.error?x.r:null;
+    ${T.rows.map((x,i)=>{ const r=x.r&&!x.r.error?x.r:null, off=!!(r&&r.off_topic);
       return `<tr><td class="num">${i+1}</td><td>${esc(x.id)}</td><td class="num">${words(x.text)}</td><td class="num"><b>${r?r.score:''}</b></td>${hasH?`<td class="num">${x.human??''}</td>`:''}
-      <td>${r?`<span class="conf sm ${r.confidence.level}">${LV(r.confidence.level)}</span>`:''}</td><td class="num">${r?r.confidence.expected:''}</td>
-      <td class="nw">${r?LORDER.filter(l=>r.counts[l]).map(l=>`<span class="lg" style="--c:${col(l)}" data-tip="${esc(lab(l)+' × '+r.counts[l])}">${code(l)} ${r.counts[l]}</span>`).join(' '):''}</td>
-      <td class="miss">${r?r.reasoning.missing.map(m=>`<span data-tip="${esc(m.text)}">${esc(mlab(m.label))}</span>`).join(', ')||'-':''}</td>
-      <td>${r&&r.warnings&&r.warnings.length?`<span data-tip="${esc(r.warnings.map(w=>w.text).join('\n'))}">⚠ ${r.warnings.length}</span>`:''}</td>
+      <td>${r?(off?`<span class="conf sm low">${tr('Off-topic')}</span>`:`<span class="conf sm ${r.confidence.level}">${LV(r.confidence.level)}</span>`):''}</td><td class="num">${r&&!off?r.confidence.expected:''}</td>
+      <td class="nw">${r&&!off?LORDER.filter(l=>r.counts[l]).map(l=>`<span class="lg" style="--c:${col(l)}" data-tip="${esc(lab(l)+' × '+r.counts[l])}">${code(l)} ${r.counts[l]}</span>`).join(' '):''}</td>
+      <td class="miss">${r&&!off?r.reasoning.missing.map(m=>`<span data-tip="${esc(m.text)}">${esc(mlab(m.label))}</span>`).join(', ')||'-':''}</td>
+      <td>${off?`<span data-tip="${esc(tr('Off-topic: your essay does not address the assigned prompt.'))}">⚠ ${tr('Off-topic')}</span>`:(r&&r.warnings&&r.warnings.length?`<span data-tip="${esc(r.warnings.map(w=>w.text).join('\n'))}">⚠ ${r.warnings.length}</span>`:'')}</td>
       <td>${x.r&&x.r.error?`<span class="no" data-tip="${esc(x.r.error)}">${tr('Error')}</span>`:tr(st[x.status||'waiting'])}</td>
       <td>${r?`<button class="btn ghost small" data-tview="${i}">${tr('View')}</button>`:''}</td></tr>`; }).join('')}</table></div>`;
 }
-function qwk6(a,b){   // quadratic weighted kappa over the fixed range 1-6
-  const K=6, n=a.length, O=[...Array(K)].map(()=>Array(K).fill(0)); a.forEach((x,i)=>O[x-1][b[i]-1]++);
+function qwk6(a,b){   // quadratic weighted kappa over the fixed range 1-6 (off-topic 0 is clipped to 1 for the 1-6 kappa grid)
+  const K=6, n=a.length, O=[...Array(K)].map(()=>Array(K).fill(0)); a.forEach((x,i)=>O[Math.max(1,Math.min(6,x))-1][Math.max(1,Math.min(6,b[i]))-1]++);
   const ra=O.map(r=>r.reduce((s,v)=>s+v,0)), cb=[...Array(K)].map((_,j)=>O.reduce((s,r)=>s+r[j],0)); let num=0, den=0;
   for(let i=0;i<K;i++) for(let j=0;j<K;j++){ const w=(i-j)**2/(K-1)**2; num+=w*O[i][j]; den+=w*ra[i]*cb[j]/n; }
   return den?1-num/den:null;
@@ -1227,14 +1253,15 @@ function tSummary(){
   const D=T.rows.filter(x=>x.r&&!x.r.error).map(x=>Object.assign({human:x.human},x.r));
   if(!D.length){ $('#tSummary').innerHTML=''; return; }
   const n=D.length, sc=D.map(r=>r.score).sort((a,b)=>a-b), mean=sc.reduce((a,b)=>a+b,0)/n, med=n%2?sc[(n-1)/2]:(sc[n/2-1]+sc[n/2])/2;
-  const hist=[1,2,3,4,5,6].map(k=>sc.filter(v=>v===k).length), hm=Math.max(1,...hist);
-  const histHtml=`<div class="pchart" style="margin-top:6px">${hist.map((c,i)=>`<div class="pcol" data-tip="${esc(tr('Score {0}: {1} essays ({2}%)',i+1,c,Math.round(c/n*100)))}"><span>${c}</span><div class="pbar"><i style="height:${c?Math.max(3,c/hm*100):0}%;background:var(--brand)"></i></div><b>${i+1}</b></div>`).join('')}</div>`;
-  const comp=LORDER.filter(l=>l!=='None'), has=l=>D.filter(r=>(r.counts[l]||0)>0).length;
+  const bins=D.some(r=>r.score===0)?[0,1,2,3,4,5,6]:[1,2,3,4,5,6];
+  const hist=bins.map(k=>sc.filter(v=>v===k).length), hm=Math.max(1,...hist);
+  const histHtml=`<div class="pchart" style="margin-top:6px">${hist.map((c,i)=>`<div class="pcol" data-tip="${esc(tr('Score {0}: {1} essays ({2}%)',bins[i],c,Math.round(c/n*100)))}"><span>${c}</span><div class="pbar"><i style="height:${c?Math.max(3,c/hm*100):0}%;background:${bins[i]===0?'var(--bad)':'var(--brand)'}"></i></div><b>${bins[i]}</b></div>`).join('')}</div>`;
+  const comp=LORDER.filter(l=>l!=='None'), has=l=>D.filter(r=>((r.counts||{})[l]||0)>0).length;
   const cov=comp.map(l=>{ const c=has(l); return `<div class="hb" data-tip="${esc(lab(l)+': '+tr('{0} of {1} essays',c,n))}"><span><i class="sw" style="background:${col(l)}"></i>${lab(l)}</span>
     <div class="track">${c?`<i style="width:${c/n*100}%;background:${col(l)}"></i>`:''}</div><span class="muted">${esc(tr('{0} of {1} essays',c,n))} · ${Math.round(c/n*100)}%</span></div>`; }).join('');
-  const miss={}; D.forEach(r=>r.reasoning.missing.forEach(m=>{ miss[m.label]=(miss[m.label]||0)+1; }));
+  const miss={}; D.forEach(r=>(r.reasoning?r.reasoning.missing:[]).forEach(m=>{ miss[m.label]=(miss[m.label]||0)+1; }));
   const mtop=Object.entries(miss).sort((a,b)=>b[1]-a[1]);
-  const lv={high:0,medium:0,low:0}; D.forEach(r=>{ lv[r.confidence.level]++; });
+  const lv={high:0,medium:0,low:0}; D.forEach(r=>{ if(r.confidence) lv[r.confidence.level]++; });
   const H=D.filter(r=>r.human!=null); let agree='';
   if(H.length){
     const q=qwk6(H.map(r=>r.human),H.map(r=>r.score)), ex=H.filter(r=>r.human===r.score).length/H.length, ad=H.filter(r=>Math.abs(r.human-r.score)<=1).length/H.length;
@@ -1249,7 +1276,7 @@ function tSummary(){
         <b style="font-size:14px">${tr('Most often missing')}</b><ul class="tips">${mtop.length?mtop.slice(0,4).map(([l,c])=>`<li>${esc(mlab(l))}: ${esc(tr('{0} of {1} essays',c,n))}</li>`).join(''):`<li class="muted">${tr('Every scored essay has all key components.')}</li>`}</ul></div></div>
     <b style="font-size:14px;display:block;margin:14px 0 4px">${tr('Essays that contain each component')}</b>${cov}
     <details class="tbl"><summary>${tr('Show as a table')}</summary>
-      <table><tr><th>${tr('Score')}</th>${hist.map((c,i)=>`<th>${i+1}</th>`).join('')}</tr><tr><td>${tr('Essays')}</td>${hist.map(c=>`<td>${c}</td>`).join('')}</tr></table>
+      <table><tr><th>${tr('Score')}</th>${bins.map(k=>`<th>${k}</th>`).join('')}</tr><tr><td>${tr('Essays')}</td>${hist.map(c=>`<td>${c}</td>`).join('')}</tr></table>
       <table><tr><th>${tr('Label')}</th><th>${tr('Essays')}</th><th>%</th></tr>${comp.map(l=>`<tr><td>${lab(l)}</td><td>${has(l)}</td><td>${Math.round(has(l)/n*100)}</td></tr>`).join('')}</table></details>
   </div>${agree}`;
 }
@@ -1262,11 +1289,12 @@ function dlFile(s,name){ const a=document.createElement('a'); a.href=URL.createO
   document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 $('#tRun').onclick=async()=>{
   const todo=T.rows.filter(x=>!x.r||x.r.error); if(!todo.length){ toast(tr('Every essay is already scored.')); return; }
+  const classPr=($('#tPrompt')&&$('#tPrompt').value||'').trim();
   T.running=true; T.stop=false; tButtons(); const t0=Date.now(); let k=0;
   for(const x of todo){
     if(T.stop) break;
     x.status='scoring'; x.r=null; tPaintTable(); tProgress(k,todo.length,t0);
-    const r=await scoreStream(x.text,300,false,null,false); x.r=r; x.status=r.error?'error':'done'; k++;
+    const r=await scoreStream(x.text,300,false,null,false,x.prompt||classPr); x.r=r; x.status=r.error?'error':'done'; k++;
     tPaintTable(); tSummary(); tProgress(k,todo.length,t0);
   }
   T.running=false; tButtons();
@@ -1277,12 +1305,12 @@ $('#tStop').onclick=()=>{ T.stop=true; tButtons(); $('#tProg').textContent=tr('S
 $('#tExport').onclick=()=>{
   const cell=v=>{ if(v==null) return ''; if(typeof v==='number') return String(v); let s=String(v); if(/^[=+\-@\t\r]/.test(s)) s="'"+s;
     return /[",\n\r;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
-  const head=['id','words','sentences','score','human_score','p1','p2','p3','p4','p5','p6','expected','confidence','calibrated',
+  const head=['id','words','sentences','score','off_topic','human_score','p1','p2','p3','p4','p5','p6','expected','confidence','calibrated',
     ...LORDER.map(l=>'count_'+LABEN[l].toLowerCase()),'missing','warnings','status','error'];
-  const rows=T.rows.map(x=>{ const r=x.r, ok=r&&!r.error;
-    return [x.id,words(x.text),ok?r.sentences.length:'',ok?r.score:'',x.human,...(ok?r.confidence.probs:Array(6).fill('')),ok?r.confidence.expected:'',
-      ok?r.confidence.level:'',ok?(r.confidence.calibrated?'yes':'no'):'',...LORDER.map(l=>ok?(r.counts[l]||0):''),
-      ok?r.reasoning.missing.map(m=>m.label).join('; '):'',ok?(r.warnings||[]).map(w=>w.code).join('; '):'',x.status||'waiting',r&&r.error?r.error:'']; });
+  const rows=T.rows.map(x=>{ const r=x.r, ok=r&&!r.error, off=!!(ok&&r.off_topic);
+    return [x.id,words(x.text),ok&&!off?r.sentences.length:'',ok?r.score:'',ok?(off?'yes':'no'):'',x.human,...(ok&&!off?r.confidence.probs:Array(6).fill('')),ok&&!off?r.confidence.expected:'',
+      ok&&!off?r.confidence.level:'',ok&&!off?(r.confidence.calibrated?'yes':'no'):'',...LORDER.map(l=>ok&&!off?((r.counts||{})[l]||0):''),
+      ok&&!off?r.reasoning.missing.map(m=>m.label).join('; '):'',ok?(off?'off_topic':(r.warnings||[]).map(w=>w.code).join('; ')):'',x.status||'waiting',r&&r.error?r.error:'']; });
   dlFile('﻿'+[head,...rows].map(r=>r.map(cell).join(',')).join('\r\n'),`arguscore_class_${new Date().toLocaleDateString('sv-SE')}.csv`);
 };
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-tview]'); if(!b) return; const x=T.rows[+b.dataset.tview], d=$('#tDetail');
@@ -1363,14 +1391,14 @@ function calView(c){
 /* ---------- progress ---------- */
 const SKILLS = [
   ['Structure', [
-    ['States a clear position', r=>(r.counts.Position||0)>0],
-    ['Opens with a lead / hook', r=>(r.counts.Lead||0)>0],
-    ['Ends with a conclusion', r=>(r.counts['Concluding Statement']||0)>0]]],
+    ['States a clear position', r=>((r.counts||{}).Position||0)>0],
+    ['Opens with a lead / hook', r=>((r.counts||{}).Lead||0)>0],
+    ['Ends with a conclusion', r=>((r.counts||{})['Concluding Statement']||0)>0]]],
   ['Reasoning', [
-    ['Makes claims', r=>(r.counts.Claim||0)>0],
-    ['Backs claims with 2+ pieces of evidence', r=>(r.counts.Evidence||0)>=2],
-    ['Addresses a counterclaim', r=>(r.counts.Counterclaim||0)>0],
-    ['Rebuts the opposing view', r=>(r.counts.Rebuttal||0)>0]]],
+    ['Makes claims', r=>((r.counts||{}).Claim||0)>0],
+    ['Backs claims with 2+ pieces of evidence', r=>((r.counts||{}).Evidence||0)>=2],
+    ['Addresses a counterclaim', r=>((r.counts||{}).Counterclaim||0)>0],
+    ['Rebuts the opposing view', r=>((r.counts||{}).Rebuttal||0)>0]]],
   ['Score', [
     ['Overall score 4 or higher', r=>r.score>=4]]]
 ];
@@ -1378,8 +1406,9 @@ function renderProgress(){
   const h=store.get('hist',[]);
   if(!h.length){ $('#chart').innerHTML=`<div class="empty">${tr('No essays yet. Score your first essay in Practice.')}</div>`; $('#sumBox').innerHTML='<div class="empty">—</div>'; $('#recent').innerHTML='<div class="empty">—</div>'; }
   else{
-    const W=640,H=200,P=30, xs=i=>P+(h.length<2?0.5:i/(h.length-1))*(W-2*P), ys=v=>H-P-(v-1)/5*(H-2*P);
-    $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${[1,2,3,4,5,6].map(v=>`<line x1="${P}" x2="${W-P}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e2e7f3"/><text x="8" y="${ys(v)+4}" font-size="11" fill="#64708f">${v}</text>`).join('')}
+    const has0=h.some(e=>e.score===0), lo=has0?0:1, ticks=has0?[0,1,2,3,4,5,6]:[1,2,3,4,5,6];
+    const W=640,H=200,P=30, xs=i=>P+(h.length<2?0.5:i/(h.length-1))*(W-2*P), ys=v=>H-P-(v-lo)/(6-lo)*(H-2*P);
+    $('#chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%">${ticks.map(v=>`<line x1="${P}" x2="${W-P}" y1="${ys(v)}" y2="${ys(v)}" stroke="#e2e7f3"/><text x="8" y="${ys(v)+4}" font-size="11" fill="#64708f">${v}</text>`).join('')}
       <polyline fill="none" stroke="#4f46e5" stroke-width="3" points="${h.map((e,i)=>xs(i)+','+ys(e.score)).join(' ')}"/>
       ${h.map((e,i)=>`<circle cx="${xs(i)}" cy="${ys(e.score)}" r="5" fill="#14b8a6"><title>${e.score}/6</title></circle>`).join('')}</svg>`;
     const avg=a=>(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1);

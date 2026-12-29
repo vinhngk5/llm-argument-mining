@@ -47,6 +47,7 @@ TARGETS = {"argumentative": 300, "opinion": 200, "narrative": 250, "independent"
 
 class ScoreIn(BaseModel):
     text: str
+    prompt: str = ""
     target: int = 0
     lang: str = "en"
     compare: bool = False   # also run the untuned base model on the same essay
@@ -98,7 +99,7 @@ def score(body: ScoreIn):
     if len(body.text) > 20000:
         raise HTTPException(413, "Essay too long (max 20,000 characters).")
     return scorer.analyze(body.text, body.target, "vi" if body.lang == "vi" else "en", body.compare,
-                          tips=body.feedback)
+                          tips=body.feedback, prompt=body.prompt[:2000])
 
 
 @app.post("/api/score_stream")
@@ -107,7 +108,7 @@ def score_stream(body: ScoreIn):
     if len(body.text) > 20000:
         raise HTTPException(413, "Essay too long (max 20,000 characters).")
     return StreamingResponse(scorer.analyze_stream(body.text, body.target, "vi" if body.lang == "vi" else "en",
-                                                   body.compare, body.feedback),
+                                                   body.compare, body.feedback, body.prompt[:2000]),
                              media_type="application/x-ndjson", headers={"Cache-Control": "no-store"})
 
 

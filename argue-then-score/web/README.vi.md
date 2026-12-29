@@ -22,6 +22,7 @@ theo luật, không có thanh rubric ước lượng, không có kiểm tra chí
 | Phần | Chức năng |
 |---|---|
 | **Practice** | Chọn loại đề (Argumentative, Opinion, Narrative, Independent kiểu TOEFL), lấy đề ngẫu nhiên hoặc tự dán đề, viết bài có đếm từ / ký tự / câu, độ dài mục tiêu, đồng hồ bấm giờ, nộp bài. |
+| **Kiểm tra lạc đề** | Khi có đề bài, mô hình nền Qwen2.5-3B-Instruct (tắt LoRA) kiểm tra trong một lượt forward xem bài viết có bàn đúng chủ đề của đề bài không; nếu lạc đề, hệ thống dừng ngay, hiện thông báo lạc đề và chấm `0 / 6` điểm. |
 | **Bước 1: phân tích lập luận** | Bản đồ lập luận theo từng câu (Lead, Position, Claim, Counterclaim, Rebuttal, Evidence, Concluding Statement), thành phần đã có, thành phần còn thiếu, kèm số câu. |
 | **Bước 2: điểm** | Điểm 1–6 và một câu nối cấu trúc vừa tìm được với điểm. |
 | **Độ tin cậy** | Xác suất của từng điểm 1–6 đọc từ phân phối token kế tiếp của mô hình, kèm mức High / Medium / Low. |
@@ -84,7 +85,7 @@ Tốc độ đã đo (các lần chạy của chúng tôi, Colab T4, 4-bit): kho
 
 | Endpoint | Mô tả |
 |---|---|
-| `POST /api/score` | Body `{"text": "...", "target": 300, "lang": "vi", "compare": false}` → điểm, trạng thái, nhãn từng câu, số lượng, độ tin cậy, giải thích, feedback, ghi chú công bằng; với `"compare": true` có thêm `compare` (điểm, xác suất, nhãn của mô hình gốc và tỉ lệ trùng nhãn). |
+| `POST /api/score` | Body `{"text": "...", "prompt": "...", "target": 300, "lang": "vi", "compare": false, "feedback": true}` -> nếu bài lạc đề so với `prompt` thì trả về `{"off_topic": true, "score": 0, ...}`; nếu đúng đề thì trả về điểm 1-6, trạng thái, nhãn từng câu, số lượng, độ tin cậy, giải thích, feedback do mô hình viết, ghi chú công bằng (và `compare` khi `"compare": true`). |
 | `GET /api/prompt?type=argumentative` | Đề ngẫu nhiên (`argumentative`, `opinion`, `narrative`, `independent`). |
 | `GET /api/exam` | Ba đề cho phòng thi thử. |
 | `POST /api/ocr` | Ảnh (multipart) → văn bản. |
