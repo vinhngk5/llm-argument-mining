@@ -1,0 +1,389 @@
+{
+ "run": "run04",
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "gpu": "Tesla T4",
+ "versions": {
+  "transformers": "5.22.1",
+  "trl": "1.19.0",
+  "peft": "0.21.2",
+  "torch": "2.14.1+cu130"
+ },
+ "seed": 42,
+ "ids_hash": {
+  "sft": "d422cceebac02aa2",
+  "grpo": "cd60e2902505babf",
+  "eval": "ad5675afeada9699"
+ },
+ "control": {
+  "description": "SFT tiếp tục từ adapter SFT trên đúng các bài GRPO đã dùng",
+  "lr": 5e-05,
+  "n": 800,
+  "steps": 100,
+  "sessions": [
+   {
+    "minutes": 9.9,
+    "resumed_from": null
+   }
+  ]
+ },
+ "dev_struct": {
+  "n": 300,
+  "single": {
+   "sft": {
+    "name": "T1 (SFT)",
+    "macro_f1": 0.6556,
+    "f1_ci95": [
+     0.62,
+     0.6892
+    ],
+    "qwk": 0.8209,
+    "qwk_ci95": [
+     0.7789,
+     0.8563
+    ],
+    "exact": 0.657,
+    "mae": 0.357,
+    "pred_std": 0.968,
+    "gold_std": 1.091,
+    "pred_mean": 2.907,
+    "gold_mean": 3.017,
+    "n_score": 300
+   },
+   "grpo": {
+    "name": "T2 (SFT+GRPO)",
+    "macro_f1": 0.6794,
+    "f1_ci95": [
+     0.6468,
+     0.7109
+    ],
+    "qwk": 0.7911,
+    "qwk_ci95": [
+     0.7425,
+     0.8327
+    ],
+    "exact": 0.647,
+    "mae": 0.377,
+    "pred_std": 0.908,
+    "gold_std": 1.091,
+    "pred_mean": 2.907,
+    "gold_mean": 3.017,
+    "n_score": 300
+   },
+   "cont": {
+    "name": "T1c (SFT tiếp tục, đối chứng)",
+    "macro_f1": 0.662,
+    "f1_ci95": [
+     0.6317,
+     0.6933
+    ],
+    "qwk": 0.7781,
+    "qwk_ci95": [
+     0.728,
+     0.8216
+    ],
+    "exact": 0.603,
+    "mae": 0.42,
+    "pred_std": 0.946,
+    "gold_std": 1.091,
+    "pred_mean": 2.797,
+    "gold_mean": 3.017,
+    "n_score": 300
+   }
+  },
+  "paired": {
+   "T2-T1c": {
+    "f1_diff": 0.0174,
+    "f1_ci95": [
+     -0.0109,
+     0.0428
+    ],
+    "qwk_diff": 0.013,
+    "qwk_ci95": [
+     -0.0198,
+     0.0475
+    ],
+    "n_qwk": 300,
+    "f1_p": 0.194,
+    "f1_p_holm": 0.582,
+    "qwk_p": 0.44,
+    "qwk_p_holm": 0.88
+   },
+   "T1c-T1": {
+    "f1_diff": 0.0064,
+    "f1_ci95": [
+     -0.0096,
+     0.0232
+    ],
+    "qwk_diff": -0.0427,
+    "qwk_ci95": [
+     -0.0781,
+     -0.0111
+    ],
+    "n_qwk": 300,
+    "f1_p": 0.462,
+    "f1_p_holm": 0.88,
+    "qwk_p": 0.002,
+    "qwk_p_holm": 0.012
+   },
+   "T2-T1": {
+    "f1_diff": 0.0238,
+    "f1_ci95": [
+     -0.0007,
+     0.0462
+    ],
+    "qwk_diff": -0.0298,
+    "qwk_ci95": [
+     -0.0552,
+     -0.006
+    ],
+    "n_qwk": 300,
+    "f1_p": 0.054,
+    "f1_p_holm": 0.216,
+    "qwk_p": 0.006,
+    "qwk_p_holm": 0.03
+   }
+  },
+  "note": "chênh lệch = hệ sau trừ hệ trước; bootstrap phân tầng theo đề; p Holm trong nhóm 6 kiểm định"
+ },
+ "public_val": {
+  "n_total": 2257,
+  "n_common_valid": 2255,
+  "ids_hash": "02c697070895f1e0",
+  "systems": {
+   "sft": {
+    "name": "T1 (SFT)",
+    "status": {
+     "ok": 2255,
+     "no_json": 1,
+     "failed_prompt_too_long": 1
+    },
+    "n_valid": 2255,
+    "scoring_success_rate": 0.9991,
+    "valid_only": {
+     "n": 2255,
+     "qwk": 0.7392,
+     "mae": 0.4239,
+     "exact": 0.6004,
+     "adjacent": 0.9774,
+     "mean_signed_error": -0.0816,
+     "pred_mean": 2.8346,
+     "pred_std": 0.8982,
+     "gold_mean": 2.9162,
+     "gold_std": 1.0062,
+     "pearson": 0.7467,
+     "qwk_ci95": [
+      0.719,
+      0.7579
+     ],
+     "qwk_per_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.5459,
+      "Driverless cars": 0.6912,
+      "Exploring Venus": 0.7185,
+      "Facial action coding system": 0.7825,
+      "The Face on Mars": 0.6847,
+      "macro_mean": 0.6846
+     }
+    },
+    "common_valid": {
+     "n": 2255,
+     "qwk": 0.7392,
+     "mae": 0.4239,
+     "exact": 0.6004,
+     "adjacent": 0.9774,
+     "mean_signed_error": -0.0816,
+     "pred_mean": 2.8346,
+     "pred_std": 0.8982,
+     "gold_mean": 2.9162,
+     "gold_std": 1.0062,
+     "pearson": 0.7467,
+     "qwk_ci95": [
+      0.719,
+      0.7579
+     ],
+     "qwk_per_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.5459,
+      "Driverless cars": 0.6912,
+      "Exploring Venus": 0.7185,
+      "Facial action coding system": 0.7825,
+      "The Face on Mars": 0.6847,
+      "macro_mean": 0.6846
+     }
+    }
+   },
+   "grpo": {
+    "name": "T2 (SFT+GRPO)",
+    "status": {
+     "ok": 2252,
+     "no_json": 1,
+     "partial": 3,
+     "failed_prompt_too_long": 1
+    },
+    "n_valid": 2255,
+    "scoring_success_rate": 0.9991,
+    "valid_only": {
+     "n": 2255,
+     "qwk": 0.7475,
+     "mae": 0.404,
+     "exact": 0.6137,
+     "adjacent": 0.9831,
+     "mean_signed_error": -0.0971,
+     "pred_mean": 2.8191,
+     "pred_std": 0.8518,
+     "gold_mean": 2.9162,
+     "gold_std": 1.0062,
+     "pearson": 0.762,
+     "qwk_ci95": [
+      0.7291,
+      0.7651
+     ],
+     "qwk_per_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6028,
+      "Driverless cars": 0.6971,
+      "Exploring Venus": 0.7323,
+      "Facial action coding system": 0.7854,
+      "The Face on Mars": 0.6847,
+      "macro_mean": 0.7005
+     }
+    },
+    "common_valid": {
+     "n": 2255,
+     "qwk": 0.7475,
+     "mae": 0.404,
+     "exact": 0.6137,
+     "adjacent": 0.9831,
+     "mean_signed_error": -0.0971,
+     "pred_mean": 2.8191,
+     "pred_std": 0.8518,
+     "gold_mean": 2.9162,
+     "gold_std": 1.0062,
+     "pearson": 0.762,
+     "qwk_ci95": [
+      0.7291,
+      0.7651
+     ],
+     "qwk_per_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6028,
+      "Driverless cars": 0.6971,
+      "Exploring Venus": 0.7323,
+      "Facial action coding system": 0.7854,
+      "The Face on Mars": 0.6847,
+      "macro_mean": 0.7005
+     }
+    }
+   },
+   "cont": {
+    "name": "T1c (SFT tiếp tục, đối chứng)",
+    "status": {
+     "ok": 2255,
+     "no_json": 1,
+     "failed_prompt_too_long": 1
+    },
+    "n_valid": 2255,
+    "scoring_success_rate": 0.9991,
+    "valid_only": {
+     "n": 2255,
+     "qwk": 0.7189,
+     "mae": 0.4408,
+     "exact": 0.5894,
+     "adjacent": 0.9725,
+     "mean_signed_error": -0.1809,
+     "pred_mean": 2.7353,
+     "pred_std": 0.8695,
+     "gold_mean": 2.9162,
+     "gold_std": 1.0062,
+     "pearson": 0.74,
+     "qwk_ci95": [
+      0.6979,
+      0.7397
+     ],
+     "qwk_per_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.5727,
+      "Driverless cars": 0.6451,
+      "Exploring Venus": 0.6966,
+      "Facial action coding system": 0.7686,
+      "The Face on Mars": 0.7114,
+      "macro_mean": 0.6789
+     }
+    },
+    "common_valid": {
+     "n": 2255,
+     "qwk": 0.7189,
+     "mae": 0.4408,
+     "exact": 0.5894,
+     "adjacent": 0.9725,
+     "mean_signed_error": -0.1809,
+     "pred_mean": 2.7353,
+     "pred_std": 0.8695,
+     "gold_mean": 2.9162,
+     "gold_std": 1.0062,
+     "pearson": 0.74,
+     "qwk_ci95": [
+      0.6979,
+      0.7397
+     ],
+     "qwk_per_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.5727,
+      "Driverless cars": 0.6451,
+      "Exploring Venus": 0.6966,
+      "Facial action coding system": 0.7686,
+      "The Face on Mars": 0.7114,
+      "macro_mean": 0.6789
+     }
+    }
+   }
+  },
+  "paired_qwk": {
+   "T2-T1c": {
+    "qwk_diff": 0.0286,
+    "ci95": [
+     0.0161,
+     0.0426
+    ],
+    "p": 0.0,
+    "p_holm": 0.0
+   },
+   "T1c-T1": {
+    "qwk_diff": -0.0203,
+    "ci95": [
+     -0.0342,
+     -0.007
+    ],
+    "p": 0.0,
+    "p_holm": 0.0
+   },
+   "T2-T1": {
+    "qwk_diff": 0.0083,
+    "ci95": [
+     -0.003,
+     0.0198
+    ],
+    "p": 0.148,
+    "p_holm": 0.148
+   }
+  },
+  "sessions": {
+   "sft": [
+    {
+     "minutes": 53.9
+    }
+   ],
+   "grpo": [
+    {
+     "minutes": 27.5
+    }
+   ],
+   "cont": [
+    {
+     "minutes": 58.3
+    }
+   ]
+  }
+ },
+ "limits": [
+  "một seed",
+  "tốc độ học nhóm đối chứng chưa tinh chỉnh",
+  "dev_struct là phần giữ lại của Train",
+  "Public Val chỉ đo điểm (không có nhãn lập luận)",
+  "chưa so với kết quả của Vinh qua mã đánh giá chung"
+ ]
+}

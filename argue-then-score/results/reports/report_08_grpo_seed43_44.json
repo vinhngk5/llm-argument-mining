@@ -1,0 +1,541 @@
+{
+ "run": "run04",
+ "model": "Qwen/Qwen2.5-3B-Instruct",
+ "versions": {
+  "transformers": "5.22.1",
+  "trl": "1.19.0",
+  "peft": "0.21.2",
+  "torch": "2.11.0+cu130"
+ },
+ "force_fp16": true,
+ "precision": "fp16",
+ "init": "T1b (notebook 07, score_first) cùng seed",
+ "seed_list": [
+  43,
+  44
+ ],
+ "run_names": [
+  "grpo_quad"
+ ],
+ "spec": {
+  "grpo_orig": {
+   "kind": "grpo",
+   "reward": "orig"
+  },
+  "grpo_quad": {
+   "kind": "grpo",
+   "reward": "quad"
+  },
+  "cont_lr5e-5": {
+   "kind": "cont",
+   "lr": 5e-05
+  },
+  "cont_lr1e-5": {
+   "kind": "cont",
+   "lr": 1e-05
+  }
+ },
+ "grpo_config": {
+  "G": 8,
+  "accum": 4,
+  "steps": 200,
+  "lr": 2e-05,
+  "reward_weights": [
+   0.2,
+   0.4,
+   0.4
+  ],
+  "n_prompts": 800
+ },
+ "gpus_used_for_training": [
+  "Tesla T4"
+ ],
+ "ids_hash": {
+  "sft": "d422cceebac02aa2",
+  "grpo": "cd60e2902505babf",
+  "eval": "ad5675afeada9699"
+ },
+ "val_ids_hash": "02c697070895f1e0",
+ "n_val": 2257,
+ "n_common_valid": 2254,
+ "val_table": {
+  "T1b (seed 43, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2255,
+    "partial": 1,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7702,
+   "qwk_ci95": [
+    0.7537,
+    0.7874
+   ],
+   "qwk_macro_over_prompts": 0.7173,
+   "mae": 0.4038,
+   "exact": 0.6121,
+   "pearson": 0.7721,
+   "pred_std": 0.944,
+   "gold_std": 1.006
+  },
+  "T0 (seed 43, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7667,
+   "qwk_ci95": [
+    0.7487,
+    0.7847
+   ],
+   "qwk_macro_over_prompts": 0.7137,
+   "mae": 0.4056,
+   "exact": 0.6161,
+   "pearson": 0.7676,
+   "pred_std": 0.959,
+   "gold_std": 1.006
+  },
+  "T1b (seed 44, fp16)": {
+   "n_valid": 2254,
+   "status": {
+    "ok": 2252,
+    "partial": 2,
+    "no_json": 2,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7655,
+   "qwk_ci95": [
+    0.7469,
+    0.7825
+   ],
+   "qwk_macro_over_prompts": 0.7049,
+   "mae": 0.4064,
+   "exact": 0.6131,
+   "pearson": 0.7687,
+   "pred_std": 0.944,
+   "gold_std": 1.006
+  },
+  "T0 (seed 44, fp16)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2256,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.77,
+   "qwk_ci95": [
+    0.7534,
+    0.7874
+   ],
+   "qwk_macro_over_prompts": 0.7111,
+   "mae": 0.3963,
+   "exact": 0.6237,
+   "pearson": 0.772,
+   "pred_std": 0.942,
+   "gold_std": 1.006
+  },
+  "grpo_quad (seed 43)": {
+   "n_valid": 2256,
+   "status": {
+    "ok": 2255,
+    "partial": 1,
+    "failed_prompt_too_long": 1
+   },
+   "qwk": 0.7669,
+   "qwk_ci95": [
+    0.7505,
+    0.7826
+   ],
+   "qwk_macro_over_prompts": 0.715,
+   "mae": 0.4003,
+   "exact": 0.6157,
+   "pearson": 0.7722,
+   "pred_std": 0.917,
+   "gold_std": 1.006
+  },
+  "grpo_quad (seed 44)": {
+   "n_valid": 2255,
+   "status": {
+    "ok": 2254,
+    "no_json": 1,
+    "failed_prompt_too_long": 1,
+    "partial": 1
+   },
+   "qwk": 0.7645,
+   "qwk_ci95": [
+    0.745,
+    0.7806
+   ],
+   "qwk_macro_over_prompts": 0.7082,
+   "mae": 0.4,
+   "exact": 0.6182,
+   "pearson": 0.7716,
+   "pred_std": 0.914,
+   "gold_std": 1.006
+  },
+  "B0b (Ridge, TF-IDF + độ dài)": {
+   "n_valid": 2257,
+   "status": {
+    "ok": 2257
+   },
+   "qwk": 0.7609,
+   "qwk_ci95": [
+    0.7433,
+    0.7785
+   ],
+   "qwk_macro_over_prompts": 0.6968,
+   "mae": 0.4085,
+   "exact": 0.6079,
+   "pearson": 0.7654,
+   "pred_std": 0.911,
+   "gold_std": 1.007
+  }
+ },
+ "seed_summary": {
+  "grpo_quad": {
+   "seeds": [
+    43,
+    44
+   ],
+   "qwk_by_seed": [
+    0.7669,
+    0.7645
+   ],
+   "qwk_mean": 0.7657,
+   "qwk_sd": 0.0017
+  },
+  "T1b": {
+   "seeds": [
+    43,
+    44
+   ],
+   "qwk_by_seed": [
+    0.7702,
+    0.7655
+   ],
+   "qwk_mean": 0.7678,
+   "qwk_sd": 0.0033
+  }
+ },
+ "tests": {
+  "grpo_quad - T1b (TB 2 seed)": {
+   "qwk_diff": -0.0024,
+   "ci95": [
+    -0.0083,
+    0.0035
+   ],
+   "p": 0.43,
+   "seeds": [
+    43,
+    44
+   ],
+   "p_holm": 0.43
+  },
+  "grpo_quad - B0b (TB 2 seed)": {
+   "qwk_diff": 0.0051,
+   "ci95": [
+    -0.0093,
+    0.02
+   ],
+   "p": 0.478,
+   "seeds": [
+    43,
+    44
+   ]
+  },
+  "T1b - B0b (TB 2 seed)": {
+   "qwk_diff": 0.0075,
+   "ci95": [
+    -0.0068,
+    0.0233
+   ],
+   "p": 0.318,
+   "seeds": [
+    43,
+    44
+   ]
+  }
+ },
+ "dev_struct": {
+  "f1": {
+   "T1b (seed 43, fp16)": {
+    "macro_f1": 0.6713,
+    "ci95": [
+     0.641,
+     0.7025
+    ],
+    "format_ok": 1.0
+   },
+   "T1b (seed 44, fp16)": {
+    "macro_f1": 0.6618,
+    "ci95": [
+     0.6289,
+     0.6934
+    ],
+    "format_ok": 1.0
+   },
+   "grpo_quad (seed 43)": {
+    "macro_f1": 0.6662,
+    "ci95": [
+     0.6376,
+     0.6938
+    ],
+    "format_ok": 0.997
+   },
+   "grpo_quad (seed 44)": {
+    "macro_f1": 0.646,
+    "ci95": [
+     0.6085,
+     0.6807
+    ],
+    "format_ok": 1.0
+   }
+  },
+  "paired": {
+   "grpo_quad - T1b (seed 43)": {
+    "f1_diff": -0.0052,
+    "ci95": [
+     -0.032,
+     0.0251
+    ],
+    "p": 0.742
+   },
+   "grpo_quad - T1b (seed 44)": {
+    "f1_diff": -0.0158,
+    "ci95": [
+     -0.0546,
+     0.0179
+    ],
+    "p": 0.416
+   }
+  }
+ },
+ "run_meta": {
+  "grpo_quad_s43": {
+   "kind": "grpo",
+   "reward": "quad",
+   "lr": 2e-05,
+   "gpu": "Tesla T4",
+   "bf16": false,
+   "steps": 200,
+   "minutes_this_session": 44.6,
+   "peak_vram_gb": 11.5,
+   "resumed_from": "/kaggle/working/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s43/ckpt/checkpoint-170"
+  },
+  "grpo_quad_s44": {
+   "kind": "grpo",
+   "reward": "quad",
+   "lr": 2e-05,
+   "gpu": "Tesla T4",
+   "bf16": false,
+   "steps": 200,
+   "minutes_this_session": 324.4,
+   "peak_vram_gb": 11.7,
+   "resumed_from": null
+  }
+ },
+ "sessions": {
+  "train08_cont_lr5e-5_s42_sessions": [
+   {
+    "minutes": 18.3,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 100,
+    "peak_vram_gb": 3.2
+   }
+  ],
+  "train08_grpo_quad_s42_sessions": [
+   {
+    "minutes": 60.2,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": null,
+    "steps": 38,
+    "peak_vram_gb": 10.1,
+    "partial": true
+   },
+   {
+    "minutes": 82.8,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-38",
+    "steps": 89,
+    "peak_vram_gb": 11.1,
+    "partial": true
+   },
+   {
+    "minutes": 82.3,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-110",
+    "steps": 165,
+    "peak_vram_gb": 11.7,
+    "partial": true
+   },
+   {
+    "minutes": 61.4,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-165",
+    "steps": 200,
+    "peak_vram_gb": 11.7
+   }
+  ],
+  "pred08_cont_lr5e-5_s42_sessions": [
+   {
+    "minutes": 45.2,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "partial": false
+   }
+  ],
+  "pred08_grpo_quad_s42_sessions": [
+   {
+    "minutes": 34.3,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "partial": true
+   },
+   {
+    "minutes": 30.2,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "partial": false
+   }
+  ],
+  "train08_grpo_quad_s43_sessions": [
+   {
+    "minutes": 81.5,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s43/ckpt/checkpoint-60",
+    "steps": 102,
+    "peak_vram_gb": 11.7,
+    "partial": true
+   },
+   {
+    "minutes": 81.8,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.14.1+cu130",
+    "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s43/ckpt/checkpoint-102",
+    "steps": 155,
+    "peak_vram_gb": 11.1,
+    "partial": true
+   },
+   {
+    "minutes": 44.6,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.11.0+cu130",
+    "resumed_from": "/kaggle/working/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s43/ckpt/checkpoint-170",
+    "steps": 200,
+    "peak_vram_gb": 11.5
+   }
+  ],
+  "train08_grpo_quad_s44_sessions": [
+   {
+    "minutes": 324.4,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.11.0+cu130",
+    "resumed_from": null,
+    "steps": 200,
+    "peak_vram_gb": 11.7
+   }
+  ],
+  "pred08_grpo_quad_s43_sessions": [
+   {
+    "minutes": 58.5,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.11.0+cu130",
+    "partial": false
+   }
+  ],
+  "pred08_grpo_quad_s44_sessions": [
+   {
+    "minutes": 19.6,
+    "gpu": "Tesla T4",
+    "cc": [
+     7,
+     5
+    ],
+    "bf16": false,
+    "torch": "2.11.0+cu130",
+    "partial": false
+   }
+  ]
+ },
+ "limits": [
+  "mô hình 3B lượng tử 4-bit",
+  "số seed theo SEED_LIST (một seed thì không kết luận chênh lệch nhỏ)",
+  "nhiễu lấy mẫu của GRPO chưa được đo",
+  "Public Validation, chưa phải Private Test",
+  "B0b là bản tự cài đặt, chưa đối chiếu với mã của Vinh"
+ ],
+ "complete": true,
+ "pending": []
+}

@@ -1,0 +1,457 @@
+{
+ "hashes": {
+  "sft": "d422cceebac02aa2",
+  "grpo": "cd60e2902505babf",
+  "eval": "ad5675afeada9699"
+ },
+ "sft_sessions": [
+  {
+   "minutes": 88.1,
+   "resumed_from": null,
+   "peak_vram_gb": 2.9
+  }
+ ],
+ "sft_done": true,
+ "sft_steps": 902,
+ "eval_sft_done": true,
+ "grpo_sessions": [
+  {
+   "minutes": 189.4,
+   "resumed_from": null,
+   "peak_vram_gb": 9.1
+  }
+ ],
+ "grpo_done": true,
+ "grpo_steps": 200,
+ "eval_grpo_done": true,
+ "cont_sessions": [
+  {
+   "minutes": 9.9,
+   "resumed_from": null
+  }
+ ],
+ "cont_done": true,
+ "cont_steps": 100,
+ "eval_cont_done": true,
+ "val_sft_sessions": [
+  {
+   "minutes": 53.9
+  }
+ ],
+ "val_done_sft": true,
+ "val_ids_hash": "02c697070895f1e0",
+ "val_grpo_sessions": [
+  {
+   "minutes": 27.5
+  }
+ ],
+ "val_done_grpo": true,
+ "val_cont_sessions": [
+  {
+   "minutes": 58.3
+  }
+ ],
+ "val_done_cont": true,
+ "train06_score_only_s42_sessions": [
+  {
+   "minutes": 119.6,
+   "resumed_from": null,
+   "steps": 902
+  }
+ ],
+ "train06_score_only_s42": true,
+ "train06_score_first_s42_sessions": [
+  {
+   "minutes": 148.9,
+   "resumed_from": null,
+   "steps": 902
+  }
+ ],
+ "train06_score_first_s42": true,
+ "pred06_score_only_s42_sessions": [
+  {
+   "minutes": 18.8
+  }
+ ],
+ "pred06_score_only_s42": true,
+ "pred06_score_first_s42_sessions": [
+  {
+   "minutes": 55.9
+  }
+ ],
+ "pred06_score_first_s42": true,
+ "train07_full_s42_sessions": [
+  {
+   "minutes": 102.6,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train07_full_s42": true,
+ "train07_score_only_s42_sessions": [
+  {
+   "minutes": 100.8,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.1
+  }
+ ],
+ "train07_score_only_s42": true,
+ "train07_score_first_s42_sessions": [
+  {
+   "minutes": 102.2,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train07_score_first_s42": true,
+ "train07_full_s43_sessions": [
+  {
+   "minutes": 101.9,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train07_full_s43": true,
+ "train07_score_only_s43_sessions": [
+  {
+   "minutes": 100.7,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.1
+  }
+ ],
+ "train07_score_only_s43": true,
+ "train07_score_first_s43_sessions": [
+  {
+   "minutes": 101.8,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train07_score_first_s43": true,
+ "train07_full_s44_sessions": [
+  {
+   "minutes": 102.3,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train07_full_s44": true,
+ "train07_score_only_s44_sessions": [
+  {
+   "minutes": 101.3,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.1
+  }
+ ],
+ "train07_score_only_s44": true,
+ "train07_score_first_s44_sessions": [
+  {
+   "minutes": 102.7,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 902,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train07_score_first_s44": true,
+ "pred07_full_s42_sessions": [
+  {
+   "minutes": 53.9,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_full_s42": true,
+ "pred07_score_only_s42_sessions": [
+  {
+   "minutes": 13.0,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_score_only_s42": true,
+ "pred07_score_first_s42_sessions": [
+  {
+   "minutes": 54.5,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_score_first_s42": true,
+ "pred07_full_s43_sessions": [
+  {
+   "minutes": 53.9,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_full_s43": true,
+ "pred07_score_only_s43_sessions": [
+  {
+   "minutes": 13.0,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_score_only_s43": true,
+ "pred07_score_first_s43_sessions": [
+  {
+   "minutes": 53.8,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_score_first_s43": true,
+ "pred07_full_s44_sessions": [
+  {
+   "minutes": 53.8,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_full_s44": true,
+ "pred07_score_only_s44_sessions": [
+  {
+   "minutes": 12.9,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_score_only_s44": true,
+ "pred07_score_first_s44_sessions": [
+  {
+   "minutes": 54.1,
+   "gpu": "NVIDIA L4",
+   "cc": [
+    8,
+    9
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130"
+  }
+ ],
+ "pred07_score_first_s44": true,
+ "train08_cont_lr5e-5_s42_sessions": [
+  {
+   "minutes": 18.3,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 100,
+   "peak_vram_gb": 3.2
+  }
+ ],
+ "train08_cont_lr5e-5_s42": true,
+ "train08_grpo_quad_s42_sessions": [
+  {
+   "minutes": 60.2,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": null,
+   "steps": 38,
+   "peak_vram_gb": 10.1,
+   "partial": true
+  },
+  {
+   "minutes": 82.8,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-38",
+   "steps": 89,
+   "peak_vram_gb": 11.1,
+   "partial": true
+  },
+  {
+   "minutes": 82.3,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-110",
+   "steps": 165,
+   "peak_vram_gb": 11.7,
+   "partial": true
+  },
+  {
+   "minutes": 61.4,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "resumed_from": "/content/drive/MyDrive/DACN/checkpoints/Qwen2.5-3B-Instruct_run04/v08/grpo_quad_s42/ckpt/checkpoint-165",
+   "steps": 200,
+   "peak_vram_gb": 11.7
+  }
+ ],
+ "train08_grpo_quad_s42": true,
+ "pred08_cont_lr5e-5_s42_sessions": [
+  {
+   "minutes": 45.2,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "partial": false
+  }
+ ],
+ "pred08_cont_lr5e-5_s42": true,
+ "pred08_grpo_quad_s42_sessions": [
+  {
+   "minutes": 34.3,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "partial": true
+  },
+  {
+   "minutes": 30.2,
+   "gpu": "Tesla T4",
+   "cc": [
+    7,
+    5
+   ],
+   "bf16": false,
+   "torch": "2.14.1+cu130",
+   "partial": false
+  }
+ ],
+ "pred08_grpo_quad_s42": true
+}

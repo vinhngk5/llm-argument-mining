@@ -1,0 +1,10 @@
+# Thư mục thực nghiệm huấn luyện (notebook Colab, mã chạy ngoài gói llm_aes).
+# Cấu hình riêng này thay thế (không kế thừa) cấu hình ruff ở gốc để cổng `ruff check .` / `ruff format --check .` của dự án
+# không bị ảnh hưởng bởi mã thực nghiệm; chỉ bắt lỗi cú pháp nghiêm trọng.
+extend-exclude = ["*.ipynb"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[format]
+exclude = ["*.py", "*.ipynb"]

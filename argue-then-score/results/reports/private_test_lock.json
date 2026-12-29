@@ -1,0 +1,73 @@
+{
+ "config_hash": "111f441d8ac75763",
+ "config": {
+  "model": "Qwen/Qwen2.5-3B-Instruct",
+  "max_prompt_tok": 1500,
+  "frozen": {
+   "T0": {
+    "mode": "score_only",
+    "adapter": "v07/score_only_s{seed}/final",
+    "seeds": [
+     42,
+     43,
+     44
+    ]
+   },
+   "T1": {
+    "mode": "full",
+    "adapter": "v07/full_s{seed}/final",
+    "seeds": [
+     42,
+     43,
+     44
+    ]
+   },
+   "T1b": {
+    "mode": "score_first",
+    "adapter": "v07/score_first_s{seed}/final",
+    "seeds": [
+     42,
+     43,
+     44
+    ]
+   },
+   "T1b_cont": {
+    "mode": "score_first",
+    "adapter": "v08/cont_lr5e-5_s{seed}/final",
+    "seeds": [
+     42
+    ]
+   },
+   "T2_grpo_quad": {
+    "mode": "score_first",
+    "adapter": "v08/grpo_quad_s{seed}/final",
+    "seeds": [
+     42,
+     43,
+     44
+    ]
+   }
+  },
+  "deberta": null,
+  "test_ids_hash": "81f11db217607fc0"
+ },
+ "freeze_note": "Chốt 05/12/2026 bởi Phan Xuân Dương (tự chốt; chưa hỏi ý kiến thầy Nguyễn Quang Phúc và bạn Nguyễn Đức Vinh). Quy tắc: đưa mọi hệ thuộc RQ1-RQ3 và mọi mốc/đối chứng có adapter (T0, T1, T1b, T2_grpo_quad ba seed 42-44; T1b_cont seed 42), không loại hệ nào theo điểm, mọi seed, cấu hình giữ như Validation. DeBERTa không đưa vào vì không còn checkpoint (không phải vì điểm). Căn cứ: report_07, report_08, report_08_grpo_seed43_44, report_09, report_10; commit c5a90fc.",
+ "created": "2026-12-05 06:22:53",
+ "completed": true,
+ "done": {
+  "T0_s42": "2026-12-05 07:04:23",
+  "T0_s43": "2026-12-05 07:45:16",
+  "T0_s44": "2026-12-05 08:26:11",
+  "T1_s42": "2026-12-05 10:14:17",
+  "T1_s43": "2026-12-05 12:02:18",
+  "T1_s44": "2026-12-05 13:50:04",
+  "T1b_s42": "2026-12-05 15:38:22",
+  "T1b_s43": "2026-12-05 17:26:52",
+  "T1b_s44": "2026-12-06 04:00:00",
+  "T1b_cont_s42": "2026-12-06 06:00:00",
+  "T2_grpo_quad_s42": "2026-12-06 09:55:00",
+  "T2_grpo_quad_s43": "2026-12-06 09:52:45",
+  "T2_grpo_quad_s44": "2026-12-06 11:36:34"
+ },
+ "completed_at": "2026-12-06 11:38:24"
+}

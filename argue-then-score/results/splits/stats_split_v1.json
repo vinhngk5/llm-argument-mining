@@ -1,0 +1,151 @@
+{
+ "seed": 42,
+ "n_dev_target": 1000,
+ "n_test_target": 1500,
+ "subset_sizes": {
+  "L_train": 10340,
+  "U_train": 4467,
+  "test_struct": 1499,
+  "dev_struct": 1001,
+  "val": 2257,
+  "test": 5164
+ },
+ "label_status_counts": {
+  "labeled": 12840,
+  "no_label": 11855,
+  "label_unaligned": 33
+ },
+ "by_prompt_subset": {
+  "\"A Cowboy Who Rode the Waves\"|L_train": 1103,
+  "\"A Cowboy Who Rode the Waves\"|U_train": 278,
+  "\"A Cowboy Who Rode the Waves\"|test_struct": 160,
+  "\"A Cowboy Who Rode the Waves\"|dev_struct": 107,
+  "The Face on Mars|test_struct": 184,
+  "The Face on Mars|U_train": 516,
+  "The Face on Mars|L_train": 1271,
+  "The Face on Mars|dev_struct": 123,
+  "Does the electoral college work?|L_train": 1633,
+  "Does the electoral college work?|dev_struct": 158,
+  "Does the electoral college work?|test_struct": 237,
+  "Does the electoral college work?|U_train": 18,
+  "Exploring Venus|test_struct": 217,
+  "Exploring Venus|L_train": 1497,
+  "Exploring Venus|U_train": 1158,
+  "Exploring Venus|dev_struct": 145,
+  "Facial action coding system|L_train": 1743,
+  "Facial action coding system|U_train": 878,
+  "Facial action coding system|test_struct": 253,
+  "Facial action coding system|dev_struct": 169,
+  "Driverless cars|U_train": 1614,
+  "Driverless cars|dev_struct": 147,
+  "Driverless cars|L_train": 1519,
+  "Driverless cars|test_struct": 220,
+  "Car-free cities|test_struct": 228,
+  "Car-free cities|L_train": 1574,
+  "Car-free cities|dev_struct": 152,
+  "Car-free cities|U_train": 5,
+  "\"A Cowboy Who Rode the Waves\"|val": 164,
+  "\"A Cowboy Who Rode the Waves\"|test": 363,
+  "The Face on Mars|val": 278,
+  "The Face on Mars|test": 643,
+  "Exploring Venus|test": 1016,
+  "Exploring Venus|val": 447,
+  "Facial action coding system|test": 1278,
+  "Facial action coding system|val": 562,
+  "Driverless cars|test": 1864,
+  "Driverless cars|val": 806
+ },
+ "score_dist_by_subset": {
+  "L_train": {
+   "1": 763,
+   "2": 2999,
+   "3": 3679,
+   "4": 2119,
+   "5": 671,
+   "6": 109
+  },
+  "U_train": {
+   "1": 313,
+   "2": 1017,
+   "3": 1687,
+   "4": 1303,
+   "5": 132,
+   "6": 15
+  },
+  "test_struct": {
+   "1": 97,
+   "2": 428,
+   "3": 560,
+   "4": 300,
+   "5": 95,
+   "6": 19
+  },
+  "dev_struct": {
+   "1": 79,
+   "2": 279,
+   "3": 354,
+   "4": 204,
+   "5": 72,
+   "6": 13
+  },
+  "val": {
+   "1": 144,
+   "2": 665,
+   "3": 820,
+   "4": 503,
+   "5": 113,
+   "6": 12
+  },
+  "test": {
+   "1": 355,
+   "2": 1459,
+   "3": 1921,
+   "4": 1124,
+   "5": 273,
+   "6": 32
+  }
+ },
+ "sentence_label_dist_by_subset": {
+  "L_train": {
+   "Lead": 16678,
+   "Position": 10487,
+   "Evidence": 103843,
+   "Claim": 27031,
+   "Concluding Statement": 25904,
+   "Counterclaim": 3833,
+   "None": 8756,
+   "Rebuttal": 3046
+  },
+  "test_struct": {
+   "Position": 1550,
+   "Claim": 4090,
+   "Evidence": 15276,
+   "Concluding Statement": 3858,
+   "None": 1144,
+   "Lead": 2343,
+   "Counterclaim": 533,
+   "Rebuttal": 397
+  },
+  "dev_struct": {
+   "Position": 1019,
+   "Evidence": 10231,
+   "None": 876,
+   "Lead": 1610,
+   "Claim": 2619,
+   "Concluding Statement": 2640,
+   "Counterclaim": 394,
+   "Rebuttal": 309
+  }
+ },
+ "sentences_per_essay_mean": 18.7,
+ "label_set": [
+  "Lead",
+  "Position",
+  "Claim",
+  "Counterclaim",
+  "Rebuttal",
+  "Evidence",
+  "Concluding Statement",
+  "None"
+ ]
+}

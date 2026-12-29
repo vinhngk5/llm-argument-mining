@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+discussion.json
+server.log
+*.log
+.env
+# model weights are NOT stored in git (see adapter/README.md)
+adapter/*
+!adapter/README.md
+.DS_Store

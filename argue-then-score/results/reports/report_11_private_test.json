@@ -1,0 +1,308 @@
+{
+ "config_hash": "111f441d8ac75763",
+ "freeze_note": "Chốt 05/12/2026 bởi Phan Xuân Dương (tự chốt; chưa hỏi ý kiến thầy Nguyễn Quang Phúc và bạn Nguyễn Đức Vinh). Quy tắc: đưa mọi hệ thuộc RQ1-RQ3 và mọi mốc/đối chứng có adapter (T0, T1, T1b, T2_grpo_quad ba seed 42-44; T1b_cont seed 42), không loại hệ nào theo điểm, mọi seed, cấu hình giữ như Validation. DeBERTa không đưa vào vì không còn checkpoint (không phải vì điểm). Căn cứ: report_07, report_08, report_08_grpo_seed43_44, report_09, report_10; commit c5a90fc.",
+ "test_ids_hash": "81f11db217607fc0",
+ "n_test": 5164,
+ "systems": {
+  "T0": {
+   "seeds": {
+    "42": {
+     "n_valid": 5159,
+     "qwk": 0.7877,
+     "qwk_ci95": [
+      0.7762,
+      0.7983
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6536,
+      "Driverless cars": 0.7763,
+      "Exploring Venus": 0.7764,
+      "Facial action coding system": 0.8023,
+      "The Face on Mars": 0.6625
+     }
+    },
+    "43": {
+     "n_valid": 5159,
+     "qwk": 0.7872,
+     "qwk_ci95": [
+      0.776,
+      0.798
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6718,
+      "Driverless cars": 0.7728,
+      "Exploring Venus": 0.7727,
+      "Facial action coding system": 0.8084,
+      "The Face on Mars": 0.6668
+     }
+    },
+    "44": {
+     "n_valid": 5159,
+     "qwk": 0.7833,
+     "qwk_ci95": [
+      0.7727,
+      0.7942
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6624,
+      "Driverless cars": 0.7644,
+      "Exploring Venus": 0.7656,
+      "Facial action coding system": 0.8115,
+      "The Face on Mars": 0.6615
+     }
+    }
+   },
+   "qwk_mean": 0.7861,
+   "qwk_sd": 0.0024
+  },
+  "T1": {
+   "seeds": {
+    "42": {
+     "n_valid": 5158,
+     "qwk": 0.7749,
+     "qwk_ci95": [
+      0.7631,
+      0.7867
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6184,
+      "Driverless cars": 0.7469,
+      "Exploring Venus": 0.7666,
+      "Facial action coding system": 0.8151,
+      "The Face on Mars": 0.659
+     }
+    },
+    "43": {
+     "n_valid": 5159,
+     "qwk": 0.7731,
+     "qwk_ci95": [
+      0.7611,
+      0.7846
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6058,
+      "Driverless cars": 0.7472,
+      "Exploring Venus": 0.7562,
+      "Facial action coding system": 0.8106,
+      "The Face on Mars": 0.6697
+     }
+    },
+    "44": {
+     "n_valid": 5157,
+     "qwk": 0.7708,
+     "qwk_ci95": [
+      0.7598,
+      0.7822
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.5951,
+      "Driverless cars": 0.7424,
+      "Exploring Venus": 0.7567,
+      "Facial action coding system": 0.811,
+      "The Face on Mars": 0.6562
+     }
+    }
+   },
+   "qwk_mean": 0.7729,
+   "qwk_sd": 0.0021
+  },
+  "T1b": {
+   "seeds": {
+    "42": {
+     "n_valid": 5159,
+     "qwk": 0.7915,
+     "qwk_ci95": [
+      0.7804,
+      0.8021
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6831,
+      "Driverless cars": 0.7633,
+      "Exploring Venus": 0.7819,
+      "Facial action coding system": 0.8283,
+      "The Face on Mars": 0.671
+     }
+    },
+    "43": {
+     "n_valid": 5159,
+     "qwk": 0.7898,
+     "qwk_ci95": [
+      0.7784,
+      0.8
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6669,
+      "Driverless cars": 0.7639,
+      "Exploring Venus": 0.783,
+      "Facial action coding system": 0.8212,
+      "The Face on Mars": 0.6755
+     }
+    },
+    "44": {
+     "n_valid": 5156,
+     "qwk": 0.789,
+     "qwk_ci95": [
+      0.778,
+      0.8001
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6345,
+      "Driverless cars": 0.764,
+      "Exploring Venus": 0.7818,
+      "Facial action coding system": 0.8257,
+      "The Face on Mars": 0.6665
+     }
+    }
+   },
+   "qwk_mean": 0.7901,
+   "qwk_sd": 0.0013
+  },
+  "T1b_cont": {
+   "seeds": {
+    "42": {
+     "n_valid": 5159,
+     "qwk": 0.781,
+     "qwk_ci95": [
+      0.7696,
+      0.7925
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.661,
+      "Driverless cars": 0.7419,
+      "Exploring Venus": 0.7636,
+      "Facial action coding system": 0.828,
+      "The Face on Mars": 0.6858
+     }
+    }
+   },
+   "qwk_mean": 0.781,
+   "qwk_sd": null
+  },
+  "T2_grpo_quad": {
+   "seeds": {
+    "42": {
+     "n_valid": 5159,
+     "qwk": 0.7976,
+     "qwk_ci95": [
+      0.7865,
+      0.808
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6847,
+      "Driverless cars": 0.7697,
+      "Exploring Venus": 0.7826,
+      "Facial action coding system": 0.834,
+      "The Face on Mars": 0.6861
+     }
+    },
+    "43": {
+     "n_valid": 5159,
+     "qwk": 0.7863,
+     "qwk_ci95": [
+      0.7749,
+      0.7967
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6511,
+      "Driverless cars": 0.751,
+      "Exploring Venus": 0.7872,
+      "Facial action coding system": 0.8212,
+      "The Face on Mars": 0.6847
+     }
+    },
+    "44": {
+     "n_valid": 5157,
+     "qwk": 0.7888,
+     "qwk_ci95": [
+      0.7778,
+      0.8002
+     ],
+     "qwk_by_prompt": {
+      "\"A Cowboy Who Rode the Waves\"": 0.6422,
+      "Driverless cars": 0.7647,
+      "Exploring Venus": 0.7753,
+      "Facial action coding system": 0.8258,
+      "The Face on Mars": 0.6729
+     }
+    }
+   },
+   "qwk_mean": 0.7909,
+   "qwk_sd": 0.0059
+  }
+ },
+ "paired": {
+  "T1 - T0": {
+   "delta_qwk_mean_over_seeds": -0.0131,
+   "ci95": [
+    -0.0189,
+    -0.0075
+   ],
+   "p_raw": 0.0,
+   "n_common": 5157,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 0.0
+  },
+  "T1b - T0": {
+   "delta_qwk_mean_over_seeds": 0.0041,
+   "ci95": [
+    -0.0003,
+    0.0083
+   ],
+   "p_raw": 0.068,
+   "n_common": 5156,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 0.136
+  },
+  "T1b - T1": {
+   "delta_qwk_mean_over_seeds": 0.0172,
+   "ci95": [
+    0.0126,
+    0.0216
+   ],
+   "p_raw": 0.0,
+   "n_common": 5155,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 0.0
+  },
+  "T2_grpo_quad - T1b": {
+   "delta_qwk_mean_over_seeds": 0.0008,
+   "ci95": [
+    -0.0022,
+    0.0035
+   ],
+   "p_raw": 0.568,
+   "n_common": 5156,
+   "seeds": [
+    42,
+    43,
+    44
+   ],
+   "p_holm": 0.568
+  },
+  "T2_grpo_quad - T1b_cont": {
+   "delta_qwk_mean_over_seeds": 0.0166,
+   "ci95": [
+    0.0105,
+    0.0222
+   ],
+   "p_raw": 0.0,
+   "n_common": 5157,
+   "seeds": [
+    42
+   ],
+   "p_holm": 0.0
+  }
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "encoder": "microsoft/deberta-v3-base",
+ "seed": 42,
+ "hyperparameters": {
+  "max_len": 512,
+  "batch": 16,
+  "epochs": 3,
+  "lr": 2e-05,
+  "weight_decay": 0.01,
+  "warmup": 0.06
+ },
+ "val_ids_hash": "02c697070895f1e0",
+ "n_val": 2257,
+ "systems": {
+  "DeBERTa_all_scored": {
+   "n_valid": 2257,
+   "qwk": 0.7589,
+   "qwk_ci95": [
+    0.7398,
+    0.7771
+   ],
+   "qwk_by_prompt": {
+    "\"A Cowboy Who Rode the Waves\"": 0.6538,
+    "Driverless cars": 0.748,
+    "Exploring Venus": 0.731,
+    "Facial action coding system": 0.7738,
+    "The Face on Mars": 0.6411
+   },
+   "mae": 0.4218
+  },
+  "T0": {
+   "n_valid": 2256,
+   "qwk": 0.7643,
+   "qwk_ci95": [
+    0.7465,
+    0.7819
+   ],
+   "qwk_by_prompt": {
+    "\"A Cowboy Who Rode the Waves\"": 0.6081,
+    "Driverless cars": 0.7344,
+    "Exploring Venus": 0.7398,
+    "Facial action coding system": 0.7981,
+    "The Face on Mars": 0.6682
+   },
+   "mae": 0.4118
+  },
+  "T1b": {
+   "n_valid": 2255,
+   "qwk": 0.7663,
+   "qwk_ci95": [
+    0.7473,
+    0.7826
+   ],
+   "qwk_by_prompt": {
+    "\"A Cowboy Who Rode the Waves\"": 0.6081,
+    "Driverless cars": 0.7222,
+    "Exploring Venus": 0.7525,
+    "Facial action coding system": 0.8039,
+    "The Face on Mars": 0.6963
+   },
+   "mae": 0.4093
+  },
+  "B0b": {
+   "n_valid": 2257,
+   "qwk": 0.7609,
+   "qwk_ci95": [
+    0.7433,
+    0.7785
+   ],
+   "qwk_by_prompt": {
+    "\"A Cowboy Who Rode the Waves\"": 0.575,
+    "Driverless cars": 0.7492,
+    "Exploring Venus": 0.7339,
+    "Facial action coding system": 0.7772,
+    "The Face on Mars": 0.6485
+   },
+   "mae": 0.4085
+  }
+ },
+ "paired": {
+  "DeBERTa_all_scored - T0": {
+   "delta_qwk": -0.0056,
+   "ci95": [
+    -0.0193,
+    0.0072
+   ],
+   "p_raw": 0.432,
+   "p_holm": 0.876
+  },
+  "DeBERTa_all_scored - T1b": {
+   "delta_qwk": -0.0077,
+   "ci95": [
+    -0.0231,
+    0.0054
+   ],
+   "p_raw": 0.292,
+   "p_holm": 0.876
+  },
+  "DeBERTa_all_scored - B0b": {
+   "delta_qwk": -0.002,
+   "ci95": [
+    -0.0161,
+    0.0123
+   ],
+   "p_raw": 0.742,
+   "p_holm": 0.876
+  }
+ },
+ "n_common_valid": 2255,
+ "sessions": {
+  "train10_all_scored_sessions": [
+   {
+    "minutes": 56.1,
+    "steps": 2778
+   }
+  ]
+ },
+ "completed": {
+  "train10_all_scored": true
+ }
+}
